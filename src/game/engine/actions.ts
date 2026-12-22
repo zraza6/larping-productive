@@ -31,6 +31,13 @@ export function shake(g: Game) {
   checkChallenges(g);
 }
 
+/** Your flashlight, once you have fetched it. */
+export function toggleTorch(g: Game) {
+  if (!g.torch) return say(g, "The flashlight is in the kitchen dresser.", 3);
+  g.torchOn = !g.torchOn;
+  sound(g, "click");
+}
+
 /** One press of the action button. */
 export function act(g: Game) {
   if (g.phase !== "play" || g.trance) return;
@@ -69,6 +76,12 @@ export function act(g: Game) {
     burst(g, g.player.x, g.player.y - 60, 14, ["#FAF4E6", "#D9682E", "#E8C547"], 220);
     return say(g, "Not everything has to be useful.");
   }
+  if (s?.kind === "torch") {
+    g.torch = g.torchOn = true;
+    g.stats.bonus += 20;
+    sound(g, "drawer");
+    return say(g, "A flashlight. F turns it on and off.", 5);
+  }
   if (s?.kind === "mirror") {
     g.phase = "mirror";
     g.stats.mirror++;
@@ -80,6 +93,7 @@ export function act(g: Game) {
     if (!nearPet(g, p)) continue;
     if (p.happy <= 0) {
       sound(g, name === "dog" ? "bark" : "meow");
+      sound(g, name === "dog" ? "dog-happy" : "cat-purr");
       burst(g, p.x, p.y - 40, 6, ["#fff"], 140, "heart");
       addFeels(g, -8);
     }
@@ -110,7 +124,7 @@ function takeHelp(g: Game, id: HelperId) {
   g.helpers.push(id);
   if (g.mode !== "chill") g.time += 3;
   say(g, h.done);
-  sound(g, "good");
+  sound(g, id === "coffee" ? "coffee" : id === "phone" ? "drawer" : "good");
   pose(g, "cheer", 0.7);
   if (id === "coffee") g.player.boost = 32;
   if (id === "phone") {

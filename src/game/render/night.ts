@@ -1,7 +1,7 @@
 /** Darkness with holes where there is light, and fireflies. */
 
 import { PINGS } from "../content";
-import { lure, stations, type Game } from "../engine";
+import { lure, nightfall, skyTime, stations, type Game } from "../engine";
 import { BREAKER, LIGHTS } from "../world";
 import type { Cam, Ctx } from "./art";
 
@@ -9,7 +9,7 @@ const SCALE = 6;
 let dark: HTMLCanvasElement | null = null;
 
 export function night(c: Ctx, g: Game, cam: Cam) {
-  const late = Math.max(0, Math.min(1, (g.time - 12) / 170)), out = g.power > 0, depth = out ? 0.9 : late * 0.74;
+  const late = nightfall(skyTime(g)), out = g.power > 0, depth = out ? 0.9 : late * 0.74;
   if (depth < 0.02) return;
   dark ??= document.createElement("canvas");
   const dw = Math.ceil(cam.w / SCALE), dh = Math.ceil(cam.h / SCALE);

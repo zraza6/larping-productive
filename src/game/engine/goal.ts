@@ -1,17 +1,40 @@
 /** Tonight on paper: what to do now and where everything is. The map reads this. */
 
-import { HELPERS, LURES, chore } from "../content";
-import { BINS, BREAKER, DESK, roomAt, upstairs } from "../world";
+import { HELPERS, LURES, chore, type TaskId } from "../content";
+import { BINS, BREAKER, TORCH, roomAt, spotOf, upstairs } from "../world";
 import { objective } from "./movement";
-import { bossPhase, type Game } from "./state";
+import { beaten, bossPhase, type Game } from "./state";
 
 export type Mark = { x: number; y: number; icon: string; name: string; kind: "you" | "boss" | "goal" | "chore" | "help" | "larp"; done?: boolean; missed?: boolean };
 
 const same = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y) < 4;
 
+const DESK_JOB = { now: "Go to your desk and work. That makes him smaller.", list: "Work at your desk" };
+const WORK: Record<TaskId, { now: string; list: string }> = {
+  project: DESK_JOB, exam: { ...DESK_JOB, list: "Study at your desk" }, job: { ...DESK_JOB, list: "Write the application at your desk" }, email: { ...DESK_JOB, list: "Answer it at your desk" },
+  room: { now: "Go to your bedroom and tidy up. That makes him smaller.", list: "Tidy up your bedroom" }, gym: { now: "Go to the garage and exercise. That makes him smaller.", list: "Exercise in the garage" },
+};
+export type Step = { text: string; state: "" | "now" | "done" | "missed" };
+
+/** The whole day as a list, in the order it makes sense, with one line that is next. */
+export function agenda(g: Game): Step[] {
+  const to = objective(g), phase = bossPhase(g), here = g.phase === "drive", busy = g.task?.id ?? g.mini, at = (p: { x: number; y: number }) => !!to && same(to, p);
+  const list: Step[] = [
+    { text: "Park the car in the garage", state: here ? "now" : "done" },
+    { text: WORK[g.plan.task].list, state: phase === 3 ? "done" : !busy && !here && at(spotOf(g.plan.task)) ? "now" : "" },
+  ];
+  for (const id of g.legit) {
+    const c = chore(id);
+    list.push({ text: `${c.name}, ${where(c)}`, state: g.choresDone.includes(id) ? "done" : g.missed.includes(id) ? "missed" : busy === id || (!busy && !here && at(c)) ? "now" : "" });
+  }
+  list.push({ text: "Catch him when he is small", state: beaten(g) ? "done" : phase === 3 ? "now" : "" });
+  return list;
+}
+
 /** One plain sentence: the next thing that is worth doing. */
 export function goalText(g: Game): string {
-  const t = g.task, to = objective(g);
+  const t = g.task, to = objective(g), place = WORK[g.plan.task];
+  if (g.phase === "drive") return "Drive home and park in the garage.";
   if (t?.id === "trash") return "Carry the trash to the green bins.";
   if (t?.id === "mow") return "Mow the long grass in the garden.";
   if (t?.id === "vacuum") return "Catch the dust bunnies.";
@@ -19,9 +42,10 @@ export function goalText(g: Game): string {
   if (bossPhase(g) === 3) return "He is small and scared. Catch him!";
   if (!to) return "Look around.";
   if (same(to, BREAKER)) return "The lights are out. Find the breaker in the garage.";
-  if (same(to, DESK)) return g.catOnDesk ? "Move the cat off your keyboard. Then work." : "Sit down at your desk and work. That hurts him.";
+  if (same(to, TORCH)) return "The lights are out. Take the flashlight from the kitchen.";
+  if (same(to, spotOf(g.plan.task))) return g.catOnDesk ? "Move the cat off your keyboard. Then work." : place.now;
   const c = g.legit.map(chore).find((x) => same(x, to));
-  if (c) return `He blocks your desk. Do something real: ${c.name}, ${where(c)}.`;
+  if (c) return `He is in the way. Do something real: ${c.name}, ${where(c)}.`;
   return "Tell a friend about it. Said out loud, it gets real.";
 }
 
@@ -52,6 +76,7 @@ export function marks(g: Game): Mark[] {
     const c = chore(id);
     list.push({ x: c.x, y: c.y, icon: c.icon, name: c.name, kind: "chore", done: g.choresDone.includes(id), missed: g.missed.includes(id) });
   }
+  if (!g.torch) list.push({ ...TORCH, icon: "torch", name: "Flashlight", kind: "help" });
   if (g.power > 0) list.push({ ...BREAKER, icon: "bolt-z", name: "Breaker", kind: "chore" });
   if (g.task?.id === "trash") list.push({ ...BINS, icon: "trash", name: "Bins", kind: "chore" });
   if (g.boss.hp > 0) list.push({ x: g.boss.x, y: g.boss.y, icon: `task-${g.plan.task}`, name: g.plan.name, kind: "boss" });

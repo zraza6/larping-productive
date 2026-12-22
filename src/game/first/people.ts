@@ -3,13 +3,14 @@
 import atlas from "../atlas.json";
 import effects from "../effects.json";
 import { NOTES, PINGS } from "../content";
-import { DOG_STOPS, PULL, bossPhase, lure, objective, stations, type Game } from "../engine";
+import { DOG_STOPS, PULL, bossPhase, lure, objective, stations, nightfall, skyTime, type Game } from "../engine";
 import { mapTo, trail } from "../path";
 import { POSES, bossHeight, bossName, heroPose } from "../render/actors";
 import { RECTS } from "../render/art";
 import { BINS, upstairs } from "../world";
 import { Batch, type GL, type RGBA, type V3 } from "./gl";
 import { MIRROR, STAND, SWAPS, WINDOWS, blocked } from "./house";
+import { HUES } from "./hats";
 import { gesture, moodOf, type Pose } from "./model";
 import { LOFT_LAMPS, LOFT_SWAPS } from "./upstairs";
 import type { Rect, Shape } from "./puff";
@@ -26,21 +27,24 @@ const BUILT = new Set<string>([...SWAPS, ...LOFT_SWAPS]);
 export type Thing = { from: "atlas" | "walk" | "act"; name: string; rect: Rect; x: number; y: number; z: number; h: number; turn: number; spin: number; sx: number; sy: number; shape: Shape; thick: number; tone: number; mine: boolean };
 
 /** Somebody sculpted. */
-export type Actor = { model: string; x: number; y: number; z: number; h: number; turn: number; spin: number; sx: number; sy: number; walk: number; walking: boolean; pose: Pose; jelly: [number, number, number, number]; tone: number; mine: boolean; gloss?: number; glow?: number; deep?: number; wide?: boolean };
+export type Actor = { model: string; x: number; y: number; z: number; h: number; turn: number; spin: number; sx: number; sy: number; walk: number; walking: boolean; pose: Pose; jelly: [number, number, number, number]; tone: number; mine: boolean; hue?: readonly [number, number, number]; gloss?: number; glow?: number; deep?: number; wide?: boolean };
 
-export type Crowd = { actors: Actor[]; things: Thing[]; atlas: Batch; flat: Batch; shade: Batch; glow: Batch };
-export const makeCrowd = (gl: GL): Crowd => ({ actors: [], things: [], atlas: new Batch(gl), flat: new Batch(gl), shade: new Batch(gl), glow: new Batch(gl) });
+/** What the monster wears, if anything: where, and how tall he is. */
+export type Hat = { x: number; y: number; z: number; h: number; turn: number; spin: number; sx: number; sy: number };
+export type Crowd = { hat: Hat | null; actors: Actor[]; things: Thing[]; atlas: Batch; flat: Batch; shade: Batch; glow: Batch };
+export const makeCrowd = (gl: GL): Crowd => ({ hat: null, actors: [], things: [], atlas: new Batch(gl), flat: new Batch(gl), shade: new Batch(gl), glow: new Batch(gl) });
 
 type Stand = { flip?: boolean; spin?: number; sx?: number; sy?: number; tint?: RGBA; side?: V3; sway?: number };
 
 /** Who is looking: the horizontal direction to their right, where they stand, and where the player is heading. */
-export type Looker = { right: V3; x: number; y: number; yaw: number; heading: number };
+export type Looker = { right: V3; x: number; y: number; z: number; pitch: number; top: boolean; yaw: number; heading: number };
 
 export function gather(c: Crowd, g: Game, look: Looker, sheet: { w: number; h: number }, touch: boolean, eyes: boolean, sculpted: (name: string) => boolean) {
   for (const b of [c.atlas, c.flat, c.shade, c.glow]) b.clear();
   c.things = [];
   c.actors = [];
-  const t = g.elapsed, p = g.player, late = Math.max(0, Math.min(1, (g.time - 12) / 170));
+  c.hat = null;
+  const t = g.elapsed, p = g.player, late = nightfall(skyTime(g));
 
   /** An upright picture: `h` tall, feet at height z. */
   const up = (b: Batch, uv: UV, w: number, h: number, x: number, y: number, z: number, o: Stand = {}) => {
@@ -131,8 +135,12 @@ export function gather(c: Crowd, g: Game, look: Looker, sheet: { w: number; h: n
     const shiver = g.duel || bossPhase(g) === 3 ? 1 : 0;
     if (model) c.actors.push({
       model, x: b.x + (shiver ? Math.sin(t * 40) * 1.4 : 0), y: b.y, z: fall + jump, h: size * 0.96, spin: b.moving ? Math.sin(t * (bossPhase(g) === 3 ? 15 : 8)) * 0.1 : 0, sx: 1 - beat + squash + landed, sy: 1 + beat - squash - landed, walk: 0, walking: false, pose: {},
-      turn: b.moving ? Math.atan2(b.goal.y - b.y, b.goal.x - b.x) : g.duel && !eyes ? Math.atan2((p.y - b.y) / 60 + (look.y - b.y) / 160, (p.x - b.x) / 60 + (look.x - b.x) / 160) : Math.atan2(p.y - b.y, p.x - b.x) + Math.sin(t * 1.1) * 0.08, jelly: [t * (b.moving ? 9 : 2.6), b.moving ? 0.05 : 0.022, 0.018, name === "boss-laugh" ? 0.02 : 0.004], tone: 0.94, mine: false, gloss: 0.08,
+      turn: b.moving ? Math.atan2(b.goal.y - b.y, b.goal.x - b.x) : g.duel && !eyes ? Math.atan2((p.y - b.y) / 60 + (look.y - b.y) / 160, (p.x - b.x) / 60 + (look.x - b.x) / 160) : Math.atan2(p.y - b.y, p.x - b.x) + Math.sin(t * 1.1) * 0.08, jelly: [t * (b.moving ? 9 : 2.6), b.moving ? 0.05 : 0.022, 0.018, name === "boss-laugh" ? 0.02 : 0.004], tone: 0.94, mine: false, gloss: 0.08, hue: HUES[g.plan.task],
     });
+    if (model) {
+      const { x, y, z, h, turn, spin, sx, sy } = c.actors[c.actors.length - 1];
+      c.hat = { x, y, z, h, turn, spin, sx, sy };
+    }
     else stand(name, b.x, b.y, fall + jump, size, { tall: true, flip: runs && !toRight, sx: 1 - beat + squash + landed, sy: 1 + beat - squash - landed, thick: 0.34, turn: runs ? undefined : Math.atan2(p.y - b.y, p.x - b.x) + Math.sin(t * 1.3) * 0.1 });
     shadow(b.x, b.y, size * 0.44 * (1 - fall / 1400), 0.62);
     if (bossPhase(g) === 2) halo(b.x, b.y - 4, size * 0.55, size * 1.9, RED, 0.12 + 0.06 * Math.sin(t * 6));
@@ -159,13 +167,18 @@ export function gather(c: Crowd, g: Game, look: Looker, sheet: { w: number; h: n
     halo(n.x, n.y + 1, 40, 64, "#FFE27A", 0.3 + Math.sin(t * 3 + i) * 0.1);
   });
   // The street, seen from the pavement.
-  const drive = (name: string, x: number, size: number) => {
+  const drive = (name: string, x: number, size: number, y = 1478, dir = -1) => {
     // The noses of the cars point to the left in their own space.
-    if (!sculpt(name, x, 1482, Math.sin(t * 22 + x * 0.01) * 0.8, { "car-taxi": 92, "car-pickup": 98, "car-ice": 168, "car-truck": 142 }[name] ?? 100, -Math.PI / 2, { gloss: 0.75, wide: true })) stand(name, x, 1482, Math.sin(t * 22 + x * 0.01) * 1.2, size, { shape: "slab", thick: 0.3, turn: -Math.PI / 2, flip: true });
-    halo(x + size * 0.46, 1484, 46, 170, "#FFE9B8", 0.3 + late * 0.45);
-    lie(c.glow, cell("trace7", 20), x + size * 1.1, 1470, 1.4, 60, size * 0.75, hex("#FFE9B8", 0.18 + late * 0.3), -Math.PI / 2);
+    if (!sculpt(name, x, y, Math.sin(t * 22 + x * 0.01) * 0.8, { "car-taxi": 92, "car-pickup": 98, "car-ice": 168, "car-truck": 142 }[name] ?? 100, (-Math.PI / 2) * dir, { gloss: 0.75, wide: true })) stand(name, x, y, Math.sin(t * 22 + x * 0.01) * 1.2, size, { shape: "slab", thick: 0.3, turn: -Math.PI / 2, flip: dir > 0 });
+    shadow(x, y, size * 0.42, 0.5);
+    if (late < 0.1) return;
+    halo(x + size * 0.46 * dir, y + 2, 46, 170, "#FFE9B8", 0.75 * late);
+    lie(c.glow, cell("trace7", 20), x + size * 1.1 * dir, y - 10, 1.4, 60, size * 0.75, hex("#FFE9B8", 0.48 * late), (-Math.PI / 2) * dir);
   };
-  for (const v of g.cars) drive(v.sprite, v.x, 250);
+  for (const v of g.cars) drive(v.sprite, v.x, 250, v.y, v.dir);
+  // Yours.
+  sculpt("car-red", g.car.x, g.car.y, g.phase === "drive" ? Math.sin(t * 24) * 0.7 : 0, 88, g.car.a - Math.PI / 2, { gloss: 0.75, wide: true, tone: 1 });
+  shadow(g.car.x, g.car.y, 92, 0.6);
   if (g.van) drive("car-ice", g.van.x, 250);
   if (g.truck) drive("car-truck", g.truck.x, 330);
 
@@ -192,9 +205,10 @@ export function gather(c: Crowd, g: Game, look: Looker, sheet: { w: number; h: n
     }
   }
 
-  // Green places, and the way there.
-  for (const s of stations(g)) {
-    if (s.kind === "mirror" || upstairs(s) !== upstairs(p)) continue;
+  // The next green place, and the way there. The others wait until you stand next to them.
+  const next = objective(g);
+  if (g.phase !== "drive") for (const s of stations(g)) {
+    if (s.kind === "mirror" || upstairs(s) !== upstairs(p) || !(next && Math.hypot(next.x - s.x, next.y - s.y) < 5) && Math.hypot(s.x - p.x, s.y - p.y) > 130) continue;
     const big = s.kind === "chore" ? 46 : 30, pulse = (t * 0.9 + s.x) % 1;
     circle(s.x, s.y, big, GREEN, 0.95);
     circle(s.x, s.y, big + pulse * 44, GREEN, 0.8 * (1 - pulse));
@@ -205,8 +219,11 @@ export function gather(c: Crowd, g: Game, look: Looker, sheet: { w: number; h: n
   const mark = (q: { x: number; y: number } | undefined, on: boolean) => q && on && circle(q.x, q.y, 54 + Math.sin(t * 5) * 6, GREEN, 0.95);
   mark(g.task?.id === "dog" ? DOG_STOPS[g.task.stop] : undefined, true);
   mark(BINS, g.task?.id === "trash");
-  const goal = objective(g);
-  if (goal && !g.duel && !g.trance && g.phase === "play") {
+  mark(g.phase === "drive" ? { x: 2428, y: 880 } : undefined, true);
+  // A flashlight on the dresser.
+  if (!g.torch) halo(2020, 1000, 74, 60, "#FFE9A8", 0.35 + 0.15 * Math.sin(t * 4));
+  const goal = next;
+  if (goal && !g.duel && !g.trance && (g.phase === "play" || g.phase === "drive")) {
     trail(mapTo(goal.x, goal.y), p.x, p.y, 44).forEach((m, i) => {
       const a = Math.max(0.45, 1 - i * 0.04) * (0.75 + 0.25 * Math.sin(t * 7 - i * 0.9)), cs = Math.cos(m.a), sn = Math.sin(m.a), tint = hex(GREEN, a);
       for (const s of [-1, 1]) {
@@ -270,6 +287,13 @@ export function gather(c: Crowd, g: Game, look: Looker, sheet: { w: number; h: n
   else col = p.walking ? [1, 2, 3, 2][Math.floor(p.step) % 4] : 0;
   if (pose === "aim" || pose === "throw") flip = false;
   const me = `hero-${g.hero}`, chasing = bossPhase(g) === 3;
+  if (g.phase === "drive") return { atlas: c.atlas.n, flat: c.flat.n };
+  // A message that caught you hangs right in front of your nose. The same one that was flying.
+  if (g.grab) {
+    const { tier } = g.grab, h = 30 + tier * 9, far = look.top ? 0 : 72, wag = Math.sin(t * 26) * 0.09;
+    if (look.top) sculpt(`ping${tier}`, p.x, p.y + 40, 120, h * 2.2, Math.PI / 2, { spin: wag, glow: 0.5, gloss: 0.1 });
+    else sculpt(`ping${tier}`, look.x + Math.cos(look.yaw) * Math.cos(look.pitch) * far + look.right[0] * Math.sin(t * 30) * 1.6, look.y + Math.sin(look.yaw) * Math.cos(look.pitch) * far + look.right[1] * Math.sin(t * 30) * 1.6, look.z + Math.sin(look.pitch) * far + 5 - h / 2 + Math.cos(t * 23), h, look.yaw + Math.PI, { spin: wag, glow: 0.5, gloss: 0.1 });
+  }
   if (sculpted(me)) c.actors.push({
     model: me, x: p.x + (g.grab || p.stun > 0 ? Math.sin(t * 55) * 2.5 : 0), y: p.y, z: hop, h: 124, turn: g.duel ? Math.atan2(b.y - p.y, b.x - p.x) : look.heading, spin: g.trance ? Math.sin(t * 11) * 0.12 : 0, sx: 1, sy: 1,
     walk: p.step * (chasing ? 3.4 : 2.9), walking: p.walking, pose: gesture(pose === "sprint" ? "" : pose, t, p.walking ? 1 : 0, g.task?.id === "mow" || g.task?.id === "vacuum", chasing), jelly: [0, 0, 0, 0], tone: 1.12, mine: true, gloss: 0.08,

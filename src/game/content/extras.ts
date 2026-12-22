@@ -35,7 +35,7 @@ export const CHALLENGES: Record<ChallengeId, { name: string; text: string; icon:
   urgent: { name: "It can wait", text: "Never let an URGENT win", icon: "bolt-z" },
   shake: { name: "Shake it off", text: "Shake off 3 messages", icon: "ball" },
   pets: { name: "Good human", text: "Pet the dog and the cat", icon: "heart" },
-  early: { name: "Early bird", text: "Win before 22:30", icon: "fx-clock" },
+  early: { name: "Early bird", text: "Win before 20:00", icon: "fx-clock" },
   notes: { name: "Paper trail", text: "Find 3 sticky notes", icon: "note" },
   perfect: { name: "Clean hands", text: "A chore with no mistakes", icon: "plate" },
   mirror: { name: "Self-reflection", text: "Look in the mirror", icon: "towel" },

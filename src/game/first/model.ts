@@ -32,11 +32,13 @@ void main() {
   gl_Position = uCam * vec4(w, 1.0);
 }`,
   fragment: `
-uniform sampler2D uTex; uniform vec2 uFlip; uniform vec2 uAt; uniform vec3 uTone; uniform float uGloss; uniform float uGlow;
+uniform sampler2D uTex; uniform vec2 uFlip; uniform vec2 uAt; uniform vec3 uTone; uniform float uGloss; uniform float uGlow; uniform vec3 uHue;
 in vec2 vUv; in vec3 vWorld; in vec3 vNormal; out vec4 o; ${LIT}
 void main() {
   if (uFlip.y > 0.5 && vWorld.y < uFlip.y + 2.0) discard;
   vec3 c = pow(texture(uTex, vUv).rgb, vec3(2.2)) * uTone, n = normalize(vNormal), v = normalize(uEye - vWorld);
+  // The red clay can be any clay. Eyes, papers and cables keep their colour.
+  if (uHue.x > 0.0) c = mix(c, uHue * dot(c, vec3(0.5, 0.3, 0.2)), smoothstep(0.015, 0.07, c.r - max(c.g, c.b) * 1.25));
   // Big things use the light where each part of them is, small ones the light where they stand.
   vec2 at = uAt.x > 0.0 ? uAt : vWorld.xy + n.xy * 26.0;
   vec3 col = shine(c, n, vWorld, at, uGloss);

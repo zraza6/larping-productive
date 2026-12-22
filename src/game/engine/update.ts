@@ -1,11 +1,12 @@
 /** One tick of the evening. */
 
 import { NOTES } from "../content";
-import { H, STAIRS, UP, W, onGrass, roomAt, upstairs } from "../world";
+import { SOUTH, STAIRS, UP, W, onGrass, roomAt, upstairs } from "../world";
 import { runBoss } from "./boss";
 import { runDuel } from "./duel";
 import { burst, float, puff, say, sound } from "./effects";
-import { runEvents } from "./events";
+import { drive } from "./drive";
+import { runEvents, traffic } from "./events";
 import { runLures } from "./lures";
 import { movePings } from "./messages";
 import { BODY, collide, movePet, nearPet, nearest, slip } from "./movement";
@@ -13,7 +14,8 @@ import { checkChallenges, runPhone, settle } from "./progress";
 import { CLIMB, bossPhase, type Game, type Input } from "./state";
 import { runTask } from "./tasks";
 
-const MINUTES_PER_SECOND = 1.5;
+/** From half past two to midnight in a little over eight real minutes. */
+const MINUTES_PER_SECOND = 1.15;
 const GRASS_COOLDOWN = 30;
 
 function fade(g: Game, dt: number) {
@@ -68,6 +70,11 @@ export function update(g: Game, dt: number, input: Input) {
   if (g.phase === "mini") {
     g.time += clock * 0.7;
     return settle(g);
+  }
+  if (g.phase === "drive") {
+    g.time += clock * 0.5;
+    traffic(g, dt);
+    return drive(g, dt, input);
   }
   if (g.phase !== "play") return;
   // The chase is for you. The clock holds its breath.
@@ -130,7 +137,7 @@ export function update(g: Game, dt: number, input: Input) {
     if ((p.x - from.x) * dx + (p.y - from.y) * dy < speed * 0.5) slip(p, dx, dy, Math.max(speed, 1.5));
   }
   p.x = Math.max(24, Math.min(W - 24, p.x));
-  p.y = upstairs(p) ? Math.max(UP.y, Math.min(UP.y + UP.h, p.y)) : Math.max(150, Math.min(H - 110, p.y));
+  p.y = upstairs(p) ? Math.max(UP.y, Math.min(UP.y + UP.h, p.y)) : Math.max(150, Math.min(SOUTH, p.y));
   climb(g, dt);
 
   const room = roomAt(p.x, p.y);

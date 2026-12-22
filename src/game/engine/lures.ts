@@ -6,9 +6,9 @@ import { addFeels, confetti, float, show, sound, stamp } from "./effects";
 import { roomAt } from "../world";
 import type { Game } from "./state";
 
-const WAKE = 230;
-export const PULL = 185;
-const CATCH = 36;
+const WAKE = 200;
+export const PULL = 125;
+const CATCH = 32;
 const TRANCE = 2.7;
 
 export const lure = (id: string) => LURES.find((l) => l.id === id)!;
@@ -50,7 +50,7 @@ export function runLures(g: Game, dt: number) {
     l.pulling = near && l.awake > 0.75 && d < PULL && p.stun <= 0;
     if (!l.pulling) continue;
     // Stronger up close. You can always outrun it, if you decide to.
-    const force = (g.task ? 0.75 : 1) * (55 + (1 - d / PULL) * 90);
+    const force = (g.task ? 0.6 : 1) * (16 + (1 - d / PULL) * 34);
     p.x += ((at.x - p.x) / (d || 1)) * Math.min(d, force * dt);
     p.y += ((at.y - p.y) / (d || 1)) * Math.min(d, force * dt);
     if (d < CATCH) fall(g, l.id);

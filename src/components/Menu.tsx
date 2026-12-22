@@ -2,11 +2,18 @@
 
 import { CHALLENGES, HEROES, TASKS, task, type ChallengeId } from "@/game/content";
 import type { Mode } from "@/game/engine";
+import { play, unlock } from "@/game/audio";
 import { update, type Save } from "@/game/storage";
 import { Sprite, Title } from "./ui";
 
 const VIEWS: [Save["view"], string][] = [["behind", "Behind"], ["eyes", "Eyes"], ["top", "Above"]];
 const LINES: Record<Save["task"], string> = { project: "The project", exam: "The exam", job: "The job application", email: "That one email", room: "My room", gym: "The workout" };
+
+/** Browsers only allow sound after the first click, so every click asks. */
+function tap(name: string) {
+  unlock();
+  void play(name === "cloth" ? "map-open" : name);
+}
 
 /** The start screen is a to-do list on your wall, and the thing on it is sitting right there. */
 export default function Menu({ save, day, onStart, onTimer }: { save: Save; day: string; onStart: (mode: Mode) => void; onTimer: (step: string) => void }) {
@@ -14,7 +21,7 @@ export default function Menu({ save, day, onStart, onTimer }: { save: Save; day:
   const earned = (Object.keys(CHALLENGES) as ChallengeId[]).filter((id) => save.badges.includes(id)), best = save.best[`daily:${day}`];
   return (
     <main className="menu">
-      <Title hero={save.hero} />
+      <Title hero={save.hero} task={save.task} />
       <div className="menu-shade" aria-hidden />
       <div className="menu-wall">
         <h1 className="menu-title">LARPing<br />Productive</h1>
@@ -22,7 +29,7 @@ export default function Menu({ save, day, onStart, onTimer }: { save: Save; day:
           <h2>Tonight I am avoiding</h2>
           <div role="radiogroup" aria-label="What you are avoiding">
             {TASKS.map((t) => (
-              <button key={t.id} role="radio" aria-checked={save.task === t.id} className="note-line" onClick={() => update({ task: t.id })}>
+              <button key={t.id} role="radio" aria-checked={save.task === t.id} className="note-line" onClick={() => { tap("boss-laugh"); update({ task: t.id }); }}>
                 <i aria-hidden />{LINES[t.id]}
               </button>
             ))}
@@ -32,14 +39,14 @@ export default function Menu({ save, day, onStart, onTimer }: { save: Save; day:
         <div className="menu-picks">
           <div className="picks" role="group" aria-label="Your character">
             {HEROES.map((h) => (
-              <button key={h.id} aria-pressed={save.hero === h.id} aria-label={h.name} title={h.name} onClick={() => update({ hero: h.id })}>
+              <button key={h.id} aria-pressed={save.hero === h.id} aria-label={h.name} title={h.name} onClick={() => { tap("cloth"); update({ hero: h.id }); }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={`/art/face-${h.id}.webp`} alt="" />
               </button>
             ))}
           </div>
           <div className="view-pick" role="group" aria-label="Where you watch from">
-            {VIEWS.map(([id, name]) => <button key={id} aria-pressed={save.view === id} onClick={() => update({ view: id })}>{name}</button>)}
+            {VIEWS.map(([id, name]) => <button key={id} aria-pressed={save.view === id} onClick={() => { tap("click"); update({ view: id }); }}>{name}</button>)}
           </div>
         </div>
         <p className="menu-more">

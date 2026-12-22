@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { PINGS, type Plan } from "@/game/content";
 import {
-  BOSS_HP, PULSE_COOLDOWN, act, answerMom, beaten, finishChore, leaveMirror, leftover, notNow, pressDuel, resolveCall, score, shake, stopDuel, type Dir,
+  BOSS_HP, PULSE_COOLDOWN, act, answerMom, arrive, beaten, finishChore, leaveMirror, leftover, notNow, pressDuel, resolveCall, score, shake, stopDuel, toggleTorch, type Dir,
 } from "@/game/engine";
 import type { Art } from "@/game/render";
 import * as storage from "@/game/storage";
@@ -49,6 +49,13 @@ export default function Evening({ run, plan, art, save, onNext, onMenu, onTimer 
       <canvas ref={canvas} className="absolute inset-0 h-full w-full touch-none" aria-label="A house at night, a boss at your desk" onContextMenu={(e) => e.preventDefault()} {...pointer} />
       {hud && phase !== "over" && phase !== "send" && <TopBar hud={hud} plan={plan} run={run} view={view} touch={touch} onView={() => cycle()} onMap={() => openMap(true)} onPause={() => setPaused(true)} />}
       {hud?.room && phase === "play" && !hud.dueling && <p key={hud.room} className="room-name">{hud.room}</p>}
+      {hud && (phase === "play" || phase === "drive") && !hud.dueling && <Steps hud={hud} />}
+      {hud && phase === "drive" && (
+        <>
+          <p className="shout-line is-low"><span className="flex items-center gap-3"><kbd className="key">{touch ? "Drag" : "WASD"}</kbd>Follow the green arrows home</span></p>
+          <div className="actions"><button className="round-btn bg-cream text-ink" onClick={() => change(arrive)}>Skip{!touch && <kbd>E</kbd>}</button></div>
+        </>
+      )}
       {hud && phase === "play" && (
         <>
           {hud.hint && !hud.dueling ? (
@@ -59,6 +66,7 @@ export default function Evening({ run, plan, art, save, onNext, onMenu, onTimer 
               <button className="round-btn bg-cream text-ink" disabled={hud.pulse > 0} onClick={() => change(notNow)} style={{ "--p": `${(hud.pulse / PULSE_COOLDOWN) * 360}deg` } as React.CSSProperties}>
                 Not now{!touch && <kbd>Space</kbd>}
               </button>
+              {hud.torch && <button className={`round-btn text-ink ${hud.torch === "on" ? "bg-gold" : "bg-cream"}`} onClick={() => change(toggleTorch)}>Light{!touch && <kbd>F</kbd>}</button>}
               <button
                 className={`round-btn big text-ink ${hud.label ? "bg-legit-bright is-ready" : "bg-gold"}`}
                 onPointerDown={() => { hold(true); change(act); }} onPointerUp={() => hold(false)} onPointerLeave={() => hold(false)} onPointerCancel={() => hold(false)}
@@ -137,6 +145,18 @@ function queueFacts(set: (f: Outcome["facts"]) => void, game: GameRef) {
   });
 }
 
+/** The day as a list. One line is next, and it says where. */
+function Steps({ hud }: { hud: Hud }) {
+  return (
+    <section className="steps" aria-label="What to do">
+      <p className="steps-now" aria-live="polite">{hud.now}</p>
+      <ol>
+        {hud.steps.map((s) => <li key={s.text} className={s.state ? `is-${s.state}` : ""}><i aria-hidden />{s.text}</li>)}
+      </ol>
+    </section>
+  );
+}
+
 const VIEWS = { top: "Above", behind: "Behind", eyes: "Eyes" };
 function TopBar({ hud, plan, run, view, touch, onView, onMap, onPause }: {
   hud: Hud; plan: Plan; run: Run; view: keyof typeof VIEWS; touch: boolean; onView: () => void; onMap: () => void; onPause: () => void;
@@ -145,10 +165,10 @@ function TopBar({ hud, plan, run, view, touch, onView, onMap, onPause }: {
   return (
     <div className="topbar">
       <div className="hud flex items-center gap-2 sm:gap-3">
-        <span className={`font-display text-xl font-black tabular-nums sm:text-4xl ${hud.time > 255 && run.mode !== "chill" ? "text-alarm" : ""}`}>{run.mode === "chill" ? "∞" : hud.clock}</span>
+        <span className={`font-display text-xl font-black tabular-nums sm:text-4xl ${hud.time > 510 && run.mode !== "chill" ? "text-alarm" : ""}`}>{run.mode === "chill" ? "∞" : hud.clock}</span>
         {run.mode === "endless" && <span className="text-xs font-bold">Night {run.night}</span>}
       </div>
-      <div className={`bossbar ${hud.bossHurt ? "is-hurt" : ""} ${hud.bossFed ? "is-fed" : ""}`}>
+      <div data-task={plan.task} className={`bossbar ${hud.bossHurt ? "is-hurt" : ""} ${hud.bossFed ? "is-fed" : ""}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={`/art/him-${hud.bossFed ? "laugh" : hud.bossHurt ? "worry" : hud.bossPhase === 3 ? "cry" : hud.bossPhase === 2 ? "angry" : "smug"}.webp`} alt="" className="bossface" />
         <div className="min-w-0 flex-1">

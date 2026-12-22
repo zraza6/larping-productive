@@ -14,21 +14,39 @@ const GARAGE = 184;
 const EAVES = 424;
 
 export const WALLS: Wall[] = [
-  { x1: 878, y1: 300, x2: 1290, y2: 345, front: "bedroom", back: "siding" }, { x1: 1302, y1: 300, x2: 1628, y2: 345, front: "bath", back: "siding" }, { x1: 1640, y1: 300, x2: 2048, y2: 345, front: "office", back: "siding" },
+  { x1: 878, y1: 300, x2: 1290, y2: 345, front: "bedroom", back: "siding" }, { x1: 1304, y1: 300, x2: 1622, y2: 345, front: "bath", back: "siding" }, { x1: 1640, y1: 300, x2: 2048, y2: 345, front: "office", back: "siding" },
   { x1: 2062, y1: 370, x2: 2632, y2: 415, h: GARAGE, front: "garage", back: "siding" },
   { x1: 856, y1: 300, x2: 878, y2: 622, east: "bedroom", west: "siding", back: "siding" }, { x1: 856, y1: 622, x2: 878, y2: 1085, east: "living", west: "siding", front: "siding" },
-  { x1: 1286, y1: 300, x2: 1306, y2: 518, west: "bedroom", east: "bath", front: "bedroom" }, { x1: 1624, y1: 300, x2: 1642, y2: 518, west: "bath", east: "office", front: "office" },
+  { x1: 1286, y1: 300, x2: 1306, y2: 518, west: "bedroom", east: "bath", front: "bedroom" }, { x1: 1620, y1: 300, x2: 1642, y2: 518, west: "bath", east: "office", front: "office" },
   { x1: 2044, y1: 300, x2: 2062, y2: 520, west: "office", east: "garage", front: "office" }, { x1: 2044, y1: 624, x2: 2062, y2: 747, west: "office", east: "garage", back: "office" }, { x1: 2044, y1: 747, x2: 2062, y2: 1085, west: "kitchen", east: "garage", front: "siding" },
-  { x1: 1306, y1: 500, x2: 1418, y2: 516, front: "living", back: "bath", east: "bath" }, { x1: 1508, y1: 500, x2: 1624, y2: 516, front: "living", back: "bath", west: "bath" },
+  { x1: 1306, y1: 500, x2: 1418, y2: 516, front: "living", back: "bath", east: "bath" }, { x1: 1508, y1: 500, x2: 1622, y2: 516, front: "living", back: "bath", west: "bath" },
   { x1: 878, y1: 738, x2: 1288, y2: 756, front: "living", back: "bedroom" }, { x1: 1640, y1: 738, x2: 2046, y2: 756, front: "kitchen", back: "office" },
   { x1: 1286, y1: 610, x2: 1306, y2: 747, west: "bedroom", east: "living", back: "bedroom" }, { x1: 1286, y1: 747, x2: 1306, y2: 845, west: "living", east: "living", front: "living" },
   { x1: 1306, y1: 622, x2: 1408, y2: 634, front: "living", back: "living" }, { x1: 1306, y1: 634, x2: 1320, y2: 800, east: "living", front: "living" }, { x1: 1394, y1: 622, x2: 1408, y2: 800, east: "living", west: "living", front: "living" },
-  { x1: 1620, y1: 610, x2: 1640, y2: 747, west: "living", east: "office", back: "office" }, { x1: 1620, y1: 747, x2: 1640, y2: 845, west: "living", east: "kitchen", front: "living" },
+  { x1: 1620, y1: 610, x2: 1642, y2: 747, west: "living", east: "office", back: "office" }, { x1: 1620, y1: 747, x2: 1642, y2: 845, west: "living", east: "kitchen", front: "living" },
   { x1: 856, y1: 1055, x2: 1290, y2: 1085, back: "living" }, { x1: 1640, y1: 1055, x2: 2062, y2: 1085, back: "kitchen" },
   { x1: 1290, y1: 1055, x2: 1396, y2: 1070, front: "siding", east: "siding", back: "living" }, { x1: 1535, y1: 1055, x2: 1640, y2: 1070, front: "siding", west: "siding", back: "living" },
   { x1: 2612, y1: 370, x2: 2632, y2: 1042, h: GARAGE, west: "garage", east: "siding" }, { x1: 2062, y1: 1022, x2: 2174, y2: 1042, h: GARAGE, front: "siding", back: "garage", east: "siding" },
   { x1: 2516, y1: 1022, x2: 2632, y2: 1042, h: GARAGE, front: "siding", back: "garage", west: "siding" },
 ];
+
+/** Doorways: where they are, what the wall above them looks like on each side, and how high they are. */
+const OPENINGS: [number, number, number, number, Room, Room, number][] = [
+  [1286, 518, 1306, 610, "bedroom", "living", 164], [1620, 518, 1642, 610, "living", "office", 164], [2044, 520, 2062, 624, "office", "garage", 164], [1418, 500, 1508, 516, "living", "bath", 164],
+  [1286, 845, 1306, 1055, "living", "living", 178], [1620, 845, 1642, 1055, "living", "kitchen", 178],
+];
+/** The wall above a doorway and the wood around it. `a` is the side to the west or south, `b` the one to the east or north. */
+export function opening(shell: Mason, k: Kit, x1: number, y1: number, x2: number, y2: number, a: Room, b: Room, top: number, ceiling: number) {
+  if (x2 - x1 < y2 - y1) {
+    raise(shell, a, x1, y1, x1, y2, top, ceiling);
+    raise(shell, b, x2, y2, x2, y1, top, ceiling);
+    k.box("woodDark", x1 - 4, y1 - 3, 0, x2 + 4, y1 + 5, top + 8).box("woodDark", x1 - 4, y2 - 5, 0, x2 + 4, y2 + 3, top + 8).box("woodDark", x1 - 4, y1 - 3, top - 2, x2 + 4, y2 + 3, top + 8);
+  } else {
+    raise(shell, a, x1, y2, x2, y2, top, ceiling);
+    raise(shell, b, x2, y1, x1, y1, top, ceiling);
+    k.box("woodDark", x1 - 3, y1 - 4, 0, x1 + 5, y2 + 4, top + 8).box("woodDark", x2 - 5, y1 - 4, 0, x2 + 3, y2 + 4, top + 8).box("woodDark", x1 - 3, y1 - 4, top - 2, x2 + 3, y2 + 4, top + 8);
+  }
+}
 
 /** Things that come alive some nights. Then their living version stands there instead. */
 export const SWAPS = ["tv", "playlist", "read", "outfit", "dinner", "laundry", "mail", "grill", "plants", "mow", "vacuum"] as const;
@@ -58,6 +76,9 @@ export function buildHouse(gl: GL): House {
     if (b.west) raise(shell, b.west, x1, y1, x1, y2, 0, h);
     if (b.east) raise(shell, b.east, x2, y2, x2, y1, 0, h);
   }
+  // Every opening gets a lintel and a wooden frame, so no wall simply stops.
+  const frames = new Kit(hung).at(0, 0);
+  for (const [x1, y1, x2, y2, a, b, top] of OPENINGS) opening(shell, frames, x1, y1, x2, y2, a, b, top, CEILING);
   // Floors, from the lawn to the asphalt.
   ground.floor("grass", -3000, -2600, 5700, 1346, -0.5);
   ground.floor("grass", -3000, 1716, 5700, 4200, -0.5);
@@ -215,7 +236,8 @@ export function buildHouse(gl: GL): House {
   });
   put(2023, 1002, 90);
   f.dresser(k, 50, 18, 60);
-  put(2023, 980, 90, 60).tube("steel", 0, 0, 0, 24, 8, 8, 10, { lid: "wood" }).tube("steel", 20, 0, 0, 17, 7, 7, 10, { lid: "wood" });
+  put(2016, 1004, 60, 60).tube("iron", 0, 0, 0, 4, 4, 4, 8).bar("iron", [-10, 0, 4], [8, 0, 4], 3.4).bar("clay", [8, 0, 4], [15, 0, 4], 5).ball("shade", 17, 0, 4, 4.4, 1, 8, 5);
+  put(2023, 972, 90, 60).tube("steel", 0, 0, 0, 24, 8, 8, 10, { lid: "wood" }).tube("steel", 20, 0, 0, 17, 7, 7, 10, { lid: "wood" });
   put(1664, 1026);
   f.snake(k, 0.8);
   put(1664, 818).tube("steel", 0, 0, 0, 34, 11, 13, 11, { lid: "iron" });
@@ -233,7 +255,6 @@ export function buildHouse(gl: GL): House {
   f.basket(swap("laundry", 2582, 632));
   put(2592, 738);
   f.bike(k);
-  real("car-red", 2428, 850, -90, 88, (k) => f.car(k.at(2428, 850)));
   put(2209, 432).tube("steel", 0, 0, 0, 30, 12, 15, 11, { lid: "soil" });
   put(2084, 424);
   for (let i = 0; i < 3; i++) k.bar("woodLight", [i * 9 - 8, 14, 0], [i * 7 - 10, -4, 130], 3);
@@ -333,6 +354,10 @@ export function buildHouse(gl: GL): House {
   k.batch = lid;
   put(1240, 560).box("brick", -30, -24, 440, 30, 24, 690).box("stone", -35, -29, 690, 35, 29, 702).box("black", -14, -10, 702, 14, 10, 703);
 
+  put(0, 0);
+  k.batch = built;
+  for (const [x, y] of [[1290, 1077], [1640, 1077]]) k.box("paintCream", x - 7, y - 8, 0, x + 7, y + 11, CEILING);
+  k.batch = lid;
   // Porch: roof on two posts, rails, steps, and a front door that stands open.
   const white: Material = "paintCream";
   put(0, 0).box("shingle", 1282, 1062, 176, 1650, 1208, 190, { slim: 6 }).box("woodDark", 1282, 1062, 170, 1650, 1206, 176);

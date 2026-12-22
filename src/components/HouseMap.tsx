@@ -25,7 +25,7 @@ export default function HouseMap({ g, hero, touch, onClose }: { g: Game; hero: s
           </div>
           <div className="floors">
             {FLOORS.map((f, i) => {
-              const at = (p: { x: number; y: number }) => ({ left: `${((p.x - f.x) / f.w) * 100}%`, top: `${((p.y - f.y) / f.h) * 100}%` });
+              const at = (p: { x: number; y: number }) => ({ left: `${((p.x - f.x) / f.w) * 100}%`, top: `${Math.min(98, ((p.y - f.y) / f.h) * 100)}%` });
               return (
                 <figure key={f.name} style={{ flexGrow: f.w / f.h }}>
                   <div className="floor" style={{ aspectRatio: `${f.w} / ${f.h}`, backgroundImage: `url(${f.image})` }}>

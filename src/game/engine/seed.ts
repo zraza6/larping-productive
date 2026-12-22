@@ -57,6 +57,8 @@ export function tonight(seed: number): Tonight {
   }
   const lures = alive.map((l) => l.id);
   const challenges = shuffle(Object.keys(CHALLENGES) as ChallengeId[], rand).slice(0, 3);
-  const events = shuffle(Object.keys(EVENTS) as EventId[], rand).slice(0, 3).map((id, i) => ({ id, at: [62, 128, 205][i] + rand() * 24 }));
+  const events = shuffle(Object.keys(EVENTS) as EventId[], rand).slice(0, 3)
+    // A power cut is only fun when it is dark.
+    .sort((a, b) => Number(a === "power") - Number(b === "power")).map((id, i) => ({ id, at: [95, 215, 335][i] + rand() * 30 }));
   return { legit, lures, challenges, events };
 }

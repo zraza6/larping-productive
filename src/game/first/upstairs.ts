@@ -1,6 +1,7 @@
 /** The upper floor from inside: walls, a stairwell with real depth, furniture, and a balcony over the street. */
 
 import { UP, up } from "../world";
+import { opening } from "./house";
 import * as f from "./furniture";
 import { Batch, WHITE, type GL, type V3 } from "./gl";
 import { Kit } from "./kit";
@@ -106,6 +107,9 @@ export function buildUpstairs(gl: GL): Loft {
   k.batch = hung;
   // The way out to the balcony.
   k.at(0, 0).box("paintCream", X(745) - 6, Y(748), 0, X(745) + 3, Y(764), 170).box("paintCream", X(858) - 3, Y(748), 0, X(858) + 6, Y(764), 170).box("paintCream", X(745) - 6, Y(748), 162, X(858) + 6, Y(764), HIGH, { k: 0.96 });
+
+  // Door frames.
+  for (const [u1, v1, u2, v2, a, b] of [[408, 372, 482, 384, "cream", "flower"], [763, 372, 837, 384, "cream", "flower"], [1118, 372, 1192, 384, "cream", "plain"], [408, 530, 482, 542, "flower", "cream"], [1118, 530, 1192, 542, "flower", "cream"], [586, 677, 597, 735, "flower", "cream"], [1003, 677, 1015, 735, "cream", "flower"]] as [number, number, number, number, Look, Look][]) opening(shell, k.at(0, 0), X(u1), Y(v1), X(u2), Y(v2), ROOMS[a], ROOMS[b], 164, HIGH);
 
   // Windows.
   for (const u of [398, 1202]) f.windowIn(k, panes, X(u), Y(750), 58, 58, 102, 180);

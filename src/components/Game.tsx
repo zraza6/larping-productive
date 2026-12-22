@@ -52,7 +52,7 @@ export default function Game() {
       {screen.at === "menu" && <Menu save={save} day={day} onStart={start} onTimer={setTimer} />}
       {screen.at === "talk" && (
         <main className="menu relative min-h-dvh">
-          <Title hero={screen.run.hero} />
+          <Title hero={screen.run.hero} task={screen.run.task} />
           <Dialog label="A word from Tomorrow You">
             <div className="talk">
               {/* eslint-disable-next-line @next/next/no-img-element */}

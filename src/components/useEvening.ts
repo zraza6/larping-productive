@@ -5,14 +5,14 @@ import { prepareAnswers } from "@/game/ai";
 import * as audio from "@/game/audio";
 import type { Plan } from "@/game/content";
 import {
-  CLIMB, EVENING_MINUTES, act, bossPhase, cameBack, createGame, hash, notNow, pressDuel, shake, stopDuel, update, type Dir, type Game, type Phase,
+  CLIMB, EVENING_MINUTES, act, arrive, bossPhase, cameBack, createGame, hash, lure, nightfall, notNow, pressDuel, shake, skyTime, stopDuel, toggleTorch, update, type Dir, type Game, type Phase,
 } from "@/game/engine";
 import { loadDeepArt, newLook, openHouse, type Inside, type Look, type ViewKind } from "@/game/first";
 import { over, resetHands } from "@/game/first/overlay";
 import { render, resetCamera, type Art } from "@/game/render";
 import * as storage from "@/game/storage";
 import { factsOf, hudOf, type Hud } from "./hud";
-import { STAIRS, upstairs } from "@/game/world";
+import { STAIRS, onGrass, roomAt, upstairs } from "@/game/world";
 import { voiceOf, type Run } from "./types";
 
 type Stick = { id?: number; x: number; y: number; dx: number; dy: number; mouse: boolean };
@@ -55,7 +55,7 @@ export function useEvening(run: Run, plan: Plan, art: Art) {
     stick.current = null;
     holding.current = false;
     setMapState(v ? g : null);
-    void audio.play("click");
+    void audio.play("map-open");
   }, []);
   const change = useCallback((f: (g: Game) => void) => {
     const g = game.current;
@@ -67,7 +67,7 @@ export function useEvening(run: Run, plan: Plan, art: Art) {
   useEffect(() => {
     const el = canvas.current, ctx = el?.getContext("2d");
     if (!el || !ctx) return;
-    const g = createGame({ mode: run.mode, night: run.night, left: run.left, seed: hash(`${run.seed}:${run.night}`), hero: run.hero, plan });
+    const g = createGame({ mode: run.mode, night: run.night, left: run.left, seed: hash(`${run.seed}:${run.night}`), hero: run.hero, plan, drive: true });
     game.current = g;
     // Handy while building: lets a test look at the evening from the console.
     if (process.env.NODE_ENV === "development") Object.assign(window, { __game: g, __look: look });
@@ -93,7 +93,7 @@ export function useEvening(run: Run, plan: Plan, art: Art) {
       let dx = Number(on("KeyD", "ArrowRight")) - Number(on("KeyA", "ArrowLeft")), dy = Number(on("KeyS", "ArrowDown")) - Number(on("KeyW", "ArrowUp"));
       if (stick.current) ({ dx, dy } = stick.current);
       const l = look.current, walk = l.kind !== "top" && !!inside;
-      if (walk && !g.duel) {
+      if (walk && !g.duel && g.phase !== "drive") {
         // From inside, the arrow keys turn your head and A and D step sideways.
         l.yaw += (Number(on("ArrowRight")) - Number(on("ArrowLeft"))) * dt * 2.7;
         if (!stick.current) dx = Number(on("KeyD")) - Number(on("KeyA"));
@@ -112,11 +112,17 @@ export function useEvening(run: Run, plan: Plan, art: Art) {
         hold ||= b[0];
         pad = b;
       }
-      if (!walk && inside && Math.hypot(dx, dy) > 0.2) {
+      if (g.phase === "drive") {
+        // From above you point where you want to go. From behind you hold a steering wheel.
+        if (!walk && Math.hypot(dx, dy) > 0.2) {
+          const off = Math.atan2(dy, dx) - g.car.a, rel = Math.atan2(Math.sin(off), Math.cos(off));
+          [dx, dy] = [Math.max(-1, Math.min(1, rel * 2.4)), -Math.min(1, Math.hypot(dx, dy)) * (Math.abs(rel) > 1.2 ? 0.45 : 1)];
+        }
+      } else if (!walk && inside && Math.hypot(dx, dy) > 0.2) {
         const to = Math.atan2(dy, dx);
         l.heading += Math.atan2(Math.sin(to - l.heading), Math.cos(to - l.heading)) * Math.min(1, dt * 12);
       }
-      if (walk) {
+      if (walk && g.phase !== "drive") {
         const f = -dy, s = dx, cos = Math.cos(l.yaw), sin = Math.sin(l.yaw);
         [dx, dy] = [cos * f - sin * s, sin * f + cos * s];
         if (Math.hypot(dx, dy) > 0.2) {
@@ -158,10 +164,10 @@ export function useEvening(run: Run, plan: Plan, art: Art) {
         else if (g.climb > 0) curtain(ctx, sight, Math.abs((g.climb / CLIMB) * 2 - 1));
       }
       if (document.pointerLockElement && (g.phase !== "play" || pausedRef.current || l.kind !== "eyes")) document.exitPointerLock();
-      for (const s of g.sounds.splice(0)) void audio.play(s);
+      for (const s of g.sounds.splice(0)) void audio.play(s, side(g, l, s));
       // One soft step for every half swing of the legs.
       const foot = Math.floor(g.player.step / Math.PI);
-      if (g.player.walking && foot !== lastFoot) void audio.play("step");
+      if (g.player.walking && foot !== lastFoot) void audio.play(surface(g));
       lastFoot = foot;
       if (g.ring > 0 && !ringing) prepareAnswers(factsOf(g));
       ringing = g.ring > 0;
@@ -177,7 +183,7 @@ export function useEvening(run: Run, plan: Plan, art: Art) {
         lastPhase = g.phase;
         hudAt = 0;
       }
-      mix(g, pausedRef.current);
+      mix(g, pausedRef.current, l);
       if (now - hudAt > 90) {
         hudAt = now;
         setHud(hudOf(g));
@@ -229,7 +235,9 @@ export function useEvening(run: Run, plan: Plan, art: Art) {
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       const g = game.current;
-      if (!g || e.ctrlKey || e.metaKey || e.altKey || g.phase !== "play") return;
+      if (!g || e.ctrlKey || e.metaKey || e.altKey || (g.phase !== "play" && g.phase !== "drive")) return;
+      if (g.phase === "drive" && !e.repeat && (e.code === "KeyE" || e.code === "Enter")) return change(arrive);
+      if (g.phase === "drive" && /^Key[RFM]|Space/.test(e.code)) return e.preventDefault();
       if (mapRef.current || e.code === "KeyM") {
         if (e.repeat || !/^(KeyM|Escape|KeyP)$/.test(e.code)) return;
         return openMap(!mapRef.current);
@@ -248,6 +256,7 @@ export function useEvening(run: Run, plan: Plan, art: Art) {
       if (e.code === "KeyE" || e.code === "Enter") change(act);
       if (e.code === "KeyR") change(shake);
       if (e.code === "KeyV") cycle();
+      if (e.code === "KeyF") change(toggleTorch);
       if (e.code === "Space") change(g.grab ? shake : notNow);
     };
     const up = (e: KeyboardEvent) => keys.current.delete(e.code);
@@ -374,11 +383,46 @@ function curtain(c: CanvasRenderingContext2D, v: { width: number; height: number
   c.fill();
 }
 
-function mix(g: Game, paused: boolean) {
-  const live = g.phase !== "over" && !paused, hurry = (g.time > EVENING_MINUTES * 0.75 && g.mode !== "chill") || bossPhase(g) === 3, playing = live && g.phase === "play";
-  audio.loop("music", !live ? 0.08 : hurry ? 0 : playing ? 0.26 : 0.14);
-  audio.loop("hurry", live && hurry ? 0.28 : 0);
-  audio.loop("night", 0.1 + Math.min(0.12, g.time / 1800));
-  audio.loop("mower", playing && g.task?.id === "mow" ? (g.player.walking ? 0.26 : 0.16) : 0);
+/** What is under your shoes. */
+function surface(g: Game): string {
+  const { x, y } = g.player, room = roomAt(x, y);
+  if (upstairs(g.player)) return "step";
+  if (onGrass(x, y)) return "step-grass";
+  if (/^(Kitchen|Bathroom)$/.test(room)) return "step-tile";
+  return /^(Garage|Driveway|Sidewalk|Street|Front yard|Across the street)$/.test(room) ? "step-stone" : "step";
+}
+
+/** Left ear or right ear: where something is, seen from where you look. */
+function ear(g: Game, l: Look, x: number, y: number): number {
+  const p = g.player;
+  return l.kind === "top" ? Math.max(-0.8, Math.min(0.8, (x - p.x) / 700)) : Math.sin(Math.atan2(y - p.y, x - p.x) - l.yaw) * 0.8;
+}
+function side(g: Game, l: Look, name: string): number {
+  if (name.startsWith("boss-")) return ear(g, l, g.boss.x, g.boss.y);
+  const at = name.startsWith("lure-") || /^(tv|fridge|mirror)$/.test(name) ? g.lures.find((q) => q.spoke && lure(q.id).voice === name) : undefined;
+  return at ? ear(g, l, lure(at.id).bx, lure(at.id).by) : 0;
+}
+
+/** Everything that hums, crackles, breathes and plays, as loud as it is near. */
+function mix(g: Game, paused: boolean, l: Look) {
+  const live = g.phase !== "over" && !paused, driving = live && g.phase === "drive", hurry = (g.time > EVENING_MINUTES * 0.86 && g.mode !== "chill") || bossPhase(g) === 3, playing = live && g.phase === "play", p = g.player, b = g.boss, late = nightfall(skyTime(g));
+  const near = (x: number, y: number, r: number) => (live && upstairs(p) === upstairs({ y }) ? Math.max(0, 1 - Math.hypot(x - p.x, y - p.y) / r) ** 1.5 : 0);
+  audio.loop("music", !live || driving ? 0.07 : hurry ? 0 : playing ? 0.2 : 0.12);
+  audio.loop("hurry", live && hurry ? 0.24 : 0);
+  audio.loop("mower", playing && g.task?.id === "mow" ? (p.walking ? 0.26 : 0.16) : 0);
   audio.loop("vacuum", playing && g.task?.id === "vacuum" ? 0.2 : 0);
+  const out = /^(Garden|Driveway|Sidewalk|Street|Front yard|Across the street|Balcony|)$/.test(roomAt(p.x, p.y));
+  audio.loop("outside", live ? (out ? 0.3 : 0.05) * (0.45 + 0.55 * late) : 0);
+  audio.loop("night", live && !out ? 0.12 * late : 0);
+  audio.loop("kitchen-room", g.power > 0 ? 0 : near(1840, 860, 430) * 0.4, ear(g, l, 1840, 800));
+  const tv = g.lures.find((q) => q.id === "tv");
+  audio.loop("tv-room", (g.trance?.id === "tv" ? 0.5 : (tv?.awake ?? 0) * 0.3) * (live ? 1 : 0), ear(g, l, 1090, 770));
+  audio.loop("grill-fire", g.choresDone.includes("grill") ? 0 : near(562, 430, 430) * 0.5, ear(g, l, 562, 430));
+  audio.loop("boss-breath", b.hp > 0 && b.drop <= 0 && !g.duel ? near(b.x, b.y, 420) * 0.5 : 0, ear(g, l, b.x, b.y));
+  // One engine for the whole street: yours, or the car that is closest.
+  if (driving) audio.loop("car-engine", g.car.parking > 0 ? 0.1 : 0.24 + Math.abs(g.car.v) * 0.0006, 0, 0.72 + Math.abs(g.car.v) * 0.0021);
+  else {
+    const c = g.cars.reduce<Game["cars"][number] | null>((a, q) => (!a || Math.hypot(q.x - p.x, q.y - p.y) < Math.hypot(a.x - p.x, a.y - p.y) ? q : a), null);
+    audio.loop("car-engine", c ? near(c.x, c.y, 900) * (out ? 0.4 : 0.12) : 0, c ? ear(g, l, c.x, c.y) : 0, c ? 0.75 + c.v * 0.0014 : 1);
+  }
 }

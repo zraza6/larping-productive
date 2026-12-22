@@ -19,10 +19,21 @@ void main() {
  * so every surface can turn towards it, shine, and have a dark side.
  */
 export const LIT = `
-uniform sampler2D uLight; uniform sampler2D uLamps; uniform vec3 uFog; uniform vec3 uEye; uniform vec3 uAir; uniform float uClear;
+uniform sampler2D uLight; uniform sampler2D uLamps; uniform vec3 uFog; uniform vec3 uEye; uniform vec3 uAir; uniform float uClear; uniform vec3 uSun; uniform vec3 uBeam;
+/** Does the way to the sun lead through this box? */
+bool hit(vec3 p, vec3 a, vec3 b) { vec3 i = 1.0 / uSun, s = (a - p) * i, e = (b - p) * i, lo = min(s, e), hi = max(s, e); return min(min(hi.x, hi.y), hi.z) > max(max(max(lo.x, lo.y), lo.z), 0.0); }
+float ball(vec3 p, vec3 c, float r) { vec3 m = c - p; float along = dot(m, uSun); return along < 0.0 ? 1.0 : smoothstep(r * 0.72, r * 1.08, length(m - uSun * along)); }
+/** Sunlight, with the shadows of the house, the garage, the fence of the porch and the oak. Nothing of it indoors. */
+float sunny(vec3 w, vec3 n) {
+  float d = dot(n, uSun);
+  if (uBeam.r < 0.01 || d <= 0.0) return 0.0;
+  vec3 p = w + n * 3.0;
+  if (hit(p, vec3(856.0, 300.0, -5.0), vec3(2062.0, 1085.0, 424.0)) || hit(p, vec3(900.0, 560.0, 420.0), vec3(2020.0, 830.0, 590.0)) || hit(p, vec3(2061.0, 370.0, -5.0), vec3(2632.0, 1042.0, 190.0)) || hit(p, vec3(1282.0, 1062.0, 172.0), vec3(1650.0, 1208.0, 190.0))) return 0.0;
+  return d * ball(p, vec3(246.0, 480.0, 240.0), 150.0);
+}
 /** Four soft looks instead of one, so the steps of the little picture do not show. */
 vec3 raw(vec2 xy) {
-  vec2 size = vec2(340.0, 363.0), p = xy / 8.0 - 0.5, i = floor(p), f = p - i, w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0, w1 = 2.0 / 3.0 - 0.5 * f * f * (2.0 - f), w2 = 2.0 / 3.0 - 0.5 * (1.0 - f) * (1.0 - f) * (1.0 + f), w3 = f * f * f / 6.0;
+  vec2 size = vec2(340.0, 433.0), p = xy / 8.0 - 0.5, i = floor(p), f = p - i, w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0, w1 = 2.0 / 3.0 - 0.5 * f * f * (2.0 - f), w2 = 2.0 / 3.0 - 0.5 * (1.0 - f) * (1.0 - f) * (1.0 + f), w3 = f * f * f / 6.0;
   vec2 g0 = w0 + w1, g1 = w2 + w3, h0 = (i - 0.5 + w1 / g0) / size, h1 = (i + 1.5 + w3 / g1) / size;
   return (texture(uLamps, vec2(h0.x, h0.y)).rgb * g0.x + texture(uLamps, vec2(h1.x, h0.y)).rgb * g1.x) * g0.y + (texture(uLamps, vec2(h0.x, h1.y)).rgb * g0.x + texture(uLamps, vec2(h1.x, h1.y)).rgb * g1.x) * g1.y + texture(uLight, xy / 8.0 / size).rgb;
 }
@@ -35,9 +46,10 @@ vec3 shine(vec3 c, vec3 n, vec3 w, vec2 at, float gloss) {
   float d = max(dot(n, to), 0.0);
   vec3 col = c * (light * (0.26 + 0.98 * d) + uAir * (0.55 + 0.45 * n.z));
   float s = pow(max(dot(n, normalize(to + v)), 0.0), mix(10.0, 46.0, gloss)) * (uClear > 0.5 ? 0.12 : 0.5), f = pow(1.0 - max(dot(n, v), 0.0), 4.0);
+  col += c * uBeam * sunny(w, n);
   return col + min(light, 1.4) * (s * gloss * 0.6 + f * gloss * 0.16);
 }
-vec3 fog(vec3 c, float d) { return uClear > 0.5 ? c : mix(c, uFog, clamp((d - 620.0) / 3400.0, 0.0, 0.86)); }`;
+vec3 fog(vec3 c, float d) { return uClear > 0.5 ? c : mix(c, uFog, clamp((d - 620.0) / 3400.0, 0.0, 0.86) * (uBeam.r > 0.01 ? 0.72 : 1.0)); }`;
 
 export const SOLID = {
   vertex: PLACE,
@@ -81,7 +93,7 @@ void main() {
 export const PANE = {
   vertex: PLACE,
   fragment: `
-uniform sampler2D uTex; uniform float uLate; uniform vec2 uFlip; uniform vec3 uEye; uniform float uTop;
+uniform sampler2D uTex; uniform float uLate; uniform float uDay; uniform vec2 uFlip; uniform vec3 uEye; uniform float uTop;
 in vec2 vUv; in vec4 vTint; in vec2 vLit; in vec3 vWorld; out vec4 o;
 void main() {
   if (uTop > 0.0 && vWorld.z > uTop) discard;
@@ -91,6 +103,7 @@ void main() {
   vec3 c = pow(texture(uTex, vec2(atan(d.y, d.x) / 3.14159265, clamp(0.8 - up / 1.42, 0.02, 0.985))).rgb, vec3(2.0));
   vec3 dusk = mix(vec3(1.0, 0.52, 0.26), vec3(0.5, 0.3, 0.42), smoothstep(-0.1, 0.7, up));
   c = mix(dusk * (0.5 + c * 1.6), c * vec3(0.8, 0.95, 1.35) + vec3(0.01, 0.016, 0.034), smoothstep(0.05, 0.75, uLate));
+  c = mix(c, mix(vec3(0.7, 0.84, 0.95), vec3(0.3, 0.52, 0.85), smoothstep(-0.1, 0.6, up)), uDay * 0.92);
   float streak = smoothstep(0.12, 0.0, abs(fract(vUv.x * 0.7 + vUv.y * 0.6) - 0.5)) * 0.05;
   o = vec4(c * 1.3 + streak, 1.0);
 }` };
@@ -127,20 +140,40 @@ const FULL = `out vec2 vUv; void main() { vec2 p = vec2(float((gl_VertexID << 1)
 export const SKY = {
   vertex: `const float uDepth = 0.9999; ${FULL}`,
   fragment: `
-uniform sampler2D uTex; uniform vec3 uF; uniform vec3 uR; uniform vec3 uU; uniform vec2 uLens; uniform float uLate; uniform vec2 uFlip; uniform float uTime;
+uniform sampler2D uTex; uniform vec3 uF; uniform vec3 uR; uniform vec3 uU; uniform vec2 uLens; uniform float uLate; uniform float uDay; uniform vec3 uSun; uniform vec3 uMoon; uniform vec2 uFlip; uniform float uTime;
 in vec2 vUv; out vec4 o;
+float rnd(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float soft(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); return mix(mix(rnd(i), rnd(i + vec2(1, 0)), f.x), mix(rnd(i + vec2(0, 1)), rnd(i + vec2(1, 1)), f.x), f.y); }
+float cloud(vec2 p) { return soft(p) * 0.5 + soft(p * 2.1 + 7.0) * 0.27 + soft(p * 4.3 + 3.0) * 0.15 + soft(p * 8.7) * 0.08; }
 void main() {
   vec2 p = vUv * 2.0 - 1.0;
   vec3 d = normalize(uF + uR * p.x / uLens.x + uU * p.y / uLens.y);
   if (uFlip.x > 0.5) d.z = -d.z;
   if (uFlip.y > 0.5) d.y = -d.y;
   float up = asin(clamp(d.z, -1.0, 1.0));
-  vec2 at = vec2(atan(d.y, d.x) / 3.14159265, clamp(0.87 - up / 1.42, 0.02, 0.985));
-  vec3 c = pow(texture(uTex, at).rgb, vec3(2.1));
-  c += c * step(0.3, dot(c, vec3(0.333))) * (0.6 + sin(uTime * 3.0 + at.x * 400.0) * 0.4);
+  // Stars, each with its own patience.
+  vec3 q = d * 130.0, id = floor(q); float luck = fract(sin(dot(id, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+  vec3 c = vec3(0.8, 0.88, 1.0) * smoothstep(0.42, 0.0, length(fract(q) - 0.5)) * smoothstep(0.992, 1.0, luck) * (0.75 + 0.25 * sin(uTime * 2.0 + luck * 9000.0)) * 2.4;
   vec3 dusk = mix(vec3(1.0, 0.46, 0.2), vec3(0.26, 0.16, 0.3), smoothstep(0.0, 0.8, up));
-  vec3 night = c * vec3(0.75, 0.92, 1.4) + mix(vec3(0.03, 0.035, 0.06), vec3(0.006, 0.01, 0.026), smoothstep(0.0, 0.7, up));
-  o = vec4(mix(dusk * (0.42 + c * 1.5), night, smoothstep(0.05, 0.75, uLate)), 1.0);
+  vec3 night = c + mix(vec3(0.034, 0.046, 0.09), vec3(0.006, 0.011, 0.034), smoothstep(0.0, 0.7, up));
+  vec3 col = mix(dusk * (0.55 + c * 0.6), night, smoothstep(0.05, 0.75, uLate));
+  // Day: blue, with clouds that drift.
+  float puff = d.z > 0.0 ? smoothstep(0.5, 0.74, cloud(d.xy / (d.z + 0.16) * 1.3 + uTime * 0.006)) * smoothstep(0.0, 0.16, d.z) : 0.0;
+  vec3 blue = mix(vec3(0.62, 0.78, 0.92), vec3(0.1, 0.3, 0.72), smoothstep(0.0, 0.75, up));
+  blue = mix(blue, vec3(1.05, 1.02, 0.98), puff * 0.85);
+  col = mix(col, blue, uDay) + mix(vec3(0.5, 0.16, 0.05), vec3(0.0), uDay) * puff * (1.0 - uLate) * 0.5;
+  // Far away woods and hills, so the world does not end behind the last house.
+  float a = atan(d.y, d.x), wood = 0.035 + 0.02 * soft(vec2(a * 9.0, 1.0)) + 0.014 * soft(vec2(a * 60.0, 4.0)), hill = 0.07 + 0.05 * soft(vec2(a * 3.0, 9.0));
+  vec3 far = mix(mix(vec3(0.16, 0.08, 0.09), vec3(0.012, 0.018, 0.034), uLate), vec3(0.3, 0.45, 0.5), uDay), near = mix(mix(vec3(0.07, 0.04, 0.04), vec3(0.006, 0.011, 0.02), uLate), vec3(0.09, 0.19, 0.1), uDay);
+  col = mix(col, far, smoothstep(0.004, -0.004, up - hill));
+  col = mix(col, near, smoothstep(0.003, -0.003, up - wood));
+  // The sun goes down, the moon comes up.
+  float clear = step(max(hill, wood), up), s = max(dot(d, uSun), 0.0), m = max(dot(d, uMoon), 0.0);
+  vec3 warm = mix(vec3(1.0, 0.42, 0.14), vec3(1.0, 0.94, 0.8), smoothstep(0.02, 0.4, uSun.z));
+  col += warm * (smoothstep(0.99925, 0.9995, s) * 9.0 * clear + pow(s, 300.0) * 0.8 + pow(s, 12.0) * 0.22) * smoothstep(-0.12, 0.02, uSun.z);
+  float crater = 0.72 + 0.28 * soft(d.xz * 95.0);
+  col += (vec3(0.95, 0.96, 1.0) * smoothstep(0.99935, 0.99955, m) * crater * 2.6 * clear + vec3(0.35, 0.45, 0.7) * (pow(m, 500.0) * 0.5 + pow(m, 30.0) * 0.07)) * smoothstep(0.1, 0.5, uLate);
+  o = vec4(col, 1.0);
 }` };
 
 /** Corners, gaps and the space under a sofa are darker. Reads only how far away everything is. */

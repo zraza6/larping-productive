@@ -8,14 +8,14 @@ import { EVENING_MINUTES, beaten, bossPhase, type Game } from "./state";
 /** Long enough to see him sit down on the keyboard before the phone rings. */
 export const RING = 1.6;
 /** If you never sat down to work by then, Tomorrow You calls anyway. */
-const LATEST_CALL = 75;
+const LATEST_CALL = 90;
 
 export function checkChallenges(g: Game, end = false) {
   const s = g.stats, won = beaten(g);
   const test: Record<ChallengeId, boolean> = {
     grass: s.grass > 0, shake: s.resets >= 3, pets: g.petted.dog && g.petted.cat, notes: g.notes.filter(Boolean).length >= 3,
     perfect: s.perfect > 0, mirror: s.mirror > 0, combo: s.combo >= 2, wall: s.sent >= 8,
-    early: end && won && g.time <= 210, nolarp: end && won && g.larps.length === 0, urgent: end && won && s.urgentHits === 0,
+    early: end && won && g.time <= 330, nolarp: end && won && g.larps.length === 0, urgent: end && won && s.urgentHits === 0,
   };
   for (const id of g.challenges) {
     if (!test[id] || g.won.includes(id)) continue;

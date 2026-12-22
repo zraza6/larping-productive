@@ -1,7 +1,7 @@
 /** What floats in front of your eyes: hands, signs, arrows, and messages that got too close. */
 
 import { PINGS } from "../content";
-import { actionLabel, bossPhase, lure, nearDesk, nearest, objective, stations, type Game } from "../engine";
+import { actionLabel, bossPhase, lure, nearDesk, nearest, nightfall, objective, skyTime, stations, type Game } from "../engine";
 import { bossHeight, bossName } from "../render/actors";
 import { CREAM, GOLD, GREEN, INK, RED, shout, sprite, tag, type Art, type Ctx, type View } from "../render/art";
 import { midnight, trance } from "../render/scene";
@@ -17,7 +17,7 @@ export function resetHands() {
 }
 
 export function over(c: Ctx, art: Art, hands: HTMLImageElement, g: Game, cam: Camera, look: Look, view: View, dt: number) {
-  const { width: vw, height: vh } = view, p = g.player, t = g.elapsed, eyes = look.kind === "eyes" && g.phase !== "send" && !inOpening(g), unit = Math.min(vw, vh * 1.5) / 1000;
+  const { width: vw, height: vh } = view, p = g.player, t = g.elapsed, eyes = look.kind === "eyes" && g.phase !== "send" && g.phase !== "drive" && !inOpening(g), unit = Math.min(vw, vh * 1.5) / 1000;
   c.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
   c.clearRect(0, 0, vw, vh);
   const at = (x: number, y: number, z: number) => {
@@ -42,8 +42,9 @@ export function over(c: Ctx, art: Art, hands: HTMLImageElement, g: Game, cam: Ca
       else if (l.asleep > 8) shout(c, "@_@", q.x, q.y, 20 * k, CREAM, INK);
     }
     const close = nearest(g);
+    const next = objective(g);
     if (!busy) for (const s of stations(g)) {
-      if (upstairs(s) !== upstairs(p)) continue;
+      if (upstairs(s) !== upstairs(p) || !(next && Math.hypot(next.x - s.x, next.y - s.y) < 5) && Math.hypot(s.x - p.x, s.y - p.y) > 190) continue;
       const q = at(s.x, s.y, 138 + Math.sin(t * 3.4 + s.x) * 5), clear = seen(s.x, s.y);
       if (!q.ok || (s.kind === "mirror" && (q.w > 420 || !clear)) || (!clear && s.kind === "helper")) continue;
       const k = near(q.w, 0.5, 1.35) * (s.kind === "chore" ? 1 : 0.78), r = 34 * k * (close?.id === s.id ? 1.15 : 1);
@@ -62,7 +63,7 @@ export function over(c: Ctx, art: Art, hands: HTMLImageElement, g: Game, cam: Ca
       c.arc(q.x, q.y, r * 0.8, 0, Math.PI * 2);
       c.fillStyle = CREAM;
       c.fill();
-      sprite(c, art, s.icon, q.x, q.y + r * 0.56, r * 1.2);
+      icon(c, art, s.icon, q.x, q.y + r * 0.56, r * 1.2);
       c.globalAlpha = 1;
     }
     for (const q of g.pings) {
@@ -86,7 +87,7 @@ export function over(c: Ctx, art: Art, hands: HTMLImageElement, g: Game, cam: Ca
 
   if (eyes) myHands(c, art, hands, g, look, vw, vh, dt);
   // Where to go, when it is not in front of you.
-  const far = play && !busy ? objective(g) : null, goal = far && toward(p, far);
+  const far = (play && !busy) || g.phase === "drive" ? objective(g) : null, goal = far && toward(p, far);
   if (goal) {
     const rel = Math.atan2(Math.sin(Math.atan2(goal.y - p.y, goal.x - p.x) - look.yaw), Math.cos(Math.atan2(goal.y - p.y, goal.x - p.x) - look.yaw)), q = at(goal.x, goal.y, 70);
     if (top) {
@@ -108,7 +109,7 @@ export function over(c: Ctx, art: Art, hands: HTMLImageElement, g: Game, cam: Ca
         c.arc(x, y, r, 0, Math.PI * 2);
         c.fill();
         c.stroke();
-        sprite(c, art, goal.icon, x, y + 18, 38);
+        icon(c, art, goal.icon, x, y + 18, 38);
       }
     } else if (!q.ok || Math.abs(rel) > 1) {
       const s = rel > 0 ? 1 : -1, x = vw / 2 + s * (vw / 2 - 58), y = vh * 0.5, r = 28 + Math.sin(t * 6) * 2;
@@ -126,7 +127,7 @@ export function over(c: Ctx, art: Art, hands: HTMLImageElement, g: Game, cam: Ca
       c.arc(x, y, r, 0, Math.PI * 2);
       c.fill();
       c.stroke();
-      sprite(c, art, goal.icon, x, y + 19, 40);
+      icon(c, art, goal.icon, x, y + 19, 40);
     }
   }
   const label = actionLabel(g);
@@ -139,7 +140,7 @@ export function over(c: Ctx, art: Art, hands: HTMLImageElement, g: Game, cam: Ca
   }
   if (g.grass > 0) ring(c, vw / 2, vh * 0.5, 70, GREEN, g.grass, 10);
   if (g.duel) duel(c, g, Math.min(1.25, Math.max(1, vw / 1100)), view, { x: 0, y: 0, w: vw, h: vh, zoom: 1 }, { x: vw / 2, y: vh * (vh > vw ? (eyes ? 0.44 : 0.3) : eyes ? 0.5 : 0.76) });
-  if (g.grab) inYourFace(c, art, g, vw, vh, unit);
+  if (g.grab) inYourFace(c, g, vw, vh, unit);
   // A warm pull from the side it comes from.
   const pull = g.lures.find((l) => l.pulling);
   if (pull && !g.trance) {
@@ -193,9 +194,29 @@ function ring(c: Ctx, x: number, y: number, r: number, color: string, share: num
   c.stroke();
 }
 
+/** One picture is drawn here, because nobody painted a flashlight. */
+function icon(c: Ctx, art: Art, name: string, x: number, y: number, size: number) {
+  if (name !== "torch") return sprite(c, art, name, x, y, size);
+  c.save();
+  c.translate(x, y - size * 0.5);
+  c.rotate(-0.7);
+  c.scale(size / 40, size / 40);
+  c.lineWidth = 2.5;
+  c.strokeStyle = INK;
+  for (const [color, points] of [["#FFE27A", [8, -8, 20, -15, 20, 15, 8, 8]], ["#D9682E", [-1, -9, 9, -9, 9, 9, -1, 9]], ["#3B4A55", [-18, -5, -1, -5, -1, 5, -18, 5]]] as const) {
+    c.fillStyle = color;
+    c.beginPath();
+    for (let i = 0; i < 8; i += 2) c.lineTo(points[i], points[i + 1]);
+    c.closePath();
+    c.fill();
+    c.stroke();
+  }
+  c.restore();
+}
+
 /** Your own two hands: they walk, type, throw, push things away and struggle. */
 function myHands(c: Ctx, art: Art, sheet: HTMLImageElement, g: Game, look: Look, vw: number, vh: number, dt: number) {
-  const dim = g.power > 0 ? 0.55 : 1 - 0.3 * Math.max(0, Math.min(1, (g.time - 12) / 170));
+  const dim = g.power > 0 ? 0.55 : 1 - 0.3 * nightfall(skyTime(g));
   const p = g.player, cw = sheet.width / 3, ch = sheet.height / 2, ease = Math.min(1, dt * 12);
   const turn = Math.atan2(Math.sin(look.yaw - sway.yaw), Math.cos(look.yaw - sway.yaw));
   sway.yaw = look.yaw;
@@ -243,9 +264,8 @@ function myHands(c: Ctx, art: Art, sheet: HTMLImageElement, g: Game, look: Look,
 }
 
 /** A message that caught you sits on your face until you shake it off. */
-function inYourFace(c: Ctx, art: Art, g: Game, vw: number, vh: number, unit: number) {
+function inYourFace(c: Ctx, g: Game, vw: number, vh: number, unit: number) {
   const { tier, presses, left } = g.grab!, kind = PINGS[tier], size = (230 + tier * 70) * Math.max(0.62, unit), y = vh * 0.42;
-  sprite(c, art, `ping${tier}${Math.floor(g.elapsed * 12) % 2 ? "a" : "b"}`, vw / 2 + Math.sin(g.elapsed * 30) * 14, y + size * 0.42 + Math.cos(g.elapsed * 23) * 9, size, { spin: Math.sin(g.elapsed * 26) * 0.09 });
   ring(c, vw / 2, y, size * 0.62, kind.color, left / kind.hold, 13);
   for (let i = 0; i < kind.mash; i++) {
     c.fillStyle = i < presses ? GREEN : CREAM;

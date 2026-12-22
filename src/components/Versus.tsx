@@ -24,7 +24,7 @@ export default function Versus({ run, ready, onGo }: { run: Run; ready: boolean;
   return (
     <main className="versus" onPointerDown={() => ready && onGo()}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`/art/vs-${run.hero}.webp`} alt="" className="vs-picture" />
+      <img src={`/art/vs-${run.hero}-${run.task}.webp`} alt="" className="vs-picture" />
       <div className="vs-names">
         <p>{hero.name}</p>
         <i>vs</i>

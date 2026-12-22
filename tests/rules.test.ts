@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CHORES, LURES, chore, sameThing } from "../src/game/content";
 import {
-  ANGRY_HP, BOSS_HP, CHASE_HP, act, bossPhase, cameBack, createGame, finishChore, goalText, hash, leaveMirror, lure, marks, notNow, pressDuel, reflection, resolveCall, score,
-  shake, strike, tonight, update, type Game,
+  ANGRY_HP, BOSS_HP, CHASE_HP, EVENING_MINUTES, PARKED, act, agenda, bossPhase, cameBack, createGame, finishChore, goalText, hash, leaveMirror, lure, marks, notNow, pressDuel, reflection, resolveCall, score,
+  objective, open, shake, strike, toggleTorch, tonight, update, type Game,
 } from "../src/game/engine";
 import { planLocally } from "../src/game/house-rules";
-import { DESK, STAIRS, upstairs } from "../src/game/world";
+import { DESK, STAIRS, TORCH, upstairs } from "../src/game/world";
 
 const game = (seed = 7) => createGame({ mode: "daily", night: 1, seed, hero: "a", plan: planLocally("exam") });
 const run = (g: Game, seconds: number, input = { dx: 0, dy: 0, act: false }) => {
@@ -92,7 +92,7 @@ test("someone who never sits down to work still gets the call, with and without 
   for (const mode of ["daily", "chill"] as const) {
     const g = createGame({ mode, night: 1, seed: 7, hero: "a", plan: planLocally("exam") });
     Object.assign(g, { spawnIn: 9999, lures: [], events: [] });
-    run(g, 80);
+    run(g, 110);
     assert.equal(g.phase, "call", mode);
   }
 });
@@ -119,8 +119,8 @@ test("a red thing pulls you in, feeds him and costs time", () => {
   const g = calm();
   g.lures = [{ id: "tv", awake: 0, asleep: 0, pulling: false, spoke: false }];
   const at = lure("tv"), before = g.time;
-  Object.assign(g.player, { x: at.x + 100, y: at.y + 20 });
-  run(g, 1.6);
+  Object.assign(g.player, { x: at.x + 60, y: at.y + 20 });
+  run(g, 3);
   assert.ok(g.trance || g.larps.length, "standing still next to it is enough");
   run(g, 4);
   assert.deepEqual(g.larps, [at.excuse]);
@@ -246,9 +246,44 @@ test("really leaving the browser tab counts as a larp", () => {
   assert.ok(g.feels > 0);
 });
 
+test("you can drive home: the car goes through the garage door and stops in its place", () => {
+  const g = createGame({ mode: "daily", night: 1, seed: 7, hero: "a", plan: planLocally("exam"), drive: true });
+  assert.equal(objective(g)?.x, PARKED.x);
+  const way = [[2280, 1580], [2420, 1420], [2428, 1100], [2428, 880]];
+  for (let t = 0; t < 40 && g.phase === "drive"; t += 1 / 60) {
+    const [x, y] = way[0], off = Math.atan2(y - g.car.y, x - g.car.x) - g.car.a;
+    if (way.length > 1 && Math.hypot(x - g.car.x, y - g.car.y) < 90) way.shift();
+    update(g, 1 / 60, { dx: Math.max(-1, Math.min(1, Math.atan2(Math.sin(off), Math.cos(off)) * 3)), dy: g.car.v > 170 ? 0 : -1, act: false });
+  }
+  assert.equal(g.phase, "play");
+  assert.deepEqual([g.car.x, g.car.y], [PARKED.x, PARKED.y]);
+  assert.ok(open(g.player.x, g.player.y), "you can get out");
+});
+
+test("the list always has exactly one next step, wherever you are in the day", () => {
+  const g = game();
+  const next = () => agenda(g).filter((s) => s.state === "now").length;
+  assert.equal(next(), 1);
+  g.blocked = 9;
+  assert.equal(next(), 1);
+  g.boss.hp = 2;
+  assert.equal(next(), 1);
+});
+
+test("the flashlight waits in the kitchen, and only shines when you have it", () => {
+  const g = calm();
+  toggleTorch(g);
+  assert.ok(!g.torchOn);
+  Object.assign(g.player, { x: TORCH.x, y: TORCH.y });
+  act(g);
+  assert.ok(g.torch && g.torchOn);
+  toggleTorch(g);
+  assert.ok(!g.torchOn);
+});
+
 test("midnight ends the evening, except without a clock", () => {
   const g = calm();
-  g.time = 299.9;
+  g.time = EVENING_MINUTES - 0.1;
   run(g, 1);
   assert.equal(g.phase, "over");
   const chill = createGame({ mode: "chill", night: 1, seed: 3, hero: "b", plan: planLocally("job") });

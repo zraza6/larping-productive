@@ -1,11 +1,12 @@
 /** Walls, furniture, and what is close enough to use. */
 
 import { HELPERS, chore, type ChoreId } from "../content";
-import { BINS, BLOCKS, BREAKER, DESK, STAIRS, onGrass, upstairs } from "../world";
+import { BINS, BLOCKS, BREAKER, STAIRS, TORCH, onGrass, spotOf, upstairs } from "../world";
+import { PARKED } from "./drive";
 import { DOG_STOPS } from "./tasks";
 import { bossPhase, legitLeft, type Game, type Pet } from "./state";
 
-export type Station = { kind: "chore" | "helper" | "mirror" | "breaker" | "van"; id: string; name: string; icon: string; x: number; y: number };
+export type Station = { kind: "chore" | "helper" | "mirror" | "breaker" | "van" | "torch"; id: string; name: string; icon: string; x: number; y: number };
 
 /** How wide you are. Narrow enough for every door. */
 export const BODY = 12;
@@ -43,7 +44,10 @@ export function collide(p: { x: number; y: number }, r: number) {
   }
 }
 
-export const nearDesk = (g: Game) => Math.hypot(g.player.x - DESK.x, g.player.y - DESK.y) < 122;
+export const nearDesk = (g: Game) => {
+  const s = spotOf(g.plan.task);
+  return Math.hypot(g.player.x - s.x, g.player.y - s.y) < 122;
+};
 export const atBins = (g: Game) => g.task?.id === "trash" && Math.hypot(BINS.x - g.player.x, BINS.y - g.player.y) < 90;
 export const nearPet = (g: Game, p: Pet) => Math.hypot(p.x - g.player.x, p.y - g.player.y) < 72;
 
@@ -59,7 +63,8 @@ export function stations(g: Game): Station[] {
   const mirror = chore("mirror");
   if (!legitLeft(g).includes("mirror")) list.push({ kind: "mirror", id: "mirror", name: "Look at yourself", icon: "towel", x: mirror.x, y: mirror.y });
   if (g.power > 0) list.push({ kind: "breaker", id: "breaker", name: "Lights on", icon: "bolt-z", ...BREAKER });
-  if (g.van && g.van.x > 1440 && !g.van.served) list.push({ kind: "van", id: "van", name: "Ice cream!", icon: "car-ice", x: g.van.x, y: 1405 });
+  if (g.van && g.van.x < 1490 && !g.van.served) list.push({ kind: "van", id: "van", name: "Ice cream!", icon: "car-ice", x: g.van.x, y: 1405 });
+  if (!g.torch) list.push({ kind: "torch", id: "torch", name: "Take the flashlight", icon: "torch", ...TORCH });
   return list;
 }
 
@@ -90,17 +95,18 @@ export function actionLabel(g: Game): string {
 /** Where the green footprints lead: the one thing to do next. */
 export function objective(g: Game): { x: number; y: number; icon: string } | null {
   const p = g.player, t = g.task;
+  if (g.phase === "drive") return { x: PARKED.x, y: PARKED.y + 60, icon: "key" };
   if (t?.id === "trash") return { ...BINS, icon: "trash" };
   if (t?.id === "dog") return { ...DOG_STOPS[t.stop], icon: "ball" };
   if (t?.id === "vacuum") return t.bunnies[0] ? { ...closest(t.bunnies, p), icon: "bunny" } : null;
   if (t) return null;
   if (bossPhase(g) === 3) return { x: g.boss.x, y: g.boss.y, icon: "boss-run0" };
-  if (g.power > 0) return { ...BREAKER, icon: "bolt-z" };
+  if (g.power > 0) return g.torch ? { ...BREAKER, icon: "bolt-z" } : { ...TORCH, icon: "torch" };
   const left = legitLeft(g).map((id: ChoreId) => chore(id));
   const urgent = left.find((c) => c.id === "trash" && !g.truckDone);
   if (urgent) return urgent;
   // Work first. Chores are for when he will not let you.
-  const desk = { ...DESK, icon: "fx-paper" };
+  const { x, y } = spotOf(g.plan.task), desk = { x, y, icon: "fx-paper" };
   if (g.blocked <= 0) return desk;
   const friend = HELPERS.find((h) => h.id === "friend" && !g.helpers.includes(h.id));
   return left.length ? closest(left, p) : friend ?? desk;

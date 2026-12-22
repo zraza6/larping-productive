@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import atlas from "@/game/atlas.json";
 import { blip } from "@/game/audio";
-import { HEROES, type HeroId } from "@/game/content";
+import type { HeroId, TaskId } from "@/game/content";
 
 const RECTS = atlas.rects as unknown as Record<string, [number, number, number, number]>;
 
@@ -101,19 +101,19 @@ export function Film({ name }: { name: "morning" | `midnight-${HeroId}` }) {
   return <video className="film" src={`/video/${name}.mp4`} autoPlay muted playsInline preload="auto" aria-hidden tabIndex={-1} />;
 }
 
-/** Whoever you picked, standing in front of what they avoid. The picture is there at once and starts to move when the film has loaded. */
-export function Title({ hero }: { hero: HeroId }) {
-  const [moving, setMoving] = useState("");
+/** Whoever you picked, standing in front of what they avoid tonight. The picture is there at once; the project also has a film. */
+export function Title({ hero, task }: { hero: HeroId; task: TaskId }) {
+  const [moving, setMoving] = useState(""), film = task === "project";
   return (
     <>
-      {HEROES.map((h) => (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img key={h.id} className={`film ${h.id === hero ? "" : "is-off"}`} src={`/art/key-${h.id}.webp`} alt="" aria-hidden />
-      ))}
-      <video
-        key={hero} className={`film ${moving === hero ? "" : "is-off"}`} src={`/video/title-${hero}.mp4`} autoPlay muted playsInline loop preload="auto" aria-hidden tabIndex={-1}
-        onPlaying={() => setMoving(hero)}
-      />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img key={hero + task} className="film title-picture" src={`/art/key-${hero}-${task}.webp`} alt="" aria-hidden />
+      {film && (
+        <video
+          key={hero} className={`film ${moving === hero ? "" : "is-off"}`} src={`/video/title-${hero}.mp4`} autoPlay muted playsInline loop preload="auto" aria-hidden tabIndex={-1}
+          onPlaying={() => setMoving(hero)}
+        />
+      )}
     </>
   );
 }

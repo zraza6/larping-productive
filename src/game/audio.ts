@@ -2,19 +2,19 @@
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 const buffers = new Map<string, Promise<AudioBuffer | null>>();
-const loops = new Map<string, { gain: GainNode; target: number }>();
+const loops = new Map<string, { gain: GainNode; pan: StereoPannerNode; src: AudioBufferSourceNode | null; target: number }>();
 let voice: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
 let muted = false;
 
 /** How loud a sound may be next to the others. The files themselves are brought to one level first. */
 const VOLUME: Record<string, number> = {
-  click: 0.2, step: 0.13, ping: 0.3, alarm: 0.42, hit: 0.42, bad: 0.34, good: 0.4, notnow: 0.3, stamp: 0.32, fanfare: 0.42, ring: 0.5, stairs: 0.4, power: 0.5, truck: 0.45, bark: 0.45, meow: 0.42, scrub: 0.32, sizzle: 0.4,
+  click: 0.2, step: 0.13, "step-grass": 0.12, "step-tile": 0.14, "step-stone": 0.13, "car-door": 0.4, "car-brake": 0.4, "boss-land": 0.6, "type-line": 0.3, coffee: 0.4, drawer: 0.42, "map-open": 0.28, "dog-happy": 0.3, "cat-purr": 0.35, ping: 0.3, alarm: 0.42, hit: 0.42, bad: 0.34, good: 0.4, notnow: 0.3, stamp: 0.32, fanfare: 0.42, ring: 0.5, stairs: 0.4, power: 0.5, truck: 0.45, bark: 0.45, meow: 0.42, scrub: 0.32, sizzle: 0.4,
   "boss-laugh": 0.55, "boss-angry": 0.5, "boss-scared": 0.5,
 };
 /** Things in the house and the creature take turns, so they never talk over each other. */
 const TURNS = /^(boss-|lure-)|^(tv|fridge|mirror|ring)$/;
 /** Nothing rings, rattles or plays longer than this many seconds. */
-const LONGEST: Record<string, number> = { alarm: 1.3, ping: 0.9, ring: 3, "lure-piano": 3.2, "lure-treadmill": 2.2, "lure-playlist": 2.6 };
+const LONGEST: Record<string, number> = { alarm: 1.3, coffee: 2.6, "map-open": 1.1, "car-brake": 2.4, ping: 0.9, ring: 3, "lure-piano": 3.2, "lure-treadmill": 2.2, "lure-playlist": 2.6 };
 const LEVEL = 0.2;
 
 /** Where a recording really starts, and how much louder it has to be to sit next to the others. */
@@ -70,7 +70,7 @@ export function unlock() {
     master = ctx.createGain();
     master.gain.value = muted ? 0 : 1;
     master.connect(ctx.destination);
-    for (const n of ["click", "step", "ping", "alarm", "hit", "notnow", "good", "bad", "stamp", "fanfare", "ring", "boss-laugh"]) void fetchBuffer(n);
+    for (const n of ["click", "step", "step-stone", "car-door", "boss-land", "ping", "alarm", "hit", "notnow", "good", "bad", "stamp", "fanfare", "ring", "boss-laugh"]) void fetchBuffer(n);
   }
   if (ctx.state === "suspended") void ctx.resume();
 }
@@ -86,7 +86,9 @@ export function suspend(paused: boolean) {
   else void ctx.resume();
 }
 
-export async function play(name: string) {
+/** `pan` goes from -1, your left ear, to 1. */
+export async function play(name: string, pan = 0) {
+  if (name === "horn") return horn();
   if (!ctx || !master) return;
   const buffer = await fetchBuffer(name);
   if (!buffer || !ctx || !master) return;
@@ -99,8 +101,12 @@ export async function play(name: string) {
   src.buffer = buffer;
   gain.gain.value = loud;
   // The same thing never sounds exactly the same twice.
-  if (!turn) src.playbackRate.value = name === "step" || name === "click" ? 0.88 + Math.random() * 0.24 : 0.96 + Math.random() * 0.08;
-  src.connect(gain).connect(master);
+  if (!turn) src.playbackRate.value = name.startsWith("step") || name === "click" ? 0.88 + Math.random() * 0.24 : 0.96 + Math.random() * 0.08;
+  if (Math.abs(pan) > 0.05) {
+    const to = ctx.createStereoPanner();
+    to.pan.value = pan;
+    src.connect(gain).connect(to).connect(master);
+  } else src.connect(gain).connect(master);
   src.start(0, start);
   if (length) {
     gain.gain.setValueAtTime(loud, now + length - 0.35);
@@ -116,21 +122,23 @@ export async function play(name: string) {
 }
 
 /** Sets how loud a loop should be; 0 fades it out. Loops start the first time they are needed. */
-export function loop(name: string, volume: number) {
+export function loop(name: string, volume: number, pan = 0, rate = 1) {
   if (!ctx || !master) return;
   const running = loops.get(name);
   if (running) {
+    running.pan.pan.setTargetAtTime(pan, ctx.currentTime, 0.1);
+    running.src?.playbackRate.setTargetAtTime(rate, ctx.currentTime, 0.12);
     if (Math.abs(running.target - volume) > 0.001) {
       running.target = volume;
       running.gain.gain.setTargetAtTime(volume, ctx.currentTime, name === "music" || name === "hurry" ? 0.8 : 0.12);
     }
     return;
   }
-  if (volume <= 0) return;
-  const gain = ctx.createGain();
+  if (volume <= 0.004) return;
+  const gain = ctx.createGain(), to = ctx.createStereoPanner(), mine: { gain: GainNode; pan: StereoPannerNode; src: AudioBufferSourceNode | null; target: number } = { gain, pan: to, src: null, target: 0 };
   gain.gain.value = 0;
-  gain.connect(master);
-  loops.set(name, { gain, target: 0 });
+  gain.connect(to).connect(master);
+  loops.set(name, mine);
   void fetchBuffer(name).then((buffer) => {
     if (!buffer || !ctx) return;
     const src = ctx.createBufferSource(), level = ctx.createGain();
@@ -139,6 +147,7 @@ export function loop(name: string, volume: number) {
     level.gain.value = measure(buffer).gain;
     src.connect(level).connect(gain);
     src.start();
+    mine.src = src;
   });
 }
 
@@ -146,6 +155,29 @@ export function silence() {
   for (const name of loops.keys()) loop(name, 0);
   voice?.src.stop();
   voice = null;
+}
+
+/** Two notes that do not get along: a car that had to stop for you. */
+function horn() {
+  if (!ctx || !master || ctx.state !== "running") return;
+  const t = ctx.currentTime, gain = ctx.createGain(), soft = ctx.createBiquadFilter();
+  soft.type = "lowpass";
+  soft.frequency.value = 1400;
+  for (const [at, long] of [[0, 0.13], [0.2, 0.26]]) {
+    gain.gain.setValueAtTime(0, t + at);
+    gain.gain.linearRampToValueAtTime(0.075, t + at + 0.015);
+    gain.gain.setValueAtTime(0.075, t + at + long - 0.03);
+    gain.gain.linearRampToValueAtTime(0, t + at + long);
+  }
+  for (const f of [392, 494]) {
+    const o = ctx.createOscillator();
+    o.type = "sawtooth";
+    o.frequency.value = f;
+    o.connect(soft);
+    o.start(t);
+    o.stop(t + 0.5);
+  }
+  soft.connect(gain).connect(master);
 }
 
 /** The little voice that reads what the AI writes: one soft blip per few letters. */

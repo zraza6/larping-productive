@@ -1,12 +1,16 @@
 /** The thing you avoid. Legit hurts it, larp feeds it, and in the end it is afraid of you. */
 
 import { direction, mapTo } from "../path";
-import { DESK, upstairs } from "../world";
+import { spotOf, upstairs } from "../world";
 import { bossPose, burst, confetti, float, pose, puff, say, show, sound } from "./effects";
 import { RING, checkChallenges } from "./progress";
 import { ANGRY_HP, BOSS_HP, CHASE_HP, bossPhase, legitLeft, type Game } from "./state";
 
 const ROAM = [{ x: 1765, y: 500 }, { x: 1900, y: 580 }, { x: 1465, y: 590 }, { x: 1180, y: 580 }, { x: 1465, y: 880 }, { x: 2280, y: 600 }];
+const home = (g: Game) => {
+  const { x, y } = spotOf(g.plan.task);
+  return { x, y };
+};
 const HIDE = [
   { x: 1465, y: 890 }, { x: 1080, y: 560 }, { x: 2280, y: 620 }, { x: 1700, y: 890 }, { x: 1230, y: 890 }, { x: 1465, y: 1290 }, { x: 2300, y: 1180 },
   { x: 1465, y: 440 }, { x: 1800, y: 575 }, { x: 640, y: 1240 }, { x: 420, y: 820 },
@@ -36,20 +40,22 @@ export function throwOut(g: Game) {
   // The first time, somebody phones about it.
   if (!g.called) g.ring = RING;
   // Through the open side of the study, into the hallway.
-  g.knock = { dx: (1560 - p.x) / 215, dy: (610 - p.y) / 215, left: 0.5 };
+  const [ox, oy] = spotOf(g.plan.task).out;
+  g.knock = { dx: (ox - p.x) / 215, dy: (oy - p.y) / 215, left: 0.5 };
   p.stun = 0.75;
   pose(g, "pull", 0.75);
-  b.x = DESK.x;
-  b.y = DESK.y;
-  b.goal = { ...DESK };
+  const spot = spotOf(g.plan.task);
+  b.x = spot.x;
+  b.y = spot.y;
+  b.goal = { x: spot.x, y: spot.y };
   bossPose(g, "jump", 0.9);
   puff(g, p.x, p.y - 30, 6);
-  show(g, "dust", DESK.x, DESK.y, 2, 520, 0.8, "#EAD9B8", true);
+  show(g, "dust", spot.x, spot.y, 2, 520, 0.8, "#EAD9B8", true);
   show(g, "blast", p.x, p.y, 60, 220, 0.5);
   g.shake = 0.6;
   sound(g, "hit");
   float(g, "OUT!", false, b.x, b.y - 210);
-  say(g, busy ? "He is sitting on your keyboard. Do something from your list!" : "He is sitting on your keyboard. Catch your breath.", 4);
+  say(g, busy ? "He threw you out. Do the next thing on your list!" : "He threw you out. Catch your breath.", 4);
 }
 
 function land(g: Game, damage: number) {
@@ -96,7 +102,7 @@ function land(g: Game, damage: number) {
   if (after < 3 && before === 3) {
     puff(g, b.x, b.y - 60, 7);
     say(g, "He grew back!");
-    b.goal = { ...DESK };
+    b.goal = home(g);
   }
 }
 
@@ -149,7 +155,7 @@ export function runBoss(g: Game, dt: number) {
     b.drop -= dt;
     if (b.drop <= 0) {
       g.shake = 0.7;
-      sound(g, "hit");
+      sound(g, "boss-land");
       puff(g, b.x, b.y - 10, 9);
       show(g, "dust", b.x, b.y, 2, 620, 0.95, "#EAD9B8", true);
     }
@@ -168,7 +174,7 @@ export function runBoss(g: Game, dt: number) {
     if (Math.abs(way.dx) > 0.2) b.facing = Math.sign(way.dx);
   }
   if (phase === 1 || g.duel || (phase === 2 && g.blocked > 0)) {
-    b.goal = { ...DESK };
+    b.goal = home(g);
   } else if (phase === 2) {
     if (!b.moving && (b.wait -= dt) <= 0) {
       b.goal = ROAM[Math.floor(Math.random() * ROAM.length)];

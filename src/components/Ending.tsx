@@ -8,7 +8,7 @@ import { MAX_LEFT } from "@/game/engine";
 import type { Facts, Verdict } from "@/game/house-rules";
 import * as storage from "@/game/storage";
 import { freshSeed, voiceOf, type Run } from "./types";
-import { By, Count, Dialog, Film, Sprite, Stamp, Typed } from "./ui";
+import { By, Count, Dialog, Film, Sprite, Stamp, Title, Typed } from "./ui";
 
 export type Outcome = { won: boolean; score: number; vibes: number; left: number; stickers: ChallengeId[]; facts: Facts };
 
@@ -85,7 +85,7 @@ export function Ending({ run, plan, outcome, touch, onNext, onMenu, onTimer }: {
   };
   return (
     <div className="fixed inset-0 z-20 bg-night">
-      <Film name={won ? "morning" : `midnight-${run.hero}`} />
+      {won || run.task === "project" ? <Film name={won ? "morning" : `midnight-${run.hero}`} /> : <Title hero={run.hero} task={run.task} />}
       {!show && <p className="film-title">{won ? "He's finished." : "Midnight."}</p>}
       {show && (
         <Dialog label="The morning after" wide clear>

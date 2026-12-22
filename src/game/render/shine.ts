@@ -1,7 +1,7 @@
 /** Polished floors and a street after rain, seen from above: everything that stands on them stands there twice. */
 
 import { NOTES } from "../content";
-import { lure, type Game } from "../engine";
+import { lure, nightfall, skyTime, type Game } from "../engine";
 import { LIGHTS, up } from "../world";
 import { bossHeight, bossName } from "./actors";
 import { RECTS, type Art, type Ctx } from "./art";
@@ -12,7 +12,7 @@ const FLOORS: [number, number, number, number, number][] = [[878, 345, 1290, 622
 const PUDDLES: [number, number, number, number][] = [[2330, 1210, 90, 34], [2250, 1330, 60, 18], [300, 1385, 120, 16], [980, 1392, 90, 14], [1750, 1386, 140, 16], [2350, 640, 70, 30]];
 
 export function shine(c: Ctx, art: Art, g: Game) {
-  const p = g.player, b = g.boss, late = Math.max(0, Math.min(1, (g.time - 12) / 170));
+  const p = g.player, b = g.boss, late = nightfall(skyTime(g));
   const under = (x: number, y: number) => FLOORS.find(([x1, y1, x2, y2]) => x >= x1 && x <= x2 && y >= y1 && y <= y2);
   /** A sprite, upside down, cut off where the shiny floor ends. */
   const twice = (name: string, x: number, y: number, h: number, flip = false) => {

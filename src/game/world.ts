@@ -5,9 +5,11 @@ export const H = 1530;
  * The upper floor lies south of the street in the same plane, so every rule works there without knowing it is upstairs.
  * Only the stairs connect the two.
  */
-export const ALL_H = 2900;
-export const UP = { x: 440, y: 1640, w: 1825, h: 1212 };
-const UPSTAIRS = 1580;
+export const ALL_H = 3460;
+/** Across the street the world ends at the neighbours' front doors. */
+export const SOUTH = 1950;
+export const UP = { x: 440, y: 2200, w: 1825, h: 1212 };
+const UPSTAIRS = 2080;
 export const upstairs = (p: { y: number }) => p.y > UPSTAIRS;
 
 export type Box = readonly [x1: number, y1: number, x2: number, y2: number];
@@ -53,7 +55,9 @@ export const BLOCKS: Box[] = [
   [2536, 460, 2612, 635], [2564, 605, 2612, 668], [2524, 660, 2612, 805], [2612, 230, 2632, 1042], [2064, 680, 2120, 848],
   [2062, 1022, 2174, 1042], [2362, 725, 2494, 972], [2516, 1022, 2632, 1042], [2540, 1010, 2632, 1095], [2070, 1010, 2136, 1172],
   // Front yard and the edges of the world
-  [1590, 1300, 1610, 1325], [2632, 0, 2720, 1045], [0, 1426, 2720, 1530],
+  [1590, 1300, 1610, 1325], [2632, 0, 2720, 1045],
+  // Trees along the street
+  [78, 1280, 98, 1300], [690, 1290, 710, 1310], [2652, 1280, 2672, 1300], [470, 1750, 490, 1770], [1230, 1750, 1250, 1770], [2010, 1750, 2030, 1770],
   // Upstairs: the shell, then the rooms, the corridor walls, the stairwell and the balcony
   above(150, 65, 211, 875), above(1389, 65, 1450, 875), above(190, 40, 1410, 202), above(586, 75, 598, 372), above(1003, 75, 1015, 372),
   above(200, 372, 408, 384), above(482, 372, 763, 384), above(837, 372, 1118, 384), above(1192, 372, 1400, 384),
@@ -92,6 +96,8 @@ export const ROOMS: { name: string; box: Box }[] = [
   { name: "Driveway", box: [2160, 1042, 2516, 1345] },
   { name: "Sidewalk", box: [0, 1345, 2720, 1430] },
   { name: "Front yard", box: [0, 1060, 2720, 1345] },
+  { name: "Street", box: [0, 1424, 2720, 1640] },
+  { name: "Across the street", box: [0, 1640, 2720, 1950] },
   { name: "Game room", box: above(200, 190, 592, 378) }, { name: "Library", box: above(592, 190, 1009, 378) }, { name: "Music room", box: above(1009, 190, 1400, 378) },
   { name: "Guest room", box: above(200, 536, 592, 756) }, { name: "Home gym", box: above(1009, 536, 1400, 756) }, { name: "Balcony", box: above(592, 756, 1009, 820) },
   { name: "Upstairs", box: above(200, 366, 1400, 756) },
@@ -102,7 +108,7 @@ export function roomAt(x: number, y: number): string {
 }
 
 /** Lawns where you can touch grass. */
-const GRASS: Box[] = [[64, 325, 772, 1050], [20, 1125, 1396, 1342], [1540, 1215, 2160, 1342], [2520, 1100, 2700, 1342]];
+const GRASS: Box[] = [[64, 325, 772, 1050], [20, 1125, 1396, 1342], [1540, 1215, 2160, 1342], [2520, 1100, 2700, 1342], [0, 1722, 2720, 1950]];
 export const onGrass = (x: number, y: number) => GRASS.some((b) => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]);
 
 /** The part of the garden that grew too tall. */
@@ -135,6 +141,16 @@ export const CROWN: [number, number][] = [
 export const CROWN_BASE = 505;
 
 export const DESK = { x: 1765, y: 500 };
+/** Where each thing you avoid sits down, where you land when he throws you out, and where the camera stands for it. */
+export type Spot = { x: number; y: number; out: [number, number]; film: [number, number]; open: [number, number] };
+const STUDY: Spot = { ...DESK, out: [1560, 610], film: [1966, 640], open: [1600, 606] };
+const SPOTS: Record<string, Spot> = {
+  room: { x: 1100, y: 520, out: [1420, 575], film: [1262, 690], open: [1250, 690] },
+  gym: { x: 2250, y: 570, out: [1960, 575], film: [2452, 690], open: [2420, 700] },
+};
+export const spotOf = (task: string): Spot => SPOTS[task] ?? STUDY;
+/** The flashlight lives in the kitchen dresser. */
+export const TORCH = { x: 1976, y: 1000 };
 export const BINS = { x: 2160, y: 1130 };
 export const BREAKER = { x: 2150, y: 470 };
 /** Fresh air, and the only thing up there that is worth looking at. */

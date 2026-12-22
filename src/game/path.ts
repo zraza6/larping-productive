@@ -1,5 +1,5 @@
 /** Path finding over the collision map: the boss, the green trail, the tests and the robots all use it. */
-import { ALL_H, BLOCKS, H, STAIRS, UP, W, upstairs } from "./world";
+import { ALL_H, BLOCKS, SOUTH, STAIRS, UP, W, upstairs } from "./world";
 
 const STEP = 20;
 const COLS = Math.floor(W / STEP), ROWS = Math.floor(ALL_H / STEP);
@@ -10,7 +10,7 @@ for (let j = 0; j < ROWS; j++) {
   for (let i = 0; i < COLS; i++) {
     const x = (i + 0.5) * STEP, y = (j + 0.5) * STEP;
     const hit = BLOCKS.some(([x1, y1, x2, y2]) => Math.hypot(x - Math.max(x1, Math.min(x, x2)), y - Math.max(y1, Math.min(y, y2))) < RADIUS);
-    const inside = upstairs({ y }) ? x > UP.x && x < UP.x + UP.w && y > UP.y && y < UP.y + UP.h : x > 24 && y > 150 && x < W - 24 && y < H - 110;
+    const inside = upstairs({ y }) ? x > UP.x && x < UP.x + UP.w && y > UP.y && y < UP.y + UP.h : x > 24 && y > 150 && x < W - 24 && y < SOUTH;
     free[j * COLS + i] = !hit && inside ? 1 : 0;
   }
 }

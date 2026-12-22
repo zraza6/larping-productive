@@ -57,6 +57,7 @@ export function pressDuel(g: Game, dir: Dir) {
   sound(g, "click");
   burst(g, g.player.x, g.player.y - 95, 3, ["#FAF4E6", "#E8C547"], 150);
   if (d.at < d.keys.length) return;
+  sound(g, "type-line");
   const perfect = d.flawless;
   g.streak = perfect ? g.streak + 1 : 0;
   g.stats.combo = Math.max(g.stats.combo, g.streak);
