@@ -1,10 +1,12 @@
-/** Turning an honest evening into a number. */
-import { EVENING_MINUTES, finished, needsLeft, type Game } from "./state";
+/** Turning an honest evening into a number. Vibes are not in here, on purpose. */
 
-export function score(g: Game, legit: boolean): number {
-  const all = finished(g) && needsLeft(g).length === 0;
-  const left = all && g.mode !== "chill" ? Math.max(0, EVENING_MINUTES - g.time) : 0;
-  const chores = g.needs.filter((id) => g.choresDone.includes(id) && !g.missed.includes(id)).length;
-  const base = g.done * 100 + chores * 200 + left * 4 + g.won.length * 150 + g.stats.bonus - g.stats.hits * 15 - g.larps.length * 60 - g.stats.away * 40;
-  return Math.max(0, Math.round(base * (legit ? 1.2 : 1)));
+import { EVENING_MINUTES, beaten, type Game } from "./state";
+
+export function score(g: Game): number {
+  const won = beaten(g), left = won && g.mode !== "chill" ? Math.max(0, EVENING_MINUTES - g.wonAt) : 0;
+  const real = g.damage * 100 + (won ? 800 : 0) + left * 6 + g.won.length * 150 + g.stats.bonus;
+  const larp = g.larps.length * 60 + g.stats.hits * 15 + g.stats.bonked * 10 + g.stats.away * 40;
+  return Math.max(0, Math.round(real - larp));
 }
+
+export const leftover = (g: Game) => Math.max(0, g.boss.hp);

@@ -7,12 +7,16 @@ let voice: AudioBufferSourceNode | null = null;
 let muted = false;
 
 const VOLUME: Record<string, number> = {
-  click: 0.35, ping: 0.35, alarm: 0.4, hit: 0.6, bad: 0.45, good: 0.5, notnow: 0.55, scrub: 0.4, truck: 0.5, bark: 0.5, meow: 0.5, stamp: 0.9,
+  click: 0.35, ping: 0.35, alarm: 0.4, hit: 0.6, bad: 0.45, good: 0.5, notnow: 0.55, scrub: 0.4, truck: 0.5, bark: 0.5, meow: 0.5, stamp: 0.9, "say-legit": 1, "say-larp": 1, fanfare: 0.55,
 };
 const VOICES = new Set([
   "intro", "call-f", "call-m", "final-f", "final-m", "legit-f", "legit-m", "larp-f", "larp-m", "win-f", "win-m", "repeat-f",
-  "repeat-m", "fridge", "mower-voice", "tv", "mirror", "project", "mom",
+  "repeat-m", "fridge", "mower-voice", "tv", "mirror", "project", "mom", "boss-laugh", "boss-angry", "boss-scared", "lure-nap", "lure-plan",
+  "lure-dishes", "lure-playlist", "lure-hello",
 ]);
+
+/** The announcer takes a breath first. Skip it, so the word lands with the stamp. */
+const SKIP: Record<string, number> = { "say-legit": 0.66, "say-larp": 0.26 };
 
 function fetchBuffer(name: string): Promise<AudioBuffer | null> {
   let b = buffers.get(name);
@@ -37,7 +41,7 @@ export function unlock() {
     master = ctx.createGain();
     master.gain.value = muted ? 0 : 1;
     master.connect(ctx.destination);
-    for (const n of ["click", "ping", "alarm", "hit", "notnow", "good", "bad", "stamp"]) void fetchBuffer(n);
+    for (const n of ["click", "ping", "alarm", "hit", "notnow", "good", "bad", "stamp", "say-legit", "say-larp", "boss-laugh"]) void fetchBuffer(n);
   }
   if (ctx.state === "suspended") void ctx.resume();
 }
@@ -66,9 +70,9 @@ export async function play(name: string) {
   const src = ctx.createBufferSource(), gain = ctx.createGain();
   src.buffer = buffer;
   gain.gain.value = isVoice ? 1 : (VOLUME[name] ?? 0.5);
-  if (!isVoice) src.playbackRate.value = 0.95 + Math.random() * 0.1;
+  if (!isVoice && !SKIP[name]) src.playbackRate.value = 0.95 + Math.random() * 0.1;
   src.connect(gain).connect(master);
-  src.start();
+  src.start(0, SKIP[name] ?? 0);
   if (isVoice) voice = src;
 }
 

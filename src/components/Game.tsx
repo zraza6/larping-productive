@@ -3,21 +3,17 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { askPlan } from "@/game/ai";
 import * as audio from "@/game/audio";
-import type { HeroId, Plan } from "@/game/content";
-import { hash, tonight, type Mode } from "@/game/engine";
-import { DEFAULT_TASK } from "@/game/plan";
+import { task, type Plan } from "@/game/content";
+import type { Mode } from "@/game/engine";
 import { loadArt, type Art } from "@/game/render";
 import * as storage from "@/game/storage";
-import { Evening } from "./Evening";
+import Evening from "./Evening";
 import Menu from "./Menu";
-import { Note } from "./Note";
-import { freshSeed, type Run } from "./types";
-import { RealTimer, Sprite } from "./ui";
+import { freshSeed, voiceOf, type Run } from "./types";
+import { Dialog, Film, RealTimer, Typed } from "./ui";
+import Versus from "./Versus";
 
-type Screen =
-  | { at: "menu" } | { at: "loading"; run: Run } | { at: "note"; run: Run; plan: Plan; art: Art; plays: number } | { at: "play"; run: Run; plan: Plan; art: Art };
-
-const dailySeed = () => storage.today();
+type Screen = { at: "menu" } | { at: "talk"; run: Run; plays: number } | { at: "versus"; run: Run; plan?: Plan; art?: Art } | { at: "play"; run: Run; plan: Plan; art: Art };
 
 export default function Game() {
   const save = useSyncExternalStore(storage.subscribe, storage.load, storage.serverSave);
@@ -27,50 +23,60 @@ export default function Game() {
 
   useEffect(() => audio.setMuted(save.muted), [save.muted]);
 
-  const begin = useCallback(async (run: Run) => {
-    audio.unlock();
-    setScreen({ at: "loading", run });
+  const fight = useCallback(async (run: Run) => {
+    setScreen({ at: "versus", run });
     if (run.night === 1) void audio.play("intro");
-    const needs = tonight(hash(`${run.seed}:${run.night}`)).needs;
     try {
-      const [plan, art] = await Promise.all([askPlan(run.task || DEFAULT_TASK, needs), loadArt(run.hero), new Promise((r) => setTimeout(r, 1400))]);
-      setScreen({ at: "note", run, plan, art, plays: storage.countPlay() });
+      const [plan, art] = await Promise.all([askPlan(run.task), loadArt(run.hero)]);
+      setScreen((s) => (s.at === "versus" && s.run === run ? { at: "versus", run, plan, art } : s));
     } catch {
       setScreen({ at: "menu" });
     }
   }, []);
 
-  const start = (mode: Mode, task: string, hero: HeroId) => {
-    storage.update({ task, hero });
-    void begin({ mode, night: 1, debt: 0, total: 0, seed: mode === "daily" ? dailySeed() : freshSeed(), task, hero });
-  };
+  /** The third evening in a day, somebody has to say something. */
+  const begin = useCallback((run: Run) => {
+    audio.unlock();
+    const plays = run.night === 1 ? storage.countPlay() : 1;
+    if (plays >= 3 && plays % 3 === 0) return setScreen({ at: "talk", run, plays });
+    void fight(run);
+  }, [fight]);
 
   const menu = () => {
     audio.silence();
     setScreen({ at: "menu" });
   };
+  const start = (mode: Mode) => begin({ mode, night: 1, left: 0, total: 0, seed: mode === "daily" ? storage.today() : freshSeed(), task: save.task, hero: save.hero });
 
   return (
     <>
       {screen.at === "menu" && <Menu save={save} day={day} onStart={start} onTimer={setTimer} />}
-      {screen.at === "loading" && (
-        <main className="grid min-h-dvh place-items-center bg-night p-6 text-center text-cream">
-          <div>
-            <Sprite name="proj-smug" size={150} className="wiggle" />
-            <p className="mt-5 font-display text-2xl font-bold">Tomorrow You is writing tonight&apos;s note</p>
-            <p className="mt-2 text-parchment">Cutting &quot;{screen.run.task || DEFAULT_TASK}&quot; into eight small steps.</p>
-          </div>
+      {screen.at === "talk" && (
+        <main className="menu relative min-h-dvh">
+          <Film name="title" loop />
+          <Dialog label="A word from Tomorrow You">
+            <div className="talk">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/art/tom-${screen.run.hero}.webp`} alt="" />
+              <div>
+                <p className="text-xl leading-snug"><Typed high={voiceOf(screen.run.hero) === "f"} text={`Evening number ${screen.plays} today. You're playing a game about avoiding ${task(screen.run.task).name} instead of doing it. You see it too, right?`} /></p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button className="btn btn-legit" onClick={() => { setTimer(task(screen.run.task).steps[0]); menu(); }}>Fine. 2 real minutes.</button>
+                  <button className="btn btn-larp" onClick={() => void fight(screen.run)}>One more try</button>
+                </div>
+              </div>
+            </div>
+          </Dialog>
         </main>
       )}
-      {screen.at === "note" && (
-        <Note
-          {...screen}
-          onGo={() => setScreen({ at: "play", run: screen.run, plan: screen.plan, art: screen.art })}
-          onTimer={() => { audio.silence(); setTimer(screen.plan.steps[0]); setScreen({ at: "menu" }); }}
+      {screen.at === "versus" && (
+        <Versus
+          run={screen.run} ready={!!screen.plan && !!screen.art}
+          onGo={() => screen.plan && screen.art && setScreen({ at: "play", run: screen.run, plan: screen.plan, art: screen.art })}
         />
       )}
       {screen.at === "play" && (
-        <Evening key={`${screen.run.seed}:${screen.run.night}:${screen.run.total}`} {...screen} save={save} onNext={(run) => void begin(run)} onMenu={menu} onTimer={setTimer} />
+        <Evening key={`${screen.run.seed}:${screen.run.night}`} run={screen.run} plan={screen.plan} art={screen.art} save={save} onNext={begin} onMenu={menu} onTimer={setTimer} />
       )}
       {timer && (
         <RealTimer

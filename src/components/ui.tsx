@@ -3,11 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import atlas from "@/game/atlas.json";
 import { blip } from "@/game/audio";
-import type { Verdict } from "@/game/judge";
+import type { HeroId } from "@/game/content";
 
 const RECTS = atlas.rects as unknown as Record<string, [number, number, number, number]>;
 
-/** A picture from the atlas. Inside a mini-game it scales with the stage, everywhere else size is in pixels. */
+/** A picture from the atlas. Inside a mini-game it scales with the stage, everywhere else `size` is in pixels. */
 export function Sprite({ name, size, className = "" }: { name: string; size: number; className?: string }) {
   const [x, y, w, h] = RECTS[name] ?? RECTS.note;
   const s = size / Math.max(w, h), u = (n: number) => `calc(${(n * s).toFixed(2)} * var(--u, 1px))`;
@@ -16,20 +16,28 @@ export function Sprite({ name, size, className = "" }: { name: string; size: num
       aria-hidden
       className={`inline-block shrink-0 ${className}`}
       style={{
-        width: u(w), height: u(h), backgroundImage: "url(/art/atlas.webp)",
-        backgroundSize: `${u(atlas.w)} ${u(atlas.h)}`, backgroundPosition: `${u(-x)} ${u(-y)}`,
+        width: u(w), height: u(h), backgroundImage: "url(/art/atlas.webp)", backgroundSize: `${u(atlas.w)} ${u(atlas.h)}`,
+        backgroundPosition: `${u(-x)} ${u(-y)}`,
       }}
     />
   );
 }
 
-export function Dialog({ children, wide = false, label }: { children: React.ReactNode; wide?: boolean; label: string }) {
+/** A character walking on the spot. */
+export function Walker({ hero, size, row = 0 }: { hero: HeroId; size: number; row?: number }) {
   return (
-    <div className="fixed inset-0 z-20 overflow-y-auto bg-night/55">
+    <span
+      aria-hidden className="walker inline-block"
+      style={{ width: size, height: size, backgroundImage: `url(/art/hero-${hero}.webp)`, "--w": `${size}px`, "--row": `${-row * size}px` } as React.CSSProperties}
+    />
+  );
+}
+
+export function Dialog({ children, wide = false, label, clear = false }: { children: React.ReactNode; wide?: boolean; label: string; clear?: boolean }) {
+  return (
+    <div className={`fixed inset-0 z-20 overflow-y-auto ${clear ? "" : "bg-night/55"}`}>
       <div className="grid min-h-full place-items-center p-3">
-        <div role="dialog" aria-modal="true" aria-label={label} className={`paper pop w-full ${wide ? "max-w-3xl" : "max-w-xl"}`}>
-          {children}
-        </div>
+        <div role="dialog" aria-modal="true" aria-label={label} className={`paper pop w-full ${wide ? "max-w-3xl" : "max-w-xl"}`}>{children}</div>
       </div>
     </div>
   );
@@ -64,49 +72,37 @@ export function Typed({ text, high = true }: { text: string; high?: boolean }) {
   );
 }
 
-export function Stamp({ legit }: { legit: boolean }) {
-  return <p className={`stamp ${legit ? "text-legit" : "text-larp"}`}>{legit ? "LEGIT" : "LARP"}</p>;
+export const Stamp = ({ legit }: { legit: boolean }) => <p className={`stamp ${legit ? "text-legit" : "text-larp"}`}>{legit ? "LEGIT" : "LARP"}</p>;
+
+/** Always say who answered: the model, or the rules we wrote for when it is not there. */
+export const By = ({ source }: { source: "ai" | "rules" }) => (
+  <p className="mt-1 text-xs opacity-70">{source === "ai" ? "Answered live by AI" : "Answered by the house rules"}</p>
+);
+
+/** Counts from one number to another. */
+export function Count({ from, to, ms, delay = 0 }: { from: number; to: number; ms: number; delay?: number }) {
+  const [value, setValue] = useState(from);
+  useEffect(() => {
+    let frame = 0;
+    const start = performance.now() + delay;
+    const tick = (now: number) => {
+      const k = Math.max(0, Math.min(1, (now - start) / ms)), e = 1 - (1 - k) ** 3;
+      setValue(Math.round(from + (to - from) * e));
+      if (k < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [from, to, ms, delay]);
+  return <span className="tabular-nums">{value.toLocaleString("en")}</span>;
 }
 
-export function Confess({ question, busy, onSay }: { question: string; busy: boolean; onSay: (text: string) => void }) {
-  const [text, setText] = useState("");
-  const send = () => {
-    if (text.trim() && !busy) onSay(text.trim());
-  };
+/** A short film behind whatever comes next. */
+export function Film({ name, loop = false }: { name: "title" | "morning" | "midnight"; loop?: boolean }) {
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        send();
-      }}
-    >
-      <label htmlFor="confess" className="block text-lg leading-snug">&quot;{question}&quot;</label>
-      <textarea
-        id="confess" autoFocus rows={3} maxLength={280} value={text} disabled={busy} placeholder="I…"
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey) {
-            e.preventDefault();
-            send();
-          }
-        }}
-        className="field mt-3"
-      />
-      <div className="mt-2 flex items-center gap-3">
-        <button className="btn btn-ink" disabled={!text.trim() || busy}>{busy ? "Tomorrow You is thinking…" : "Say it"}</button>
-        <span className="text-sm opacity-70">Honest beats impressive.</span>
-      </div>
-    </form>
-  );
-}
-
-export function Reply({ verdict, high }: { verdict: Verdict; high: boolean }) {
-  return (
-    <div>
-      <Stamp legit={verdict.legit} />
-      <p className="mt-3 min-h-14 text-lg leading-snug"><Typed text={verdict.reply} high={high} /></p>
-      <p className="mt-1 text-xs opacity-60">{verdict.source === "ai" ? "Judged by AI" : "Judged by house rules"}</p>
-    </div>
+    <video
+      className="film" src={`/video/${name}.mp4`} poster={name === "title" ? "/art/key.webp" : undefined} autoPlay muted playsInline loop={loop} preload="auto"
+      aria-hidden tabIndex={-1}
+    />
   );
 }
 
@@ -132,14 +128,11 @@ export function RealTimer({ step, onDone, onClose }: { step: string; onDone: () 
   return (
     <div className="fixed inset-0 z-40 grid place-items-center overflow-y-auto bg-night p-6 text-center text-cream">
       <div className="max-w-xl">
-        <p className="text-lg text-parchment">{left ? "This part is not a game. Go and do it:" : "Two minutes. You started."}</p>
-        <p className="mt-3 font-display text-3xl leading-tight font-bold sm:text-5xl">{step}</p>
-        <p className="mt-8 font-display text-7xl font-bold tabular-nums sm:text-9xl">
-          {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
-        </p>
-        <p className="mt-6 text-parchment">
-          {left ? "You may leave this tab. For once, the game will not judge you." : "That was the hard part. Keep going, or stop proud. Both count."}
-        </p>
+        <Sprite name={left ? "boss-run0" : "boss-star"} size={110} className={left ? "wiggle" : ""} />
+        <p className="mt-4 text-lg text-parchment">{left ? "This part is not a game." : "Two minutes. You started."}</p>
+        <p className="mt-2 font-display text-3xl leading-tight font-bold sm:text-5xl">{step}</p>
+        <p className="mt-6 font-display text-7xl font-bold tabular-nums sm:text-9xl">{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</p>
+        <p className="mt-5 text-parchment">{left ? "You may leave this tab. For once, I won't judge." : "That was the hard part."}</p>
         <button className={`btn mt-6 ${left ? "btn-line" : "btn-gold"}`} onClick={onClose}>{left ? "Back" : "Done"}</button>
       </div>
     </div>

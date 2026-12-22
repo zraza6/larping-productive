@@ -1,7 +1,11 @@
-/** Walls, furniture and what is close enough to touch. */
-import { CHORES, SPOTS } from "../content";
+/** Walls, furniture, and what is close enough to use. */
+
+import { HELPERS, chore, type ChoreId } from "../content";
 import { BINS, BLOCKS, BREAKER, DESK, onGrass } from "../world";
-import { finished, type Game, type Pet, type Station } from "./state";
+import { DOG_STOPS } from "./tasks";
+import { bossPhase, legitLeft, type Game, type Pet } from "./state";
+
+export type Station = { kind: "chore" | "helper" | "mirror" | "breaker" | "van"; id: string; name: string; icon: string; x: number; y: number };
 
 export function collide(p: { x: number; y: number }, r: number) {
   for (const [x1, y1, x2, y2] of BLOCKS) {
@@ -21,21 +25,28 @@ export function collide(p: { x: number; y: number }, r: number) {
   }
 }
 
-export const nearDesk = (g: Game) => Math.hypot(g.player.x - DESK.x, g.player.y - DESK.y) < 118;
+export const nearDesk = (g: Game) => Math.hypot(g.player.x - DESK.x, g.player.y - DESK.y) < 122;
 export const atBins = (g: Game) => g.task?.id === "trash" && Math.hypot(BINS.x - g.player.x, BINS.y - g.player.y) < 90;
+export const nearPet = (g: Game, p: Pet) => Math.hypot(p.x - g.player.x, p.y - g.player.y) < 72;
 
+/** Everything green, plus the mirror. Red things are not here: they come to you. */
 export function stations(g: Game): Station[] {
   if (g.task) return [];
   const list: Station[] = [];
-  for (const c of CHORES) if (!g.choresDone.includes(c.id) || c.id === "mirror") list.push({ kind: "chore", id: c.id, name: c.name, x: c.x, y: c.y });
-  for (const s of SPOTS) if (!g.spotsDone.includes(s.id)) list.push({ kind: "spot", id: s.id, name: s.name, x: s.x, y: s.y });
-  if (g.power > 0) list.push({ kind: "breaker", id: "breaker", name: "Flip the breaker", ...BREAKER });
-  if (g.van && g.van.x > 1440 && !g.van.served) list.push({ kind: "van", id: "van", name: "Ice cream!", x: g.van.x, y: 1405 });
+  for (const id of legitLeft(g)) {
+    const c = chore(id);
+    list.push({ kind: "chore", id, name: c.name, icon: c.icon, x: c.x, y: c.y });
+  }
+  for (const h of HELPERS) if (!g.helpers.includes(h.id)) list.push({ kind: "helper", ...h });
+  const mirror = chore("mirror");
+  if (!legitLeft(g).includes("mirror")) list.push({ kind: "mirror", id: "mirror", name: "Look at yourself", icon: "towel", x: mirror.x, y: mirror.y });
+  if (g.power > 0) list.push({ kind: "breaker", id: "breaker", name: "Lights on", icon: "bolt-z", ...BREAKER });
+  if (g.van && g.van.x > 1440 && !g.van.served) list.push({ kind: "van", id: "van", name: "Ice cream!", icon: "car-ice", x: g.van.x, y: 1405 });
   return list;
 }
 
 export function nearest(g: Game): Station | null {
-  let best: Station | null = null, dist = 74;
+  let best: Station | null = null, dist = 80;
   for (const s of stations(g)) {
     const d = Math.hypot(s.x - g.player.x, s.y - g.player.y);
     if (d < dist) [best, dist] = [s, d];
@@ -43,20 +54,43 @@ export function nearest(g: Game): Station | null {
   return best;
 }
 
-export const nearPet = (g: Game, p: Pet) => Math.hypot(p.x - g.player.x, p.y - g.player.y) < 72;
-
-/** What the action button would do right now. Shown as the prompt and on the touch button. */
+/** What the action button would do right now. */
 export function actionLabel(g: Game): string {
   if (g.grab) return "Shake it off!";
+  if (g.trance || g.duel) return "";
   if (atBins(g)) return "Throw it out";
   if (g.task) return "";
-  if (nearDesk(g) && !finished(g)) return g.catOnDesk ? "Move the cat, politely" : g.power > 0 ? "" : "Hold: one small step";
+  if (nearDesk(g) && bossPhase(g) < 3) return g.catOnDesk ? "Move the cat" : g.power > 0 || g.blocked > 0 ? "" : "WORK!";
   const s = nearest(g);
   if (s) return s.name;
   if (nearPet(g, g.dog)) return "Pet Biscuit";
   if (nearPet(g, g.cat)) return "Pet Pixel";
-  if (onGrass(g.player.x, g.player.y) && g.grassCooldown <= 0) return "Hold: touch grass";
+  if (onGrass(g.player.x, g.player.y) && g.feels > 0 && g.grassCooldown <= 0) return "Hold: touch grass";
   return "";
+}
+
+/** Where the green footprints lead: the one thing to do next. */
+export function objective(g: Game): { x: number; y: number; icon: string } | null {
+  const p = g.player, t = g.task;
+  if (t?.id === "trash") return { ...BINS, icon: "trash" };
+  if (t?.id === "dog") return { ...DOG_STOPS[t.stop], icon: "ball" };
+  if (t?.id === "vacuum") return t.bunnies[0] ? { ...closest(t.bunnies, p), icon: "bunny" } : null;
+  if (t) return null;
+  if (bossPhase(g) === 3) return { x: g.boss.x, y: g.boss.y, icon: "boss-run0" };
+  if (g.power > 0) return { ...BREAKER, icon: "bolt-z" };
+  const left = legitLeft(g).map((id: ChoreId) => chore(id));
+  const urgent = left.find((c) => c.id === "trash" && !g.truckDone);
+  if (urgent) return urgent;
+  // Work first. Chores are for when he will not let you.
+  const desk = { ...DESK, icon: "fx-paper" };
+  if (g.blocked <= 0) return desk;
+  const friend = HELPERS.find((h) => h.id === "friend" && !g.helpers.includes(h.id));
+  return left.length ? closest(left, p) : friend ?? desk;
+}
+
+function closest<T extends { x: number; y: number }>(list: T[], p: { x: number; y: number }): T {
+  const d = (q: T) => Math.hypot(q.x - p.x, q.y - p.y);
+  return list.reduce((a, b) => (d(a) <= d(b) ? a : b));
 }
 
 export function movePet(p: Pet, dt: number, speed: number, pick: () => [number, number]) {

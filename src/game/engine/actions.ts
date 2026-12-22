@@ -1,12 +1,16 @@
 /** What the player can decide to do. */
-import { PINGS, SPOTS, chore, type ChoreId } from "../content";
-import { addFeels, burst, float, say, sound } from "./effects";
-import { atBins, nearDesk, nearPet, nearest } from "./movement";
-import { checkChallenges, finishChore, settle, visitSpot } from "./progress";
-import { finished, pet, type Game, type WorldTask } from "./state";
 
-export const PULSE_RADIUS = 210;
-export const PULSE_COOLDOWN = 5;
+import { HELPERS, PINGS, chore, type ChoreId, type HelperId } from "../content";
+import { strike } from "./boss";
+import { startDuel } from "./duel";
+import { addFeels, bossPose, burst, float, pose, puff, say, sound, stamp } from "./effects";
+import { dazeLures } from "./lures";
+import { atBins, nearDesk, nearPet, nearest } from "./movement";
+import { checkChallenges, finishChore, settle } from "./progress";
+import { BOSS_HP, bossPhase, pet, type Game, type WorldTask } from "./state";
+
+export const PULSE_RADIUS = 220;
+export const PULSE_COOLDOWN = 4.5;
 
 /** Mash to break free. If you make it, the message gave you no larp at all. */
 export function shake(g: Game) {
@@ -19,30 +23,31 @@ export function shake(g: Game) {
   g.grab = null;
   g.stats.resets++;
   g.stats.bonus += bonus;
-  addFeels(g, -6);
-  float(g, `Larp reset  +${bonus}`, true);
-  burst(g, g.player.x, g.player.y - 60, 14, ["#7C9A4E", "#FAF4E6"], 260);
+  addFeels(g, -10);
+  float(g, "LARP RESET!", true);
+  burst(g, g.player.x, g.player.y - 60, 16, ["#7C9A4E", "#FAF4E6"], 280);
   sound(g, "notnow");
+  checkChallenges(g);
 }
 
 /** One press of the action button. */
 export function act(g: Game) {
-  if (g.phase !== "play") return;
+  if (g.phase !== "play" || g.trance) return;
   if (g.grab) return shake(g);
+  if (g.duel) return;
   if (atBins(g)) {
     g.task = null;
     return finishChore(g, "trash", 1);
   }
   if (g.task) return;
-  if (nearDesk(g) && !finished(g)) {
-    if (g.catOnDesk) {
-      g.catOnDesk = false;
-      g.cat = { ...pet(1700, 575), happy: 1.5, tx: 1460, ty: 700 };
-      g.petted.cat = true;
-      sound(g, "meow");
-      burst(g, 1880, 330, 6, ["#fff"], 150, "heart");
-      say(g, "Pixel leaves, offended. The keyboard is warm.");
-    }
+  if (nearDesk(g) && bossPhase(g) < 3) {
+    if (!g.catOnDesk && g.blocked > 0) return float(g, "He won't move!", false);
+    if (!g.catOnDesk) return startDuel(g);
+    g.catOnDesk = false;
+    g.cat = { ...pet(1700, 575), happy: 1.5, tx: 1460, ty: 700 };
+    g.petted.cat = true;
+    sound(g, "meow");
+    burst(g, 1880, 330, 6, ["#fff"], 150, "heart");
     return;
   }
   const s = nearest(g);
@@ -50,8 +55,7 @@ export function act(g: Game) {
     g.power = 0;
     g.stats.bonus += 80;
     sound(g, "click");
-    say(g, "Light! The house hums again.");
-    return float(g, "+80", true);
+    return float(g, "Lights on! +80", true);
   }
   if (s?.kind === "van" && g.van) {
     g.van.served = true;
@@ -59,73 +63,32 @@ export function act(g: Game) {
     g.feels = 0;
     g.player.boost = 22;
     g.stats.bonus += 60;
+    pose(g, "cheer", 1);
     sound(g, "good");
     burst(g, g.player.x, g.player.y - 60, 14, ["#FAF4E6", "#D9682E", "#E8C547"], 220);
-    return say(g, "Two scoops, two minutes outside. Not everything has to be useful.");
+    return say(g, "Not everything has to be useful.");
   }
-  if (s && (s.kind === "chore" || s.kind === "spot")) {
-    g.ask = { kind: s.kind, id: s.id };
-    g.phase = "ask";
-    const voice = s.kind === "chore" ? chore(s.id as ChoreId).voice : SPOTS.find((p) => p.id === s.id)?.voice;
-    if (voice) sound(g, voice);
+  if (s?.kind === "mirror") {
+    g.phase = "mirror";
+    g.stats.mirror++;
     return;
   }
+  if (s?.kind === "helper") return takeHelp(g, s.id as HelperId);
+  if (s?.kind === "chore") return startChore(g, s.id as ChoreId);
   for (const [name, p] of [["dog", g.dog], ["cat", g.cat]] as const) {
     if (!nearPet(g, p)) continue;
     if (p.happy <= 0) {
       sound(g, name === "dog" ? "bark" : "meow");
       burst(g, p.x, p.y - 40, 6, ["#fff"], 140, "heart");
+      addFeels(g, -8);
     }
     p.happy = 2.5;
     g.petted[name] = true;
-    return;
+    return checkChallenges(g);
   }
 }
 
-export function notNow(g: Game) {
-  if (g.phase !== "play" || g.pulseCooldown > 0) return;
-  g.pulse = 0.45;
-  g.pulseCooldown = PULSE_COOLDOWN;
-  sound(g, "notnow");
-  const before = g.pings.length;
-  g.pings = g.pings.filter((p) => {
-    const hit = p.warn <= 0 && Math.hypot(p.x - g.player.x, p.y - g.player.y + 50) < PULSE_RADIUS + PINGS[p.tier].size / 2;
-    if (hit) burst(g, p.x, p.y, 10, [PINGS[p.tier].color, "#FAF4E6"], 240);
-    return !hit;
-  });
-  const sent = before - g.pings.length;
-  g.stats.sent += sent;
-  float(g, sent > 1 ? `Not now ×${sent}` : "Not now", true);
-}
-
-/** The player really left the tab. In a game about distractions, that counts. */
-export function cameBack(g: Game, seconds: number) {
-  if (g.phase === "over" || seconds < 2) return;
-  g.stats.away++;
-  addFeels(g, Math.min(25, 8 + seconds / 2));
-  g.shake = 0.4;
-  sound(g, "alarm");
-  float(g, "REAL distraction detected", false);
-  const s = Math.round(seconds);
-  say(g, [
-    `You left the tab for ${s} seconds. A real one got you. That is worth more larp than anything in this house.`,
-    `Gone again, ${s} seconds. I am a video game and I am worried about your focus.`,
-    `${s} seconds away. Was it important? No? Interesting.`,
-  ][Math.min(2, g.stats.away - 1)], 9);
-}
-
-export function answerAsk(g: Game, accept: boolean) {
-  const ask = g.ask;
-  if (g.phase !== "ask" || !ask) return;
-  g.ask = null;
-  g.phase = "play";
-  if (!accept) {
-    const trap = ask.kind === "spot" ? !SPOTS.find((s) => s.id === ask.id)?.legit : !g.needs.includes(ask.id as ChoreId);
-    if (trap) addFeels(g, -4);
-    return;
-  }
-  if (ask.kind === "spot") return visitSpot(g, SPOTS.find((s) => s.id === ask.id)!);
-  const id = ask.id as ChoreId;
+function startChore(g: Game, id: ChoreId) {
   if (chore(id).play !== "world") {
     g.mini = id;
     g.phase = "mini";
@@ -134,56 +97,110 @@ export function answerAsk(g: Game, accept: boolean) {
   if (id === "trash" || id === "mow") g.task = { id };
   if (id === "dog") g.task = { id, stop: 0 };
   if (id === "vacuum") {
-    const spots = [[980, 880], [1190, 880], [1250, 945], [1010, 980], [1345, 890], [1465, 700], [1465, 585], [1180, 575], [1140, 500], [1000, 555]];
+    const spots = [[980, 880], [1190, 880], [1250, 945], [1345, 890], [1465, 700], [1465, 585], [1180, 575]];
     g.task = { id, bunnies: spots.map(([x, y]) => ({ x, y })) };
   }
-  say(g, {
-    trash: "Carry it to the bins by the driveway.", mow: "Cut the tall grass. Mind your stripes.",
-    dog: "Walk Biscuit to the three paw marks on the sidewalk.", vacuum: "Catch every dust bunny.",
-  }[id as WorldTask["id"]]);
+  sound(g, id === "dog" ? "bark" : "click");
+  say(g, { trash: "To the bins!", mow: "Mow!", dog: "Follow the paw marks!", vacuum: "Catch the dust bunnies!" }[id as WorldTask["id"]]);
 }
 
-export function lookInMirror(g: Game) {
-  g.ask = null;
-  g.mini = null;
-  g.phase = "mirror";
-  g.stats.mirror++;
+function takeHelp(g: Game, id: HelperId) {
+  const h = HELPERS.find((x) => x.id === id)!;
+  g.helpers.push(id);
+  if (g.mode !== "chill") g.time += 3;
+  say(g, h.done);
+  sound(g, "good");
+  pose(g, "cheer", 0.7);
+  if (id === "coffee") g.player.boost = 32;
+  if (id === "phone") {
+    g.quiet = 28;
+    for (const p of g.pings) burst(g, p.x, p.y, 6, ["#FAF4E6"], 160);
+    g.pings = [];
+  }
+  if (id === "friend") {
+    stamp(g, true, h.name);
+    strike(g, 1);
+  } else float(g, h.name, true);
+}
+
+/** Pushes everything away: messages, paper balls and charming furniture. */
+export function notNow(g: Game) {
+  if (g.phase !== "play" || g.pulseCooldown > 0 || g.trance) return;
+  g.pulse = 0.45;
+  g.pulseCooldown = PULSE_COOLDOWN;
+  sound(g, "notnow");
+  const before = g.pings.length, p = g.player;
+  g.pings = g.pings.filter((q) => {
+    const hit = q.warn <= 0 && Math.hypot(q.x - p.x, q.y - p.y + 50) < PULSE_RADIUS + PINGS[q.tier].size / 2;
+    if (hit) burst(g, q.x, q.y, 10, [PINGS[q.tier].color, "#FAF4E6"], 240);
+    return !hit;
+  });
+  g.balls = g.balls.filter((b) => b.age < 0 || Math.hypot(b.tx - p.x, b.ty - p.y) > PULSE_RADIUS);
+  const dazed = dazeLures(g, PULSE_RADIUS), sent = before - g.pings.length;
+  g.stats.sent += sent;
+  float(g, sent + dazed > 1 ? `NOT NOW ×${sent + dazed}` : "NOT NOW", true);
+  checkChallenges(g);
+}
+
+/** The player really left the tab. In a game about distractions, that counts. */
+export function cameBack(g: Game, seconds: number) {
+  if (g.phase === "over" || g.phase === "send" || seconds < 2) return;
+  g.stats.away++;
+  addFeels(g, Math.min(25, 8 + seconds / 2));
+  g.shake = 0.4;
+  bossPose(g, "laugh", 2.5);
+  sound(g, "boss-laugh");
+  const s = Math.round(seconds);
+  say(g, [
+    `You left the tab for ${s} seconds. A REAL one got you.`,
+    `Gone again. ${s} seconds. I'm a video game and I'm worried.`,
+    `${s} seconds. Was it important? No? Interesting.`,
+  ][Math.min(2, g.stats.away - 1)], 7);
 }
 
 export function leaveMirror(g: Game) {
   if (g.phase !== "mirror") return;
   g.phase = "play";
+  if (g.mirrorCooldown <= 0 && g.feels > 0) {
+    addFeels(g, -45);
+    g.mirrorCooldown = 45;
+    float(g, "Costume off", true);
+    puff(g, g.player.x, g.player.y - 50, 6);
+  }
   checkChallenges(g);
 }
 
 export function answerMom(g: Game, talk: boolean) {
   if (g.phase !== "mom") return;
   g.phase = "play";
-  if (g.mode !== "chill") g.time += talk ? 20 : 2;
+  if (g.mode !== "chill") g.time += talk ? 18 : 2;
+  g.stats.bonus += talk ? 120 : 30;
   if (talk) {
-    g.stats.bonus += 120;
-    addFeels(g, -10);
-    burst(g, g.player.x, g.player.y - 60, 8, ["#fff"], 170, "heart");
-    say(g, "Twenty minutes about her tomatoes. Worth it. +120");
-  } else {
-    g.stats.bonus += 30;
-    say(g, "'Call you tomorrow, love you.' And you meant it. +30");
+    addFeels(g, -30);
+    burst(g, g.player.x, g.player.y - 60, 10, ["#fff"], 170, "heart");
   }
+  float(g, talk ? "Worth it. +120" : "+30", true);
   settle(g);
 }
 
+/** Tomorrow You heard your answer. */
 export function resolveCall(g: Game, legit: boolean) {
   if (g.phase !== "call") return;
-  if (legit) {
-    g.feels = 15;
-    g.time = Math.max(0, g.time - 20);
-    say(g, "Tomorrow You believes you. You get 20 minutes back.");
-  } else {
-    g.feels = 55;
-    g.steps++;
-    say(g, "Tomorrow You hangs up. The project grew.");
-  }
-  g.pings = [];
-  g.spawnIn = 4;
   g.phase = "play";
+  g.pings = [];
+  g.balls = [];
+  g.spawnIn = 4;
+  if (legit) {
+    g.feels = 0;
+    g.stats.bonus += 100;
+    g.time = Math.max(0, g.time - 20);
+    stamp(g, true, "Honest");
+    float(g, "+20 min", true);
+  } else {
+    g.feels = 50;
+    g.boss.hp = Math.min(BOSS_HP + 4, g.boss.hp + 2);
+    bossPose(g, "laugh", 2);
+    sound(g, "boss-laugh");
+    stamp(g, false, "Nice speech");
+  }
 }

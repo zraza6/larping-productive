@@ -1,22 +1,21 @@
-import type { HeroId } from "./content";
+import { TASKS, type HeroId, type TaskId } from "./content";
 
 /** Everything the game remembers about you. It never leaves this browser. */
 export type Save = {
-  excuses: string[];
   best: Record<string, number>;
   badges: string[];
   hero: HeroId;
-  task: string;
+  task: TaskId;
   muted: boolean;
   plays: { day: string; count: number };
   /** The real next step you left with, so the game can ask about it. */
-  promise: { task: string; step: string; day: string; kept?: boolean } | null;
+  promise: { task: TaskId; step: string; day: string; kept?: boolean } | null;
   kept: number;
 };
 
-const KEY = "larping-productive-2";
+const KEY = "larping-productive-3";
 const EMPTY: Save = {
-  excuses: [], best: {}, badges: [], hero: "a", task: "", muted: false, plays: { day: "", count: 0 }, promise: null, kept: 0,
+  best: {}, badges: [], hero: "b", task: "project", muted: false, plays: { day: "", count: 0 }, promise: null, kept: 0,
 };
 let cache: Save | null = null;
 const listeners = new Set<() => void>();
@@ -30,11 +29,12 @@ export function load(): Save {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? "null");
     if (raw && typeof raw === "object") {
       save = { ...EMPTY, ...raw };
-      if (!Array.isArray(save.excuses)) save.excuses = [];
       if (!Array.isArray(save.badges)) save.badges = [];
       if (!save.best || typeof save.best !== "object") save.best = {};
       if (!save.plays || typeof save.plays.count !== "number") save.plays = EMPTY.plays;
-      if (!"abcd".includes(save.hero)) save.hero = "a";
+      if (!"abcd".includes(save.hero)) save.hero = "b";
+      if (!TASKS.some((t) => t.id === save.task)) save.task = "project";
+      if (save.promise && !TASKS.some((t) => t.id === save.promise!.task)) save.promise = null;
     }
   } catch {}
   cache = save;
@@ -57,10 +57,6 @@ export function subscribe(listener: () => void) {
 }
 
 export const serverSave = () => EMPTY;
-
-export function rememberExcuse(text: string) {
-  update({ excuses: [...load().excuses, text.slice(0, 280)].slice(-12) });
-}
 
 /** Saves the score and returns true when it is a new best. */
 export function recordScore(key: string, value: number): boolean {

@@ -1,8 +1,9 @@
-import type { ChoreId, Plan } from "./content";
-import { judgeDinner, judgeLocally, type Facts, type Review, type Verdict } from "./judge";
-import { planLocally } from "./plan";
+import type { Plan, TaskId } from "./content";
+import {
+  answersLocally, dinnerLocally, judgeLocally, morningLocally, planLocally, type Answers, type Dinner, type Facts, type Verdict,
+} from "./house-rules";
 
-/** Asks our server; if anything goes wrong, the local rules answer instead. */
+/** Asks our server; if anything goes wrong, the house rules answer instead. */
 async function post<T>(path: string, data: unknown, fallback: () => T, ok: (v: T) => boolean): Promise<T> {
   try {
     const res = await fetch(`/api/${path}`, {
@@ -15,11 +16,9 @@ async function post<T>(path: string, data: unknown, fallback: () => T, ok: (v: T
   }
 }
 
-export const askPlan = (task: string, needs: ChoreId[]) =>
-  post<Plan>("plan", { task, needs }, () => planLocally(task), (p) => Array.isArray(p.steps) && p.steps.length >= 8 && !!p.project);
-
-export const askTomorrow = (text: string, facts: Facts, past: string[]) =>
-  post<Verdict>("judge", { text, facts, past: past.slice(-6) }, () => judgeLocally(text, facts, past), (v) => typeof v.legit === "boolean" && !!v.reply);
-
-export const askCritic = (items: string[], dish: string) =>
-  post<Review>("dinner", { items, dish }, () => judgeDinner(items, dish), (r) => typeof r.stars === "number" && !!r.reply);
+export const askPlan = (task: TaskId) => post<Plan>("plan", { task }, () => planLocally(task), (p) => p.steps?.length >= 8 && !!p.name);
+export const askAnswers = (facts: Facts) => post<Answers>("answers", { facts }, () => answersLocally(facts), (a) => a.options?.length === 3);
+export const askJudge = (text: string, facts: Facts) =>
+  post<Verdict>("judge", { text, facts }, () => judgeLocally(text, facts), (v) => typeof v.legit === "boolean" && !!v.reply);
+export const askMorning = (facts: Facts) => post<Verdict>("morning", { facts }, () => morningLocally(facts), (v) => !!v.reply);
+export const askChef = (items: string[]) => post<Dinner>("dinner", { items }, () => dinnerLocally(items), (d) => !!d.dish && d.stars > 0);

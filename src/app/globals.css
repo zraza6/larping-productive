@@ -8,11 +8,11 @@
   --color-leather: #8b7355;
   --color-gold: #b08d57;
   --color-larp: #7a3b2e;
-  --color-legit: #3a4b2a;
+  --color-legit: #3f6420;
   --color-night: #1c1915;
   --color-alarm: #e07a4e;
-  --color-larp-bright: #c2553f;
-  --color-legit-bright: #8fae58;
+  --color-larp-bright: #e5503c;
+  --color-legit-bright: #8fcb4f;
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-display: var(--font-cinzel), Georgia, serif;
 }
@@ -23,13 +23,15 @@ body {
   font-family: var(--font-inter), system-ui, sans-serif;
 }
 
-kbd {
-  border: 1px solid #8b7355;
-  border-radius: 4px;
-  padding: 1px 6px;
-  font: inherit;
-  font-weight: 600;
-  color: #faf4e6;
+@layer base {
+  kbd {
+    border: 1px solid #8b7355;
+    border-radius: 4px;
+    padding: 1px 6px;
+    font: inherit;
+    font-weight: 600;
+    color: #faf4e6;
+  }
 }
 
 :focus-visible {

@@ -1,98 +1,113 @@
 /** Everything an evening remembers, and how a new one starts. */
-import { NOTES, STEP_COUNT, type ChallengeId, type ChoreId, type EventId, type HeroId, type Plan } from "../content";
-import { LAWN } from "../world";
+
+import { NOTES, type ChallengeId, type ChoreId, type EventId, type HelperId, type HeroId, type LureId, type Plan } from "../content";
+import { DESK, LAWN } from "../world";
 import { rng, tonight } from "./seed";
 
 /** The evening runs from 19:00 to midnight. */
 export const EVENING_MINUTES = 300;
-export const MAX_DEBT = 5;
-export const CELL = 23;
+export const BOSS_HP = 16;
+/** From here on the boss is small, and runs. */
+export const CHASE_HP = 3;
+/** From here on he is angry, and throws things. */
+export const ANGRY_HP = 10;
+export const MAX_LEFT = 9;
+const CELL = 23;
+export const LAWN_CELL = CELL;
 export const LAWN_COLS = Math.floor(LAWN.w / CELL);
 export const LAWN_ROWS = Math.floor(LAWN.h / CELL);
 
 export type Mode = "daily" | "endless" | "chill";
-export type Phase = "play" | "ask" | "mini" | "call" | "mirror" | "mom" | "over";
-export type Station = { kind: "chore" | "spot" | "breaker" | "van"; id: string; name: string; x: number; y: number };
+export type Phase = "play" | "mini" | "call" | "mirror" | "mom" | "send" | "over";
+export type Dir = "up" | "down" | "left" | "right";
 export type Ping = { x: number; y: number; vx: number; vy: number; tier: number; text: string; age: number; warn: number };
-export type Particle = { x: number; y: number; vx: number; vy: number; age: number; life: number; size: number; color: string; sprite?: string; gravity: number };
+export type Particle = { x: number; y: number; vx: number; vy: number; age: number; life: number; size: number; color: string; sprite?: string; gravity: number; spin: number };
 export type Floater = { x: number; y: number; text: string; good: boolean; age: number };
+/** Something flying from A to the boss: paper when it is legit, a mask when it is larp. */
+export type Flyer = { x: number; y: number; age: number; time: number; sprite: string; damage: number };
+export type Ball = { x: number; y: number; tx: number; ty: number; age: number; time: number };
+export type LureState = { id: LureId; awake: number; asleep: number; pulling: boolean; spoke: boolean };
 export type Pet = { x: number; y: number; tx: number; ty: number; wait: number; facing: number; moving: boolean; happy: number };
 export type Input = { dx: number; dy: number; act: boolean };
-export type WorldTask =
-  | { id: "trash" } | { id: "mow" } | { id: "vacuum"; bunnies: { x: number; y: number }[] } | { id: "dog"; stop: number };
+export type WorldTask = { id: "trash" } | { id: "mow" } | { id: "vacuum"; bunnies: { x: number; y: number }[] } | { id: "dog"; stop: number };
+export type Boss = {
+  x: number; y: number; hp: number; facing: number; moving: boolean; pose: string; poseFor: number;
+  goal: { x: number; y: number }; wait: number; throwIn: number; caught: number; drop: number;
+};
+export type Duel = { keys: Dir[]; at: number; left: number; limit: number; flawless: boolean };
 
 export type Game = {
   mode: Mode; night: number; hero: HeroId; plan: Plan; rand: () => number;
-  phase: Phase; time: number; elapsed: number;
-  player: { x: number; y: number; dir: "down" | "up" | "side"; facing: number; walking: boolean; step: number; boost: number };
+  phase: Phase; time: number; elapsed: number; freeze: number;
+  player: { x: number; y: number; dir: "down" | "up" | "side"; facing: number; walking: boolean; step: number; boost: number; pose: string; poseFor: number; stun: number };
+  boss: Boss; duel: Duel | null; streak: number; typed: number;
+  /** Lines typed since he last threw you out, and how long he will sit on the keyboard. */
+  rounds: number; blocked: number; knock: { dx: number; dy: number; left: number } | null;
   dog: Pet; cat: Pet;
-  needs: ChoreId[]; choresDone: ChoreId[]; missed: ChoreId[]; spotsDone: string[];
-  steps: number; done: number; work: number; flow: number; working: boolean; ignored: number; grown: number; projectAt: number;
-  feels: number; larps: string[]; legit: number;
+  legit: ChoreId[]; choresDone: ChoreId[]; missed: ChoreId[]; helpers: HelperId[];
+  /** Real steps finished: every hit on the boss that came from work. */
+  steps: number; damage: number;
+  /** How complete the costume is, 0 to 100. */
+  feels: number; vibes: number; larps: string[];
+  lures: LureState[]; trance: { id: LureId; left: number } | null;
   pings: Ping[]; spawnIn: number; quiet: number;
   grab: { tier: number; presses: number; left: number; text: string } | null;
-  pulse: number; pulseCooldown: number;
-  grass: number; grassCooldown: number;
+  pulse: number; pulseCooldown: number; grass: number; grassCooldown: number; mirrorCooldown: number;
   task: WorldTask | null; mowed: Uint8Array; mowedCount: number; mowTrail: { x: number; y: number }[];
-  ask: { kind: "chore" | "spot"; id: string } | null; mini: ChoreId | null;
+  mini: ChoreId | null;
   events: { id: EventId; at: number }[]; power: number; wifi: number; catOnDesk: boolean;
-  van: { x: number; stay: number; served: boolean } | null;
-  truck: { x: number; stay: number } | null; truckDone: boolean;
+  van: { x: number; stay: number; served: boolean } | null; truck: { x: number; stay: number } | null; truckDone: boolean;
   cars: { x: number; speed: number; sprite: string }[]; carIn: number;
   notes: boolean[]; petted: { dog: boolean; cat: boolean };
-  challenges: ChallengeId[]; won: ChallengeId[];
+  challenges: ChallengeId[]; won: ChallengeId[]; wonAt: number;
   stats: {
-    hits: number; urgentHits: number; resets: number; sent: number; grass: number; perfect: number; mirror: number;
-    bestFlow: number; bonus: number; away: number;
+    hits: number; urgentHits: number; resets: number; sent: number; grass: number; perfect: number; mirror: number; combo: number; bonus: number;
+    away: number; bonked: number;
   };
-  particles: Particle[]; floaters: Floater[]; shake: number;
-  message: string; messageFor: number; room: string; roomFor: number;
-  sounds: string[];
+  flyers: Flyer[]; balls: Ball[]; particles: Particle[]; floaters: Floater[]; shake: number; flash: number;
+  stamp: { legit: boolean; text: string; age: number } | null;
+  message: string; messageFor: number; room: string; roomFor: number; sounds: string[];
 };
 
-export const pet = (x: number, y: number): Pet => ({ x, y, tx: x, ty: y, wait: 2, facing: 1, moving: false, happy: 0 });
+const pet = (x: number, y: number): Pet => ({ x, y, tx: x, ty: y, wait: 2, facing: 1, moving: false, happy: 0 });
 
-export function createGame(o: { mode: Mode; night: number; debt: number; seed: number; hero: HeroId; plan: Plan }): Game {
+export function createGame(o: { mode: Mode; night: number; left?: number; seed: number; hero: HeroId; plan: Plan }): Game {
   const night = tonight(o.seed);
   return {
     mode: o.mode, night: o.night, hero: o.hero, plan: o.plan, rand: rng(o.seed),
-    phase: "play", time: 0, elapsed: 0,
-    player: { x: 1465, y: 890, dir: "up", facing: 1, walking: false, step: 0, boost: 0 },
-    dog: pet(690, 510), cat: pet(1240, 890),
-    needs: night.needs, choresDone: [], missed: [], spotsDone: [],
-    steps: STEP_COUNT + o.debt, done: 0, work: 0, flow: 0, working: false, ignored: 0, grown: 0, projectAt: -1,
-    feels: 10, larps: [], legit: 0,
-    pings: [], spawnIn: 7, quiet: 0, grab: null, pulse: 0, pulseCooldown: 0, grass: 0, grassCooldown: 0,
-    task: null, mowed: new Uint8Array(LAWN_COLS * LAWN_ROWS), mowedCount: 0, mowTrail: [],
-    ask: null, mini: null,
+    phase: "play", time: 0, elapsed: 0, freeze: 0,
+    player: { x: 1465, y: 890, dir: "down", facing: 1, walking: false, step: 0, boost: 0, pose: "", poseFor: 0, stun: 0 },
+    boss: {
+      ...DESK, hp: BOSS_HP + Math.min(4, Math.ceil((o.left ?? 0) / 2)), facing: 1, moving: false, pose: "", poseFor: 0, goal: { ...DESK }, wait: 0,
+      throwIn: 4, caught: 0, drop: 1.2,
+    },
+    duel: null, streak: 0, typed: 0, rounds: 0, blocked: 0, knock: null, dog: pet(690, 560), cat: pet(1345, 585),
+    legit: night.legit, choresDone: [], missed: [], helpers: [], steps: 0, damage: 0, feels: 0, vibes: 0, larps: [],
+    lures: night.lures.map((id) => ({ id, awake: 0, asleep: 0, pulling: false, spoke: false })), trance: null,
+    pings: [], spawnIn: 11, quiet: 0, grab: null, pulse: 0, pulseCooldown: 0, grass: 0, grassCooldown: 0, mirrorCooldown: 0,
+    task: null, mowed: new Uint8Array(LAWN_COLS * LAWN_ROWS), mowedCount: 0, mowTrail: [], mini: null,
     events: night.events, power: 0, wifi: 0, catOnDesk: false, van: null, truck: null, truckDone: false, cars: [], carIn: 3,
-    notes: NOTES.map(() => false), petted: { dog: false, cat: false },
-    challenges: night.challenges, won: [],
-    stats: { hits: 0, urgentHits: 0, resets: 0, sent: 0, grass: 0, perfect: 0, mirror: 0, bestFlow: 0, bonus: 0, away: 0 },
-    particles: [], floaters: [], shake: 0,
-    message: "", messageFor: 0, room: "", roomFor: 0, sounds: [],
+    notes: NOTES.map(() => false), petted: { dog: false, cat: false }, challenges: night.challenges, won: [], wonAt: -1,
+    stats: { hits: 0, urgentHits: 0, resets: 0, sent: 0, grass: 0, perfect: 0, mirror: 0, combo: 0, bonus: 0, away: 0, bonked: 0 },
+    flyers: [], balls: [], particles: [], floaters: [], shake: 0, flash: 0, stamp: null, message: "", messageFor: 0, room: "", roomFor: 0, sounds: [],
   };
 }
+
+export { pet };
 
 export function clockLabel(time: number): string {
   const total = 19 * 60 + Math.min(EVENING_MINUTES, Math.floor(time));
   return `${String(Math.floor(total / 60) % 24).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 }
 
-export function stepName(g: Game): string {
-  const names = g.plan.steps;
-  // However long the project gets, the last step is always the one that ships it.
-  return g.done >= g.steps - 1 ? names[names.length - 1] : names[Math.min(g.done, names.length - 2)];
-}
-
-export const finished = (g: Game) => g.done >= g.steps;
-export const needsLeft = (g: Game) => g.needs.filter((id) => !g.choresDone.includes(id) && !g.missed.includes(id));
-export const leftover = (g: Game) => g.steps - g.done + needsLeft(g).length + g.missed.length;
+/** 1: smug at your desk. 2: angry and throwing. 3: small and running away. */
+export const bossPhase = (g: Game): 1 | 2 | 3 => (g.boss.hp <= CHASE_HP ? 3 : g.boss.hp <= ANGRY_HP ? 2 : 1);
+export const legitLeft = (g: Game) => g.legit.filter((id) => !g.choresDone.includes(id) && !g.missed.includes(id));
+export const beaten = (g: Game) => g.boss.hp <= 0;
+export const stepName = (g: Game) => g.plan.steps[Math.min(g.steps, g.plan.steps.length - 2)];
 
 /** What the mirror shows: the truth, not the feeling. */
 export function reflection(g: Game): "guru" | "proud" | "tom" {
-  const real = (g.done + g.needs.filter((id) => g.choresDone.includes(id)).length) / (g.steps + g.needs.length);
-  if (real >= 0.55 && g.feels < 70) return "proud";
-  if (g.feels >= 45 || g.larps.length >= 2) return "guru";
-  return "tom";
+  if (g.feels >= 45 || g.larps.length > g.damage) return "guru";
+  return g.damage >= 5 ? "proud" : "tom";
 }

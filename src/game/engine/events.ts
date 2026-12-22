@@ -1,16 +1,17 @@
-/** Power cuts, the garbage truck, the cat, Mom. */
+/** Power cuts, the garbage truck, the cat, the ice cream van, Mom. */
+
 import { EVENTS, type EventId } from "../content";
 import { W } from "../world";
 import { burst, say, sound } from "./effects";
-import { finished, needsLeft, type Game } from "./state";
+import { bossPhase, legitLeft, type Game } from "./state";
 
 const TRUCK_AT = 180;
 
 function startEvent(g: Game, id: EventId) {
-  if (id === "cat" && finished(g)) return;
-  say(g, EVENTS[id], 7);
+  if (id === "cat" && bossPhase(g) === 3) return;
+  say(g, EVENTS[id], 5);
   if (id === "power") {
-    g.power = 34;
+    g.power = 30;
     g.shake = 0.3;
     sound(g, "power");
   }
@@ -33,13 +34,13 @@ function startEvent(g: Game, id: EventId) {
 }
 
 export function runEvents(g: Game, dt: number) {
-  const due = g.events.findIndex((e) => g.time >= e.at);
-  if (due >= 0 && !g.grab && !g.task && !g.working) {
+  // Evenings without a clock get their surprises by real time instead.
+  const now = g.mode === "chill" ? g.elapsed * 1.2 : g.time;
+  const due = g.events.findIndex((e) => now >= e.at);
+  if (due >= 0 && !g.grab && !g.task && !g.duel && !g.trance && bossPhase(g) < 3) {
     startEvent(g, g.events.splice(due, 1)[0].id);
     if (g.phase !== "play") return;
   }
-  // Chill evenings have no clock, so events come with real time instead.
-  if (g.mode === "chill" && g.events.length && g.elapsed > (4 - g.events.length) * 60) g.events[0].at = 0;
   g.power = Math.max(0, g.power - dt);
   g.wifi = Math.max(0, g.wifi - dt);
   g.quiet = Math.max(0, g.quiet - dt);
@@ -50,7 +51,7 @@ export function runEvents(g: Game, dt: number) {
   }
   if (!g.truckDone && g.time >= TRUCK_AT - 12 && !g.truck) {
     g.truck = { x: -400, stay: 3.4 };
-    if (needsLeft(g).includes("trash")) say(g, "That is the garbage truck. RUN.", 6);
+    if (legitLeft(g).includes("trash")) say(g, "The garbage truck! RUN!", 5);
     sound(g, "truck");
   }
   if (g.truck) {
@@ -58,10 +59,10 @@ export function runEvents(g: Game, dt: number) {
     else if ((g.truck.stay -= dt) <= 0) g.truck.x += dt * 330;
     if (g.truck.stay <= 0 && !g.truckDone) {
       g.truckDone = true;
-      if (needsLeft(g).includes("trash")) {
+      if (legitLeft(g).includes("trash")) {
         g.missed.push("trash");
         if (g.task?.id === "trash") g.task = null;
-        say(g, "The truck is gone. The trash is not. It will be here tomorrow too.", 7);
+        say(g, "Too late. The truck is gone.");
         sound(g, "bad");
       }
     }
