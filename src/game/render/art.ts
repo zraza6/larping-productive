@@ -72,7 +72,7 @@ export function shadow(c: Ctx, x: number, y: number, rx: number, ry: number, alp
 }
 
 export function tag(c: Ctx, text: string, x: number, y: number, fill: string, color: string, size: number, edge = "") {
-  c.font = `800 ${size}px Inter, system-ui, sans-serif`;
+  c.font = `800 ${size}px Nunito, system-ui, sans-serif`;
   c.textAlign = "center";
   c.textBaseline = "middle";
   const w = c.measureText(text).width + size * 1.2, h = size * 1.8;
@@ -90,7 +90,7 @@ export function tag(c: Ctx, text: string, x: number, y: number, fill: string, co
 }
 
 /** Text with a thick outline, for everything that has to be read in a fight. */
-export function shout(c: Ctx, text: string, x: number, y: number, size: number, fill: string, edge: string, font = "Inter, system-ui, sans-serif") {
+export function shout(c: Ctx, text: string, x: number, y: number, size: number, fill: string, edge: string, font = "Nunito, system-ui, sans-serif") {
   c.font = `900 ${size}px ${font}`;
   c.textAlign = "center";
   c.textBaseline = "middle";

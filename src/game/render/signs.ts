@@ -303,7 +303,7 @@ export function stampOver(c: Ctx, g: Game, view: View) {
   c.translate(side && !tall ? Math.max(size * 2.3, view.width * 0.2) : view.width / 2, view.height * (side ? (tall ? 0.64 : view.height < 520 ? 0.64 : 0.5) : tall ? 0.34 : 0.3));
   c.rotate(s.legit ? -0.07 : 0.07);
   c.scale(scale, scale);
-  c.font = `900 ${size}px Cinzel, Georgia, serif`;
+  c.font = `900 ${size}px Grandstander, system-ui, sans-serif`;
   c.textAlign = "center";
   c.textBaseline = "middle";
   const w = c.measureText(text).width + size * 0.5, h = size * 1.18;

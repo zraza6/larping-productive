@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Cinzel, Inter } from "next/font/google";
+import { Grandstander, Nunito } from "next/font/google";
 import "./globals.css";
 
-const cinzel = Cinzel({ variable: "--font-cinzel", subsets: ["latin"] });
-const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
+const title = Grandstander({ variable: "--font-title", subsets: ["latin"] });
+const text = Nunito({ variable: "--font-text", subsets: ["latin"] });
 
 const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 
@@ -17,7 +17,7 @@ export const viewport: Viewport = { themeColor: "#1C1915" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${cinzel.variable} ${inter.variable} antialiased`}>
+    <html lang="en" className={`${title.variable} ${text.variable} antialiased`}>
       <body>{children}</body>
     </html>
   );
