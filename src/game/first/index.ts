@@ -25,7 +25,7 @@ import { BLUR, FINISH, GLASS, NOOKS, PANE, SKY, SOFT, SOLID } from "./shaders";
 
 export type ViewKind = "top" | "behind" | "eyes";
 /** Where the player looks. The mouse, a finger, a stick or the arrow keys turn it. */
-export type Look = { yaw: number; pitch: number; heading: number; kind: ViewKind; plan?: { x: number; y: number; high: number; fov: number } };
+export type Look = { yaw: number; pitch: number; heading: number; kind: ViewKind; plan?: { x: number; y: number; high: number; fov: number }; /** A camera on a crane, for films about the game. */ shot?: Eye | null };
 export const newLook = (kind: ViewKind): Look => ({ yaw: -Math.PI / 2, pitch: -0.04, heading: -Math.PI / 2, kind });
 
 export type DeepArt = { tiles: Awaited<ReturnType<typeof loadTiles>>; sky: HTMLImageElement; hands: HTMLImageElement };
@@ -118,6 +118,11 @@ export function openHouse(canvas: HTMLCanvasElement, art: Art, deep: DeepArt, he
 
   /** Decides where the camera is. In your own eyes most of the time, but it helps when it matters. */
   function aim(g: Game, look: Look, dt: number) {
+    if (look.shot) {
+      Object.assign(eye, look.shot);
+      ready = false;
+      return;
+    }
     if (look.kind === "top") return above(g, look, dt);
     if (floorNow !== upstairs(g.player)) [floorNow, ready] = [upstairs(g.player), false];
     const p = g.player, b = g.boss, behind = look.kind !== "eyes", opening = inOpening(g);
