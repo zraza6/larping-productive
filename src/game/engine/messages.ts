@@ -2,6 +2,7 @@
 
 import { PINGS, PING_TEXT } from "../content";
 import { addFeels, burst, float, pose, sound } from "./effects";
+import { atWork } from "./movement";
 import { EVENING_MINUTES, bossPhase, type Game } from "./state";
 
 function spawnPing(g: Game) {
@@ -13,16 +14,23 @@ function spawnPing(g: Game) {
   const texts = own.length && g.rand() < 0.45 ? own : PING_TEXT[tier];
   g.pings.push({
     x: g.player.x + Math.cos(a) * d, y: g.player.y + Math.sin(a) * d * 0.75, vx: 0, vy: 0, tier,
-    text: texts[Math.floor(g.rand() * texts.length)], age: 0, warn: tier === 3 ? 1.4 : 0,
+    text: texts[Math.floor(g.rand() * texts.length)], age: 0, warn: tier === 3 ? 2 : 0,
   });
   if (tier >= 2) sound(g, tier === 3 ? "alarm" : "ping");
 }
 
 export function movePings(g: Game, dt: number) {
   const p = g.player;
+  if (atWork(g) && !g.grab) {
+    // They wait outside. You get a moment after you leave the desk, too.
+    for (const q of g.pings) burst(g, q.x, q.y, 5, [PINGS[q.tier].color], 110);
+    g.pings = [];
+    g.spawnIn = Math.max(g.spawnIn, 3.5);
+    return;
+  }
   if (g.wifi <= 0 && g.quiet <= 0 && !g.trance && (g.spawnIn -= dt) <= 0) {
-    if (g.pings.length < Math.min(7, 2 + g.night)) spawnPing(g);
-    const pace = g.mode === "chill" ? 9 : Math.max(2, 5.6 - g.night * 0.4 - (g.time / EVENING_MINUTES) * 1.6) * (bossPhase(g) === 2 ? 1.3 : 1);
+    if (g.pings.length < Math.min(5, 1 + g.night)) spawnPing(g);
+    const pace = g.mode === "chill" ? 9 : Math.max(3.4, 8 - g.night * 0.5 - (g.time / EVENING_MINUTES) * 1.8) * (bossPhase(g) === 2 ? 1.3 : 1);
     g.spawnIn = pace * (0.75 + g.rand() * 0.5);
   }
   for (const q of g.pings) {
@@ -40,7 +48,7 @@ export function movePings(g: Game, dt: number) {
     q.x += q.vx * dt;
     q.y += q.vy * dt;
     if (q.age > kind.life) burst(g, q.x, q.y, 6, [kind.color], 120);
-    else if (!g.grab && !g.trance && d < 24 + kind.size * 0.32) {
+    else if (!g.grab && !g.trance && d < 18 + kind.size * 0.26) {
       q.age = 99;
       g.grab = { tier: q.tier, presses: 0, left: kind.hold, text: q.text };
       g.shake = 0.1 + q.tier * 0.1;

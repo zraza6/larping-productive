@@ -33,7 +33,7 @@ export function runLures(g: Game, dt: number) {
     const at = lure(l.id), d = Math.hypot(at.x - p.x, at.y - p.y);
     l.asleep = Math.max(0, l.asleep - dt);
     const near = l.asleep <= 0 && d < WAKE && !g.duel && g.phase === "play";
-    l.awake = Math.max(0, Math.min(1, l.awake + (near ? dt * 3.4 : -dt * 1.6)));
+    l.awake = Math.max(0, Math.min(1, l.awake + (near ? dt * 2.2 : -dt * 1.6)));
     if (near && !l.spoke) {
       l.spoke = true;
       sound(g, at.voice);
@@ -42,7 +42,7 @@ export function runLures(g: Game, dt: number) {
     l.pulling = near && l.awake > 0.75 && d < PULL && p.stun <= 0;
     if (!l.pulling) continue;
     // Stronger up close. You can always outrun it, if you decide to.
-    const force = (g.task ? 0.75 : 1) * (75 + (1 - d / PULL) * 125);
+    const force = (g.task ? 0.75 : 1) * (55 + (1 - d / PULL) * 90);
     p.x += ((at.x - p.x) / (d || 1)) * Math.min(d, force * dt);
     p.y += ((at.y - p.y) / (d || 1)) * Math.min(d, force * dt);
     if (d < CATCH) fall(g, l.id);

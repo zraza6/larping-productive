@@ -7,6 +7,24 @@ import { bossPhase, legitLeft, type Game, type Pet } from "./state";
 
 export type Station = { kind: "chore" | "helper" | "mirror" | "breaker" | "van"; id: string; name: string; icon: string; x: number; y: number };
 
+/** How wide you are. Narrow enough for every door. */
+export const BODY = 12;
+export const open = (x: number, y: number, r = BODY) => !BLOCKS.some(([x1, y1, x2, y2]) => Math.hypot(x - Math.max(x1, Math.min(x, x2)), y - Math.max(y1, Math.min(y, y2))) < r);
+
+/** Walked into a corner? Slip around the side that is open, the way a person would. */
+export function slip(p: { x: number; y: number }, dx: number, dy: number, step: number) {
+  for (const far of [8, 16, 24, 32, 42]) for (const s of [1, -1]) {
+    const x = p.x - dy * s * far, y = p.y + dx * s * far;
+    if (!open(x, y) || !open(x + dx * 16, y + dy * 16)) continue;
+    p.x -= dy * s * Math.min(far, step);
+    p.y += dx * s * Math.min(far, step);
+    return collide(p, BODY);
+  }
+}
+
+/** At the desk nothing may bother you. The game is hard enough without that. */
+export const atWork = (g: Game) => !!g.duel || (nearDesk(g) && g.blocked <= 0 && bossPhase(g) < 3);
+
 export function collide(p: { x: number; y: number }, r: number) {
   for (const [x1, y1, x2, y2] of BLOCKS) {
     const nx = Math.max(x1, Math.min(p.x, x2)), ny = Math.max(y1, Math.min(p.y, y2));

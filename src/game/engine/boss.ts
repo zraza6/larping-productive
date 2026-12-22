@@ -168,7 +168,7 @@ export function runBoss(g: Game, dt: number) {
     b.y += way.dy * speed * dt;
     if (Math.abs(way.dx) > 0.2) b.facing = Math.sign(way.dx);
   }
-  if (phase === 1 || (phase === 2 && g.blocked > 0)) {
+  if (phase === 1 || g.duel || (phase === 2 && g.blocked > 0)) {
     b.goal = { ...DESK };
   } else if (phase === 2) {
     if (!b.moving && (b.wait -= dt) <= 0) {
@@ -177,7 +177,7 @@ export function runBoss(g: Game, dt: number) {
     }
     const reach = Math.hypot(p.x - b.x, p.y - b.y);
     if (reach < 1050 && !upstairs(p) && !g.trance && (b.throwIn -= dt) <= 0) {
-      b.throwIn = Math.max(2.2, 3.5 - g.night * 0.2) + Math.random();
+      b.throwIn = Math.max(3, 4.8 - g.night * 0.25) + Math.random();
       b.facing = Math.sign(p.x - b.x) || 1;
       bossPose(g, "aim", 0.45);
       const lead = p.walking ? 90 : 0;
@@ -185,7 +185,7 @@ export function runBoss(g: Game, dt: number) {
       for (let i = 0; i <= spread; i++) {
         g.balls.push({
           x: b.x, y: b.y - 130, tx: p.x + (p.dir === "side" ? p.facing * lead : 0) + i * (Math.random() - 0.5) * 220,
-          ty: p.y + (p.dir === "down" ? lead : p.dir === "up" && p.walking ? -lead : 0) + i * (Math.random() - 0.5) * 160, age: -0.35 - i * 0.2, time: 1.05,
+          ty: p.y + (p.dir === "down" ? lead : p.dir === "up" && p.walking ? -lead : 0) + i * (Math.random() - 0.5) * 160, age: -0.35 - i * 0.2, time: 1.6,
         });
       }
     }
@@ -204,9 +204,9 @@ export function runBoss(g: Game, dt: number) {
     q.age += dt;
     if (q.age < q.time) continue;
     burst(g, q.tx, q.ty - 8, 7, ["#FAF4E6", "#E2D9C8"], 170);
-    if (Math.hypot(q.tx - p.x, q.ty - p.y) < 50 && p.stun <= 0) {
-      p.stun = 0.7;
-      pose(g, "pull", 0.7);
+    if (Math.hypot(q.tx - p.x, q.ty - p.y) < 42 && p.stun <= 0 && !g.duel) {
+      p.stun = 0.55;
+      pose(g, "pull", 0.55);
       g.duel = null;
       g.streak = 0;
       g.stats.bonked++;

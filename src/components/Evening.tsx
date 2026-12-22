@@ -51,7 +51,9 @@ export default function Evening({ run, plan, art, save, onNext, onMenu, onTimer 
       {hud?.room && phase === "play" && !hud.dueling && <p key={hud.room} className="room-name">{hud.room}</p>}
       {hud && phase === "play" && (
         <>
-          {(hud.message || hud.task) && <p aria-live="polite" className="shout-line"><span>{hud.task ? hud.task : hud.message}</span></p>}
+          {hud.hint && !hud.dueling ? (
+            <p className="shout-line"><span className="flex items-center gap-3"><kbd className="key">{hud.hint.key === "Space" ? (touch ? "Not now" : "Space") : touch ? "Drag" : "WASD"}</kbd>{hud.hint.text}</span></p>
+          ) : (hud.message || hud.task) && <p aria-live="polite" className="shout-line"><span>{hud.task ? hud.task : hud.message}</span></p>}
           {hud.dueling ? <Pad onPress={(d) => change((g) => pressDuel(g, d))} onStop={() => change(stopDuel)} onNotNow={() => change(notNow)} pulse={hud.pulse} touch={touch} /> : (
             <div className="actions">
               <button className="round-btn bg-cream text-ink" disabled={hud.pulse > 0} onClick={() => change(notNow)} style={{ "--p": `${(hud.pulse / PULSE_COOLDOWN) * 360}deg` } as React.CSSProperties}>
@@ -68,8 +70,9 @@ export default function Evening({ run, plan, art, save, onNext, onMenu, onTimer 
           )}
           {grabbed > 0 && (
             <button className="reset-btn" onPointerDown={(e) => { e.preventDefault(); change(shake); }}>
-              RESET THE LARP
-              <span className="block text-base font-bold">{touch ? "TAP" : "MASH R"} ×{PINGS[grabbed - 1].mash - hud.presses}</span>
+              {touch ? "Tap here" : <>Press <kbd className="key">R</kbd></>} {PINGS[grabbed - 1].mash - hud.presses > 1 ? `${PINGS[grabbed - 1].mash - hud.presses} times` : "once"}
+              <span className="block text-base font-bold">to shake the message off</span>
+              <span className="grab-time"><i style={{ width: `${hud.holdLeft * 100}%` }} /></span>
             </button>
           )}
         </>

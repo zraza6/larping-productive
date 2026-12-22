@@ -1,12 +1,12 @@
-import { HELPERS, chore, type ChallengeId, type ChoreId } from "@/game/content";
-import { MOW_SHARE, actionLabel, bossPhase, clockLabel, reflection, stepName, type Game, type Phase } from "@/game/engine";
+import { HELPERS, PINGS, chore, type ChallengeId, type ChoreId } from "@/game/content";
+import { MOW_SHARE, actionLabel, bossPhase, clockLabel, hint, reflection, stepName, type Game, type Phase } from "@/game/engine";
 import type { Facts } from "@/game/house-rules";
 
 /** The small part of the game that React needs, eleven times a second. */
 export type Hud = {
   phase: Phase; clock: string; time: number; hp: number; bossPhase: 1 | 2 | 3; bossHurt: boolean; bossFed: boolean; feels: number; vibes: number;
   legit: { id: ChoreId; icon: string; state: "" | "done" | "missed" }[]; message: string; room: string; label: string; pulse: number;
-  grabbed: number; presses: number; dueling: boolean; mini: ChoreId | null; task: string; won: ChallengeId[]; face: ReturnType<typeof reflection>;
+  grabbed: number; presses: number; dueling: boolean; mini: ChoreId | null; task: string; won: ChallengeId[]; face: ReturnType<typeof reflection>; hint: ReturnType<typeof hint>; holdLeft: number;
 };
 
 export function hudOf(g: Game): Hud {
@@ -15,7 +15,7 @@ export function hudOf(g: Game): Hud {
     bossHurt: g.boss.poseFor > 0 && g.boss.pose === "hurt", bossFed: g.boss.poseFor > 0 && g.boss.pose === "eat", feels: Math.round(g.feels), vibes: g.vibes,
     legit: g.legit.map((id) => ({ id, icon: chore(id).icon, state: g.missed.includes(id) ? "missed" : g.choresDone.includes(id) ? "done" : "" })),
     message: g.messageFor > 0 ? g.message : "", room: g.roomFor > 0 && !g.stamp && !g.trance && g.elapsed > 3 ? g.room : "", label: actionLabel(g), pulse: g.pulseCooldown,
-    grabbed: g.grab ? g.grab.tier + 1 : 0, presses: g.grab?.presses ?? 0, dueling: !!g.duel, mini: g.mini, task: taskText(g), won: [...g.won], face: reflection(g),
+    grabbed: g.grab ? g.grab.tier + 1 : 0, presses: g.grab?.presses ?? 0, dueling: !!g.duel, mini: g.mini, task: taskText(g), won: [...g.won], face: reflection(g), hint: hint(g), holdLeft: g.grab ? Math.max(0, g.grab.left / PINGS[g.grab.tier].hold) : 0,
   };
 }
 

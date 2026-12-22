@@ -43,7 +43,7 @@ export type Duel = { keys: Dir[]; at: number; left: number; limit: number; flawl
 export type Game = {
   mode: Mode; night: number; hero: HeroId; plan: Plan; rand: () => number;
   phase: Phase; time: number; elapsed: number; freeze: number;
-  player: { x: number; y: number; dir: "down" | "up" | "side"; facing: number; walking: boolean; step: number; boost: number; pose: string; poseFor: number; stun: number };
+  player: { x: number; y: number; dir: "down" | "up" | "side"; facing: number; walking: boolean; vx: number; vy: number; step: number; boost: number; pose: string; poseFor: number; stun: number };
   boss: Boss; duel: Duel | null; streak: number; typed: number;
   /** Lines typed since he last threw you out, and how long he will sit on the keyboard. */
   rounds: number; blocked: number; knock: { dx: number; dy: number; left: number } | null;
@@ -84,7 +84,7 @@ export function createGame(o: { mode: Mode; night: number; left?: number; seed: 
   return {
     mode: o.mode, night: o.night, hero: o.hero, plan: o.plan, rand: rng(o.seed),
     phase: "play", time: 0, elapsed: 0, freeze: 0,
-    player: { x: 1465, y: 890, dir: "down", facing: 1, walking: false, step: 0, boost: 0, pose: "", poseFor: 0, stun: 0 },
+    player: { x: 1465, y: 890, dir: "down", facing: 1, walking: false, vx: 0, vy: 0, step: 0, boost: 0, pose: "", poseFor: 0, stun: 0 },
     boss: {
       ...DESK, hp: BOSS_HP + Math.min(4, Math.ceil((o.left ?? 0) / 2)), facing: 1, moving: false, pose: "", poseFor: 0, goal: { ...DESK }, wait: 0,
       throwIn: 4, caught: 0, drop: 1.2,

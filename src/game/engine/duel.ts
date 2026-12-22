@@ -17,7 +17,7 @@ function line(g: Game): Duel {
     const k = DIRS[Math.floor(Math.random() * 4)];
     if (k !== keys[keys.length - 1] || Math.random() < 0.3) keys.push(k);
   }
-  const limit = g.mode === "chill" ? 6 : Math.max(1, 2 - g.streak * 0.14 - (g.night - 1) * 0.08);
+  const limit = g.mode === "chill" ? 6 : Math.max(1.3, 2.7 - g.streak * 0.16 - (g.night - 1) * 0.1);
   // The costume makes real work clumsier.
   return { keys, at: 0, left: limit + 0.8, limit: limit * (g.feels > 60 ? 0.8 : 1), flawless: true };
 }

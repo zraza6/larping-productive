@@ -3,7 +3,7 @@ import { ALL_H, BLOCKS, H, STAIRS, UP, W, upstairs } from "./world";
 
 const STEP = 20;
 const COLS = Math.floor(W / STEP), ROWS = Math.floor(ALL_H / STEP);
-const RADIUS = 16;
+const RADIUS = 14;
 
 const free = new Uint8Array(COLS * ROWS);
 for (let j = 0; j < ROWS; j++) {

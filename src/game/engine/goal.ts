@@ -30,6 +30,16 @@ export function where(p: { x: number; y: number }): string {
   return `${room || "outside"}${upstairs(p) && room !== "upstairs" ? ", upstairs" : ""}`;
 }
 
+/** What to press right now, when something wants you. */
+export function hint(g: Game): { key: "Space" | "Move"; text: string } | null {
+  const p = g.player, near = (x: number, y: number, r: number) => Math.hypot(x - p.x, y - p.y) < r;
+  if (g.phase !== "play" || g.grab || g.duel || g.trance) return null;
+  if (g.balls.some((b) => b.age > -0.2 && near(b.tx, b.ty, 70))) return { key: "Move", text: "Step out of the red circle" };
+  if (g.lures.some((l) => l.pulling)) return g.pulseCooldown > 0 ? { key: "Move", text: "Walk away, it is weaker than you" } : { key: "Space", text: "Push it away" };
+  if (g.pulseCooldown <= 0 && g.pings.some((q) => q.warn <= 0 && near(q.x, q.y + 50, 230))) return { key: "Space", text: "Send the message away" };
+  return null;
+}
+
 /** Everything worth a pin, the least important first. */
 export function marks(g: Game): Mark[] {
   const list: Mark[] = [], to = objective(g);

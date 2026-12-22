@@ -8,7 +8,7 @@ import { burst, float, puff, say, sound } from "./effects";
 import { runEvents } from "./events";
 import { runLures } from "./lures";
 import { movePings } from "./messages";
-import { collide, movePet, nearPet, nearest } from "./movement";
+import { BODY, collide, movePet, nearPet, nearest, slip } from "./movement";
 import { checkChallenges, runPhone, settle } from "./progress";
 import { CLIMB, bossPhase, type Game, type Input } from "./state";
 import { runTask } from "./tasks";
@@ -81,20 +81,28 @@ export function update(g: Game, dt: number, input: Input) {
   const p = g.player, still = !!g.duel || !!g.trance || p.stun > 0 || g.climb > 0;
   p.boost = Math.max(0, p.boost - dt);
   p.stun = Math.max(0, p.stun - dt);
-  const len = Math.hypot(input.dx, input.dy);
+  const len = Math.hypot(input.dx, input.dy), from = { x: p.x, y: p.y };
   p.walking = len > 0.15 && !still;
   if (p.walking) {
     const load = g.grab ? 0.5 : g.task?.id === "mow" ? 0.92 : g.task ? 0.96 : 1, chase = bossPhase(g) === 3 ? 1.12 : 1;
     const v = (276 * load * chase * (p.boost > 0 ? 1.25 : 1) * Math.min(1, len)) / len;
-    p.x += input.dx * v * dt;
-    p.y += input.dy * v * dt;
+    const ease = 1 - Math.exp(-dt * 16);
+    p.vx += (input.dx * v - p.vx) * ease;
+    p.vy += (input.dy * v - p.vy) * ease;
     p.step += dt * 9 * (p.boost > 0 ? 1.3 : 1);
     if (Math.abs(input.dx) > Math.abs(input.dy) * 0.8) {
       p.dir = "side";
       p.facing = Math.sign(input.dx);
     } else p.dir = input.dy > 0 ? "down" : "up";
     if ((p.boost > 0 || chase > 1) && Math.random() < dt * 9) burst(g, p.x, p.y, 1, ["#D8C9A8"], 50);
-  } else p.step = 0;
+  } else {
+    p.step = 0;
+    const ease = still ? 1 : 1 - Math.exp(-dt * 20);
+    p.vx -= p.vx * ease;
+    p.vy -= p.vy * ease;
+  }
+  p.x += p.vx * dt;
+  p.y += p.vy * dt;
   if (g.knock) {
     p.x += g.knock.dx * 430 * dt;
     p.y += g.knock.dy * 430 * dt;
@@ -102,21 +110,25 @@ export function update(g: Game, dt: number, input: Input) {
   }
   runLures(g, dt);
   const b = g.boss, bd = Math.hypot(p.x - b.x, p.y - b.y) || 1;
-  if (bossPhase(g) < 3 && bd < 60 && b.drop <= 0) {
+  if (bossPhase(g) < 3 && bd < 46 && b.drop <= 0) {
     // Slide around him instead of getting stuck on his belly.
     const a = Math.atan2(p.y - b.y, p.x - b.x) + (p.walking ? 0.09 : 0);
     // When he is wandering around, you can simply shove him.
-    const mine = bossPhase(g) === 2 ? 0.25 : 1, gap = 60 - bd;
-    p.x += (b.x + Math.cos(a) * 60 - p.x) * mine;
-    p.y += (b.y + Math.sin(a) * 60 - p.y) * mine;
+    const mine = bossPhase(g) === 2 ? 0.25 : 1, gap = 46 - bd;
+    p.x += (b.x + Math.cos(a) * 46 - p.x) * mine;
+    p.y += (b.y + Math.sin(a) * 46 - p.y) * mine;
     if (mine < 1) {
       b.x -= Math.cos(a) * gap * 0.75;
       b.y -= Math.sin(a) * gap * 0.75;
       collide(b, 15);
     }
   }
-  collide(p, 15);
-  collide(p, 15);
+  collide(p, BODY);
+  collide(p, BODY);
+  if (p.walking) {
+    const dx = input.dx / len, dy = input.dy / len, speed = Math.hypot(p.vx, p.vy) * dt;
+    if ((p.x - from.x) * dx + (p.y - from.y) * dy < speed * 0.5) slip(p, dx, dy, Math.max(speed, 1.5));
+  }
   p.x = Math.max(24, Math.min(W - 24, p.x));
   p.y = upstairs(p) ? Math.max(UP.y, Math.min(UP.y + UP.h, p.y)) : Math.max(150, Math.min(H - 110, p.y));
   climb(g, dt);
