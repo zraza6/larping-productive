@@ -8,84 +8,93 @@
 import { bossPhase, lure, type Game } from "../engine";
 import { calm, once, type Art, type View } from "../render/art";
 import type { HeroId } from "../content";
-import { DESK, H as DOWN_H, W as DOWN_W, upstairs } from "../world";
-import { Batch, WHITE, camera, liveTexture, program, target, texture, type Camera, type Eye, type GL } from "./gl";
+import { DESK, upstairs } from "../world";
+import { Batch, WHITE, camera, liveTexture, program, smooth, target, texture, type Camera, type Eye, type GL, type Target } from "./gl";
 import { MIRROR, SWAPS, blocked, buildHouse } from "./house";
 import { materialSheet } from "./kit";
-import { lightMap, shineMap, shineUpstairs } from "./light";
+import { lightMap } from "./light";
 import { gather, makeCrowd, seesMirror, type Actor, type Looker, type Thing } from "./people";
 import { SKIN, loadModel, type Model } from "./model";
 import { body } from "./puff";
-import { BELOW, LOFT_RECT, LOFT_SWAPS, buildUpstairs } from "./upstairs";
-import { BLUR, FINISH, FLOOR, GLASS, SKY, SOFT, SOLID } from "./shaders";
+import { BELOW, LOFT_SWAPS, buildUpstairs } from "./upstairs";
+import { TILE, finishOf, loadTiles, tileTextures, type Mason } from "./tiles";
+import { BLUR, FINISH, GLASS, NOOKS, PANE, SKY, SOFT, SOLID } from "./shaders";
 
-export type ViewKind = "top" | "behind" | "front" | "eyes";
+export type ViewKind = "top" | "behind" | "eyes";
 /** Where the player looks. The mouse, a finger, a stick or the arrow keys turn it. */
 export type Look = { yaw: number; pitch: number; heading: number; kind: ViewKind };
-export const newLook = (kind: ViewKind): Look => ({ yaw: kind === "front" ? Math.PI / 2 : -Math.PI / 2, pitch: -0.04, heading: -Math.PI / 2, kind });
-/** Changes the view. From the front, the camera walks backwards ahead of you. */
-export function setView(look: Look, kind: ViewKind) {
-  if ((look.kind === "front") !== (kind === "front")) look.yaw = kind === "front" ? look.heading + Math.PI : look.heading;
-  look.kind = kind;
-}
+export const newLook = (kind: ViewKind): Look => ({ yaw: -Math.PI / 2, pitch: -0.04, heading: -Math.PI / 2, kind });
 
-export type DeepArt = { floor: HTMLImageElement; loft: HTMLImageElement; sky: HTMLImageElement; facade: HTMLImageElement; hands: HTMLImageElement };
+export type DeepArt = { tiles: Awaited<ReturnType<typeof loadTiles>>; sky: HTMLImageElement; hands: HTMLImageElement };
 export async function loadDeepArt(hero: HeroId): Promise<DeepArt> {
-  const small = matchMedia("(pointer: coarse)").matches;
-  const [floor, loft, sky, facade, hands] = await Promise.all([
-    once(small ? "/art/3d/floor-small.webp" : "/art/3d/floor.webp"), once("/art/3d/floor-up.webp"), once("/art/3d/sky.webp"), once("/art/3d/facade.webp"), once(`/art/3d/hands-${hero}.webp`),
-  ]);
-  return { floor, loft, sky, facade, hands };
+  const [tiles, sky, hands] = await Promise.all([loadTiles(), once("/art/3d/sky.webp"), once(`/art/3d/hands-${hero}.webp`)]);
+  return { tiles, sky, hands };
 }
 
 const EYE = 104;
 /** The evening opens on the desk, unless you are faster than that. */
 export const inOpening = (g: Game) => g.elapsed < 1.9 && !g.duel && !upstairs(g.player);
 const turn = (from: number, to: number, k: number) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * k;
-const FOG: [number, number, number] = [0.17, 0.1, 0.12];
-const DAWN: [number, number, number] = [0.62, 0.4, 0.27];
+const FOG: [number, number, number] = [0.012, 0.017, 0.034];
+const DAWN: [number, number, number] = [0.3, 0.13, 0.08];
 
 export type Inside = { draw(g: Game, look: Look, view: View, dt: number): Camera; free(): void };
 
 export function openHouse(canvas: HTMLCanvasElement, art: Art, deep: DeepArt, hero: HeroId): Inside | null {
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "high-performance" }) as GL | null;
   if (!gl) return null;
-  const solid = program(gl, SOLID.vertex, SOLID.fragment), floor = program(gl, FLOOR.vertex, FLOOR.fragment), soft = program(gl, SOFT.vertex, SOFT.fragment), glass = program(gl, GLASS.vertex, GLASS.fragment);
+  const solid = program(gl, SOLID.vertex, SOLID.fragment), windowPane = program(gl, PANE.vertex, PANE.fragment), nooks = program(gl, NOOKS.vertex, NOOKS.fragment), soft = program(gl, SOFT.vertex, SOFT.fragment), glass = program(gl, GLASS.vertex, GLASS.fragment);
   const skin = program(gl, SKIN.vertex, SKIN.fragment), models = new Map<string, Model>();
   // The sculptures arrive one by one. Until then the drawn characters stand in for them.
-  for (const name of [`hero-${hero}`, "boss-smug", "boss-worry", "boss-angry", "boss-laugh", "boss-cry"]) void loadModel(gl, name).then((m) => models.set(name, m)).catch(() => undefined);
+  const asked = new Set<string>(), queue: string[] = [];
+  let busy = 0;
+  const next = () => {
+    while (busy < 5 && queue.length) {
+      const name = queue.shift()!;
+      busy++;
+      void loadModel(gl, name).then((m) => models.set(name, m)).catch(() => undefined).finally(() => {
+        busy--;
+        next();
+      });
+    }
+  };
+  const want = (...names: string[]) => {
+    for (const n of names) if (!asked.has(n)) {
+      asked.add(n);
+      queue.push(n);
+    }
+    next();
+  };
+  want(`hero-${hero}`, "boss-smug", "boss-worry", "desk", "sofa", "bookcase", "boss-angry", "boss-laugh", "boss-cry");
   const sky = program(gl, SKY.vertex, SKY.fragment), blur = program(gl, BLUR.vertex, BLUR.fragment), finish = program(gl, FINISH.vertex, FINISH.fragment);
   const white = document.createElement("canvas");
   white.width = white.height = 4;
   const wc = white.getContext("2d")!;
   wc.fillStyle = "#fff";
   wc.fillRect(0, 0, 4, 4);
-  const black = document.createElement("canvas");
-  black.width = black.height = 4;
-  black.getContext("2d")!.fillRect(0, 0, 4, 4);
   const tex = {
-    map: texture(gl, art.map), atlas: texture(gl, art.atlas), walk: texture(gl, art.hero), act: texture(gl, art.act), fx: texture(gl, art.fx), floor: texture(gl, deep.floor), loft: texture(gl, deep.loft),
-    sky: texture(gl, deep.sky, true), facade: texture(gl, deep.facade), kit: texture(gl, materialSheet()), white: texture(gl, white), shine: texture(gl, shineMap()), shineUp: texture(gl, shineUpstairs()), black: texture(gl, black),
+    map: smooth(gl, art.map), atlas: texture(gl, art.atlas), walk: texture(gl, art.hero), act: texture(gl, art.act), fx: smooth(gl, art.fx),
+    sky: texture(gl, deep.sky, true), kit: smooth(gl, materialSheet()), white: texture(gl, white), tiles: tileTextures(gl, deep.tiles),
   };
   const house = buildHouse(gl), loft = buildUpstairs(gl), crowd = makeCrowd(gl), light = lightMap(), lit = liveTexture(gl), empty = gl.createVertexArray();
-  const ground = new Batch(gl, true), pane = new Batch(gl, true);
-  ground.quad([[-3000, -2600, 0], [5700, -2600, 0], [5700, 4200, 0], [-3000, 4200, 0]], [0, 0, 1, 0, 1, 1, 0, 1], WHITE, [0, 0]);
+  const pane = new Batch(gl, true);
   pane.quad([[MIRROR.x1, MIRROR.y, MIRROR.z2], [MIRROR.x2, MIRROR.y, MIRROR.z2], [MIRROR.x2, MIRROR.y, MIRROR.z1], [MIRROR.x1, MIRROR.y, MIRROR.z1]], [0, 0, 1, 0, 1, 1, 0, 1], WHITE, [1465, 380]);
-  const back = target(gl, true), mirror = target(gl, true), scene = target(gl, true), glowA = target(gl, false), glowB = target(gl, false);
+  const coarse = matchMedia("(pointer: coarse)").matches, back = target(gl, true, true), mirror = target(gl, true, true), scene = target(gl, true, true, coarse ? 0 : 4), dark = target(gl, false), glowA = target(gl, false, true), glowB = target(gl, false, true), hazeA = target(gl, false, true), hazeB = target(gl, false, true);
+  want(...house.decor.map((d) => d.model), ...loft.decor.map((d) => d.model), "dog", "cat", "ping0", "ping1", "ping2", "ping3", "car-taxi", "car-pickup", "car-ice", "car-truck");
   const eye: Eye = { x: DESK.x, y: 700, z: EYE, yaw: -Math.PI / 2, pitch: 0, roll: 0, fov: 1.15 };
-  let floorNow = false, quality = 1, slow = 1 / 60, bob = 0, ready = false, hurt = 0, wild = 0, kick = 0, lastHp = 0, distance = 175, lean = 0, round = 0;
+  let floorNow = false, quality = 1, slow = 1 / 60, bob = 0, ready = false, hurt = 0, wild = 0, kick = 0, lastHp = 0, distance = 175, lean = 0;
 
   /** Decides where the camera is. In your own eyes most of the time, but it helps when it matters. */
   function aim(g: Game, look: Look, dt: number) {
     if (floorNow !== upstairs(g.player)) [floorNow, ready] = [upstairs(g.player), false];
-    const p = g.player, b = g.boss, behind = look.kind !== "eyes", flip = look.kind === "front" ? Math.PI : 0, opening = inOpening(g);
+    const p = g.player, b = g.boss, behind = look.kind !== "eyes", opening = inOpening(g);
     const face = Math.atan2(b.y - 40 - p.y, b.x - p.x);
     let yaw = look.yaw, pitch = look.pitch, speed = 40, fov = 1.15, roll = 0;
-    if (g.duel) [yaw, pitch, speed, fov] = [face + flip, behind ? -0.1 : 0.12, 7, 1.02];
-    else if (g.knock || (p.stun > 0 && g.blocked > 14)) [yaw, pitch, speed, fov] = [face + flip, behind ? 0 : 0.12, 12, 1.4];
+    if (g.duel) [yaw, pitch, speed, fov] = [face, behind ? -0.1 : 0.12, 7, 1.02];
+    else if (g.knock || (p.stun > 0 && g.blocked > 14)) [yaw, pitch, speed, fov] = [face, behind ? 0 : 0.12, 12, 1.4];
     else if (g.trance) {
       const at = lure(g.trance.id);
-      [yaw, pitch, speed, fov] = [Math.atan2(at.by - p.y - 1, at.bx - p.x) + flip + Math.sin(g.elapsed * 2.2) * 0.22, Math.sin(g.elapsed * 3.1) * 0.08, 6, 1.28 + Math.sin(g.elapsed * 4) * 0.08];
+      [yaw, pitch, speed, fov] = [Math.atan2(at.by - p.y - 1, at.bx - p.x) + Math.sin(g.elapsed * 2.2) * 0.22, Math.sin(g.elapsed * 3.1) * 0.08, 6, 1.28 + Math.sin(g.elapsed * 4) * 0.08];
       roll = Math.sin(g.elapsed * 2.6) * 0.09;
     } else if (g.phase === "send") [yaw, pitch, speed] = [look.yaw + dt * 0.6, behind ? -0.12 : 0.06, 40];
     if (speed < 40 || g.phase === "send") {
@@ -107,15 +116,13 @@ export function openHouse(canvas: HTMLCanvasElement, art: Art, deep: DeepArt, he
       roll += Math.sin(Math.atan2(at.by - p.y, at.bx - p.x) - look.yaw) * 0.07 * pull.awake;
     }
     const step = p.walking ? 1 : 0.25;
-    // From the front you would miss what caught you, so the camera walks around.
-    round += ((flip && g.trance ? Math.PI : 0) - round) * Math.min(1, dt * 5);
     if (opening) {
       // The first seconds belong to him: he lands on your desk.
       Object.assign(eye, { x: 1596 + g.elapsed * 6, y: 606, z: 116, yaw: Math.atan2(490 - 606, 1765 - 1600), pitch: g.elapsed < 1.2 ? 0.5 - g.elapsed * 0.4 : -0.02, roll: 0, fov: 1.12 });
       eye.z += jolt();
       return;
     }
-    const from = look.yaw + round;
+    const from = look.yaw;
     eye.yaw = from;
     eye.pitch = look.pitch + Math.sin(bob * 0.5) * 0.004 * step - kick * 0.02;
     eye.roll += (roll + Math.sin(bob * 0.5) * 0.006 * step - eye.roll) * Math.min(1, dt * 8);
@@ -160,19 +167,22 @@ export function openHouse(canvas: HTMLCanvasElement, art: Art, deep: DeepArt, he
 
   const SAME = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]), STREET = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ...BELOW, 1]), place = new Float32Array(16), bodies = new Map<string, Batch>();
   const sheets = { atlas: art.atlas, walk: art.hero, act: art.act };
-  const put = (q: { x: number; y: number; z: number; h: number; turn: number; spin: number; sx: number; sy: number }) => {
+  const put = (q: { x: number; y: number; z: number; h: number; turn: number; spin: number; sx: number; sy: number; deep?: number }) => {
     const cs = Math.cos(q.spin), sn = Math.sin(q.spin), rx = Math.sin(q.turn), ry = -Math.cos(q.turn), a = q.h * q.sx, u = q.h * q.sy;
-    const X = [a * cs * rx, a * cs * ry, a * sn], Z = [-u * sn * rx, -u * sn * ry, u * cs], Y = [q.h * Math.cos(q.turn), q.h * Math.sin(q.turn), 0];
+    const X = [a * cs * rx, a * cs * ry, a * sn], Z = [-u * sn * rx, -u * sn * ry, u * cs], Y = [q.h * (q.deep ?? 1) * Math.cos(q.turn), q.h * (q.deep ?? 1) * Math.sin(q.turn), 0];
     place.set([...X, 0, ...Y, 0, ...Z, 0, q.x - Z[0] / 2, q.y - Z[1] / 2, q.z + u / 2 - Z[2] / 2, 1]);
   };
   function drawActor(q: Actor) {
     const m = models.get(q.model);
     if (!m) return;
     put(q);
-    skin.f("uAt", q.x, q.y);
+    skin.f("uAt", q.wide ? 0 : q.x, q.y);
     skin.f("uTone", q.tone, q.tone, q.tone);
+    skin.f("uGloss", q.gloss ?? 0.22);
+    skin.f("uGlow", q.glow ?? 0);
     m.draw(skin, place, { frame: q.walking ? q.walk : m.still, pose: q.pose, jelly: q.jelly });
   }
+  const STILL = { spin: 0, sx: 1, sy: 1, walk: 0, walking: false, pose: {}, jelly: [0, 0, 0, 0] as [number, number, number, number], tone: 1, mine: false, gloss: 0.3, wide: true };
   /** Every pose gets its body the first time it is needed. */
   function drawThing(q: Thing) {
     const key = `${q.from}:${q.name}:${q.shape}:${q.thick}`;
@@ -206,63 +216,78 @@ export function openHouse(canvas: HTMLCanvasElement, art: Art, deep: DeepArt, he
     gl!.drawArrays(gl!.TRIANGLES, 0, 3);
     gl!.enable(gl!.DEPTH_TEST);
     gl!.depthMask(true);
-    if (flip !== "floor") {
-      floor.use();
-      floor.m("uCam", cam.m);
-      floor.m("uModel", SAME);
-      floor.f("uFlip", fx, fy);
-      floor.f("uEye", e.x, flip === "mirror" ? 2 * MIRROR.y - e.y : e.y, e.z);
-      floor.f("uFog", fog[0], fog[1], fog[2]);
-      floor.f("uTime", g.elapsed);
-      const [w, h] = scene.size();
-      floor.f("uSize", w, h);
-      floor.t("uTex", 0, high ? tex.loft : tex.floor);
-      floor.t("uLight", 1, lit.tex);
-      floor.t("uShine", 2, flip !== "none" ? tex.black : high ? tex.shineUp : tex.shine);
-      floor.t("uBack", 3, flip === "none" ? back.tex : tex.white);
-      floor.f("uRect", ...(high ? LOFT_RECT : ([0, 0, DOWN_W, DOWN_H] as const)));
-      (high ? loft.floor : ground).draw();
-      if (high) {
-        // Far below the balcony: the front yard and the street.
-        floor.t("uTex", 0, tex.floor);
-        floor.t("uShine", 2, tex.black);
-        floor.m("uModel", STREET);
-        floor.f("uRect", BELOW[0], BELOW[1], DOWN_W, DOWN_H);
-        ground.draw();
-      }
-    }
+    const eyeAt = [fy ? e.x : e.x, fy ? 2 * MIRROR.y - e.y : e.y, fx ? -e.z : e.z] as const, air = [0.05 - 0.036 * late, 0.04 - 0.022 * late, 0.046 - 0.018 * late] as const, [sw, sh] = scene.size();
     solid.use();
     solid.m("uCam", cam.m);
     solid.m("uModel", SAME);
     solid.f("uSpot", 0, 0, 0);
     solid.f("uTone", 1, 1, 1);
     solid.f("uFlip", fx, fy);
-    solid.f("uEye", e.x, e.y, e.z);
+    solid.f("uEye", ...eyeAt);
+    solid.f("uAir", ...air);
     solid.f("uFog", fog[0], fog[1], fog[2]);
+    solid.f("uTime", g.elapsed);
+    solid.f("uSize", sw, sh);
     solid.t("uLight", 1, lit.tex);
+    solid.t("uBack", 3, flip === "none" ? back.tex : tex.white);
     solid.f("uCut", 0.1);
+    const lay = (m: Mason, floors: boolean) => {
+      for (const t of TILE) {
+        if (!m.batches[t].n) continue;
+        const { gloss, mirror: shiny, bump } = finishOf(t);
+        solid.t("uTex", 0, tex.tiles[t]);
+        solid.f("uGloss", gloss);
+        solid.f("uMirror", flip === "none" && floors ? shiny : 0);
+        solid.f("uBump", flip === "none" ? bump : 0.02);
+        m.batches[t].draw();
+      }
+    };
+    if (high) {
+      lay(loft.shell, true);
+      // Far below the balcony: the front yard and the street.
+      solid.m("uModel", STREET);
+      lay(house.ground, false);
+      solid.m("uModel", SAME);
+    } else {
+      if (flip !== "floor") lay(house.ground, true);
+      lay(house.shell, false);
+    }
+    solid.f("uGloss", 0.3);
+    solid.f("uMirror", 0);
+    solid.f("uBump", 0);
     // Asleep they are furniture. Awake they are somebody.
-    const swap = (id: string) => !g.lures.some((l) => l.id === id && l.awake > 0.35);
-    for (const [t, b, n] of [
-      ...(high ? [[tex.loft, loft.clean, undefined], [tex.map, loft.map, undefined], [tex.facade, loft.facade, undefined], [tex.kit, loft.built, undefined], ...LOFT_SWAPS.filter(swap).map((id) => [tex.kit, loft.swaps[id], undefined] as const)] as const : [
-      [tex.floor, house.clean, undefined], [tex.map, house.map, undefined], [tex.facade, house.facade, undefined], [tex.kit, house.built, undefined],
-      ...SWAPS.filter((id) => swap(id) && !(id === "mow" && (g.task?.id === "mow" || g.choresDone.includes("mow"))) && !(id === "vacuum" && g.task?.id === "vacuum")).map((id) => [tex.kit, house.swaps[id], undefined] as const),
-      ] as const),
-      [tex.white, crowd.flat, you?.flat], [tex.atlas, crowd.atlas, you?.atlas],
-    ] as const) {
+    const swap = (id: string) => !g.lures.some((l) => l.id === id && l.awake > 0.35), set = high ? loft : house;
+    const layers: (readonly [WebGLTexture, Batch, number | undefined])[] = [[tex.map, set.map, undefined], [tex.kit, set.built, undefined]];
+    const hidden = (id: string) => (id === "mow" && (g.task?.id === "mow" || g.choresDone.includes("mow"))) || (id === "vacuum" && g.task?.id === "vacuum");
+    for (const id of high ? LOFT_SWAPS : SWAPS) if (swap(id) && !hidden(id)) layers.push([tex.kit, (set.swaps as Record<string, Batch>)[id], undefined]);
+    for (const d of set.decor) if (!models.has(d.model)) layers.push([tex.kit, d.spare, undefined]);
+    layers.push([tex.white, crowd.flat, you?.flat], [tex.atlas, crowd.atlas, you?.atlas]);
+    for (const [t, b, n] of layers) {
       solid.t("uTex", 0, t);
       solid.f("uCut", b === crowd.atlas ? 0.5 : 0.1);
       b.draw(n);
     }
+    windowPane.use();
+    windowPane.m("uCam", cam.m);
+    windowPane.m("uModel", SAME);
+    windowPane.f("uFlip", fx, fy);
+    windowPane.f("uEye", ...eyeAt);
+    windowPane.f("uLate", late);
+    windowPane.t("uTex", 0, tex.sky);
+    set.panes.draw();
+    solid.use();
+    solid.f("uGloss", 0.12);
     solid.f("uCut", 0.4);
     for (const q of crowd.things) if (!(you && q.mine)) drawThing(q);
     if (models.size) {
       skin.use();
       skin.m("uCam", cam.m);
       skin.f("uFlip", fx, fy);
-      skin.f("uEye", e.x, e.y, e.z);
+      skin.f("uEye", ...eyeAt);
+      skin.f("uAir", ...air);
       skin.f("uFog", fog[0], fog[1], fog[2]);
       skin.t("uLight", 1, lit.tex);
+      for (const d of set.decor) if (Math.hypot(d.x - e.x, d.y - e.y) < 2400) drawActor({ ...STILL, ...d });
       for (const q of crowd.actors) if (!(you && q.mine)) drawActor(q);
     }
     if (!soften) return;
@@ -299,12 +324,13 @@ export function openHouse(canvas: HTMLCanvasElement, art: Art, deep: DeepArt, he
         canvas.height = H;
       }
       aim(g, look, dt);
+      want(...g.lures.map((l) => l.id));
       const cam = camera(eye, W / H), late = Math.max(0, Math.min(1, (g.time - 12) / 170)), fog = FOG.map((v, i) => DAWN[i] + (v - DAWN[i]) * late), eyes = look.kind === "eyes" && !inOpening(g) && g.phase !== "send";
       const who: Looker = { right: cam.r0, x: eye.x, y: eye.y, yaw: eye.yaw, heading: eyes ? eye.yaw : look.heading };
       const near = !eyes && Math.hypot(eye.x - g.player.x, eye.y - g.player.y) < 62, you = gather(crowd, g, who, { w: art.hero.width, h: art.hero.height }, view.touch, eyes, (n) => models.has(n));
       light.paint(g, eye.yaw);
       lit.paint(light.canvas);
-      const k = view.touch ? 0.4 : 0.6;
+      const k = view.touch ? 0.4 : 0.75;
       gl.enable(gl.DEPTH_TEST);
       back.begin(W * k, H * k);
       world(cam, "floor", g, eyes || near ? you : null, true, fog);
@@ -325,28 +351,41 @@ export function openHouse(canvas: HTMLCanvasElement, art: Art, deep: DeepArt, he
         glass.t("uBack", 0, mirror.tex);
         pane.draw();
       }
-      // Bright things spill over their edges.
+      scene.end();
       gl.disable(gl.DEPTH_TEST);
+      if (!view.touch && scene.zed) {
+        dark.begin(W / 2, H / 2);
+        nooks.use();
+        nooks.t("uZ", 0, scene.zed);
+        nooks.f("uLens", cam.sx, cam.sy);
+        nooks.f("uSize", W, H);
+        full();
+      }
+      // Bright things spill over their edges: a small halo and a wide haze.
       blur.use();
-      glowA.begin(W / 4, H / 4);
-      blur.t("uTex", 0, scene.tex);
-      blur.f("uCut", 0.62);
-      blur.f("uStep", 1.4 / (W / 4), 0);
-      full();
-      glowB.begin(W / 4, H / 4);
-      blur.t("uTex", 0, glowA.tex);
-      blur.f("uCut", 0);
-      blur.f("uStep", 0, 1.4 / (H / 4));
-      full();
-      glowA.begin(W / 4, H / 4);
-      blur.t("uTex", 0, glowB.tex);
-      blur.f("uStep", 3.2 / (W / 4), 0);
-      full();
+      const smear = (a: Target, b: Target, from: WebGLTexture, size: number, cut: number) => {
+        const w = W / size, h = H / size;
+        a.begin(w, h);
+        blur.t("uTex", 0, from);
+        blur.f("uCut", cut);
+        blur.f("uStep", 1.5 / w, 0);
+        full();
+        b.begin(w, h);
+        blur.t("uTex", 0, a.tex);
+        blur.f("uCut", 0);
+        blur.f("uStep", 0, 1.5 / h);
+        full();
+      };
+      smear(glowA, glowB, scene.tex, 4, 1.05);
+      smear(hazeA, hazeB, glowB.tex, 14, 0);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, W, H);
       finish.use();
       finish.t("uTex", 0, scene.tex);
-      finish.t("uGlow", 1, glowA.tex);
+      finish.t("uGlow", 1, glowB.tex);
+      finish.t("uHaze", 3, hazeB.tex);
+      finish.t("uNooks", 2, view.touch ? tex.white : dark.tex);
+      finish.f("uDark", view.touch ? 0 : 0.9);
       finish.f("uTime", g.elapsed);
       finish.f("uWild", wild);
       finish.f("uHurt", hurt);

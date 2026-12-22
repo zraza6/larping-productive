@@ -5,7 +5,7 @@ import type { Mode } from "@/game/engine";
 import { update, type Save } from "@/game/storage";
 import { Film, Sprite, Walker } from "./ui";
 
-const VIEWS: [Save["view"], string][] = [["top", "Above"], ["behind", "Behind"], ["front", "Front"], ["eyes", "Eyes"]];
+const VIEWS: [Save["view"], string][] = [["top", "Above"], ["behind", "Behind"], ["eyes", "Eyes"]];
 
 export default function Menu({ save, day, onStart, onTimer }: { save: Save; day: string; onStart: (mode: Mode) => void; onTimer: (step: string) => void }) {
   const promise = save.promise && day && save.promise.day !== day && save.promise.kept === undefined ? save.promise : null;

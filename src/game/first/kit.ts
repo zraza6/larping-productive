@@ -2,7 +2,7 @@
 
 import { Batch, type RGBA, type V3 } from "./gl";
 
-const CELL = 64;
+const CELL = 128;
 const COLS = 8;
 /** Base colour, pattern, and whether faces get a dark outline like the rest of the art. */
 const MATERIALS = {
@@ -10,7 +10,7 @@ const MATERIALS = {
   leaf: ["#5F7F2E", "leaf"], leafDark: ["#43611F", "leaf"], leafOlive: ["#8A8A2C", "leaf"], clay: ["#C06A3C", "plain"], pot: ["#E3D4B6", "plain"], china: ["#F2EFE6", "plain"], brass: ["#C99A3F", "metal"], iron: ["#4A4642", "metal"],
   steel: ["#A9A59B", "metal"], rubber: ["#2E2A28", "plain"], brick: ["#A9553B", "brick"], soil: ["#5E3A22", "leaf"], bark: ["#6E4526", "bark"], glass: ["#23201F", "glass"], screen: ["#5C6B58", "screen"], shade: ["#FFE7B4", "plain"],
   binGreen: ["#3F7A42", "plain"], paintRed: ["#BF3B2A", "plain"], paintCream: ["#EADFC4", "plain"], pink: ["#E99A8F", "leaf"], yellow: ["#F0B93A", "plain"], wicker: ["#B98246", "wicker"], paper: ["#F6EFDD", "paper"], black: ["#1C1915", "plain"],
-  carrot: ["#E8812F", "plain"], water: ["#9FB9A8", "glass"], coat: ["#8A6236", "cloth"], coatGrey: ["#5B5F68", "cloth"], plum: ["#7A2A35", "plain"], keys: ["#D9CDB0", "keys"], stone: ["#B9AE98", "leaf"], coal: ["#33201A", "leaf"], shingle: ["#8A4A34", "shingle"],
+  carrot: ["#E8812F", "plain"], water: ["#9FB9A8", "glass"], coat: ["#8A6236", "cloth"], coatGrey: ["#5B5F68", "cloth"], plum: ["#7A2A35", "plain"], keys: ["#D9CDB0", "keys"], stone: ["#B9AE98", "leaf"], coal: ["#33201A", "leaf"], shingle: ["#5A4A48", "shingle"], navy: ["#22334F", "cloth"], gold: ["#C98F3C", "cloth"], lamp: ["#FFB45E", "plain"],
 } as const;
 export type Material = keyof typeof MATERIALS;
 const NAMES = Object.keys(MATERIALS) as Material[];
@@ -26,43 +26,45 @@ export function materialSheet(): HTMLCanvasElement {
   const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const mix = (hex: string, k: number) => `rgb(${[1, 3, 5].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k)))).join()})`;
   NAMES.forEach((name, i) => {
-    const [base, look] = MATERIALS[name], x0 = (i % COLS) * CELL, y0 = Math.floor(i / COLS) * CELL, P = 4, N = CELL / P;
+    const [base, look] = MATERIALS[name], x0 = (i % COLS) * CELL, y0 = Math.floor(i / COLS) * CELL, P = 2, N = CELL / P;
     const dot = (x: number, y: number, k: number, w = 1, h = 1) => {
       c.fillStyle = mix(base, k);
       c.fillRect(x0 + x * P, y0 + y * P, w * P, h * P);
     };
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    for (let Y = 0; Y < N; Y++) for (let X = 0; X < N; X++) {
+      // Patterns are drawn on a coarse grid, the grain on a fine one.
+      const u = X / 4, v = Y / 4, x = Math.floor(u), y = Math.floor(v);
       let k = 1 + (r() - 0.5) * 0.05;
-      if (look === "cloth") k = 1 + ((x + y) % 2 ? 0.018 : -0.018) + (r() - 0.5) * 0.05;
-      if (look === "wood" || look === "bark") k = 1 + Math.sin(y * 1.9 + Math.sin(x * 0.5) * 0.7) * 0.07 + (r() < 0.08 ? -0.14 : 0);
-      if (look === "bark") k = 1 + Math.sin(x * 2.3 + Math.sin(y * 0.6)) * 0.13 + (r() - 0.5) * 0.1;
+      if (look === "cloth") k = 1 + ((X + Y) % 2 ? 0.04 : -0.04) + (r() - 0.5) * 0.07;
+      if (look === "wood" || look === "bark") k = 1 + Math.sin(v * 2.6 + Math.sin(u * 0.5) * 0.9) * 0.09 + Math.sin(v * 9 + Math.sin(u * 0.8) * 2) * 0.05 + (r() - 0.5) * 0.06;
+      if (look === "bark") k = 1 + Math.sin(u * 2.3 + Math.sin(v * 0.6)) * 0.16 + (r() - 0.5) * 0.1;
       if (look === "leaf") k = [0.78, 0.92, 1, 1.12, 1.28][Math.floor(r() * 5)];
       if (look === "metal") k = 1 + (x > 3 && x < 7 ? 0.24 : 0) - (x > 11 ? 0.16 : 0);
       if (look === "checks") k = (Math.floor(x / 4) + Math.floor(y / 4)) % 2 ? 1 : 1.0;
-      if (look === "brick") k = y % 4 === 3 || (x + (Math.floor(y / 4) % 2) * 4) % 8 === 7 ? 0.72 : 1 + (r() - 0.5) * 0.14;
+      if (look === "brick") k = v % 4 > 3.5 || (u + (Math.floor(y / 4) % 2) * 4) % 8 > 7.5 ? 0.66 : 1 + (r() - 0.5) * 0.14;
       if (look === "shingle") k = y % 4 === 3 ? 0.62 : (x + (Math.floor(y / 4) % 2) * 2) % 4 === 3 ? 0.78 : 1 + (r() - 0.5) * 0.2;
       if (look === "wicker") k = (Math.floor(x / 2) + Math.floor(y / 2)) % 2 ? 0.86 : 1.1;
       if (look === "glass") k = 1 + (Math.abs(x - y) < 2 ? 0.7 : 0) + (Math.abs(x - y - 5) < 1 ? 0.4 : 0);
       if (look === "screen") k = 0.9 + (y % 2) * 0.1 + (y > 3 && y < 12 && x > 2 && x < 3 + ((y * 7) % 11) && y % 2 ? 0.75 : 0);
       if (look === "paper") k = y > 2 && y < 14 && y % 3 === 0 && x > 2 && x < 13 ? 0.72 : 1;
       if (look === "keys") k = x % 2 && y % 3 ? 0.78 : 1;
-      dot(x, y, k);
+      dot(X, Y, k);
     }
     if (look === "checks") for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) if ((x + y) % 2) {
       c.fillStyle = "#EBD9B4";
-      c.fillRect(x0 + x * 16, y0 + y * 16, 16, 16);
+      c.fillRect(x0 + x * 32, y0 + y * 32, 32, 32);
       c.fillStyle = "#DCC398";
-      c.fillRect(x0 + x * 16 + 4, y0 + y * 16 + 4, 8, 8);
+      c.fillRect(x0 + x * 32 + 8, y0 + y * 32 + 8, 16, 16);
     }
     if (["leaf", "bark", "shingle"].includes(look)) return;
     // The dark line around every plank and cushion.
-    c.fillStyle = mix(base, 0.5);
+    c.fillStyle = mix(base, 0.62);
     c.fillRect(x0, y0, CELL, 3);
     c.fillRect(x0, y0 + CELL - 3, CELL, 3);
     c.fillRect(x0, y0, 3, CELL);
     c.fillRect(x0 + CELL - 3, y0, 3, CELL);
     c.fillStyle = "rgba(255,250,235,.16)";
-    c.fillRect(x0 + 3, y0 + 3, CELL - 6, 4);
+    c.fillRect(x0 + 3, y0 + 3, CELL - 6, 3);
   });
   return canvas;
 }
@@ -70,7 +72,7 @@ export function materialSheet(): HTMLCanvasElement {
 type UV = [number, number, number, number, number, number, number, number];
 /** The picture of a material: with its outline, or only the middle of it. */
 function uv(m: Material, framed = true): UV {
-  const i = NAMES.indexOf(m), p = framed ? 0.6 : 7, x1 = ((i % COLS) * CELL + p) / (COLS * CELL), y1 = (Math.floor(i / COLS) * CELL + p) / (ROWS * CELL), x2 = (((i % COLS) + 1) * CELL - p) / (COLS * CELL), y2 = ((Math.floor(i / COLS) + 1) * CELL - p) / (ROWS * CELL);
+  const i = NAMES.indexOf(m), p = framed ? 1 : 12, x1 = ((i % COLS) * CELL + p) / (COLS * CELL), y1 = (Math.floor(i / COLS) * CELL + p) / (ROWS * CELL), x2 = (((i % COLS) + 1) * CELL - p) / (COLS * CELL), y2 = ((Math.floor(i / COLS) + 1) * CELL - p) / (ROWS * CELL);
   return [x1, y1, x2, y1, x2, y2, x1, y2];
 }
 const tone = (k: number): RGBA => [k, k, k, 1];
@@ -90,7 +92,8 @@ export class Kit {
     [this.ox, this.oy, this.oz, this.cs, this.sn, this.s] = [x, y, z, Math.cos(a), Math.sin(a), scale];
     return this;
   }
-  private w([x, y, z]: V3): V3 {
+  /** From the object's own space to the world. */
+  w([x, y, z]: V3): V3 {
     return [this.ox + (x * this.cs - y * this.sn) * this.s, this.oy + (x * this.sn + y * this.cs) * this.s, this.oz + z * this.s];
   }
   /** Any four corners. The light falls from above and a little from the front. */

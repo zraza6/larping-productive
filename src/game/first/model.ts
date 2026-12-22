@@ -1,6 +1,7 @@
 /** Sculpted characters: reads the files made by tools/pack-model.mjs, bends their bones, and puts them on the screen. */
 
-import { texture, type GL, type Program } from "./gl";
+import { smooth, type GL, type Program } from "./gl";
+import { LIT } from "./shaders";
 
 type Bone = { name: string; parent: number; t: number[]; r: number[]; s: number[]; inverse: number[] };
 type Head = { vertices: number; indices: number; min: number[]; tallness: number; span: number; bones: Bone[] | null; root?: { t: number[]; r: number[]; s: number[] }; frames: number; fps: number };
@@ -11,7 +12,7 @@ export const SKIN = {
   vertex: `
 layout(location=0) in vec3 aPos; layout(location=1) in vec2 aUv; layout(location=2) in vec3 aNormal; layout(location=3) in vec4 aJoint; layout(location=4) in vec4 aWeight;
 uniform mat4 uCam; uniform mat4 uModel; uniform mat4 uBones[${LIMIT}]; uniform vec2 uFlip; uniform vec3 uMin; uniform vec2 uSpan; uniform float uSkinned; uniform vec4 uJelly;
-out vec2 vUv; out vec3 vWorld; out float vTone;
+out vec2 vUv; out vec3 vWorld; out vec3 vNormal;
 void main() {
   vec4 p = vec4(aPos * uSpan.x + uMin, 1.0); vec3 n = aNormal;
   if (uSkinned > 0.5) {
@@ -25,20 +26,24 @@ void main() {
   q.x += sin(uJelly.x + h * 3.0) * uJelly.y * h * h; q.y += cos(uJelly.x * 0.8 + h * 2.2) * uJelly.y * 0.7 * h * h;
   q.xy *= 1.0 + sin(uJelly.x * 1.3 + h * 5.0) * uJelly.z; q.xy += n.xy * sin(uJelly.x * 2.0 + q.x * 9.0 + h * 8.0) * uJelly.w;
   vec3 w = (uModel * vec4(q, 1.0)).xyz; vec3 m = normalize(mat3(uModel) * n);
-  vTone = 0.7 + 0.2 * m.z + 0.24 * max(0.0, dot(n, normalize(vec3(-0.35, 0.8, 0.5)))); vUv = aUv; vWorld = w;
+  vNormal = m; vUv = aUv; vWorld = w;
   if (uFlip.x > 0.5) w.z = -w.z;
   if (uFlip.y > 0.5) w.y = 2.0 * uFlip.y - w.y;
   gl_Position = uCam * vec4(w, 1.0);
 }`,
   fragment: `
-uniform sampler2D uTex; uniform sampler2D uLight; uniform vec3 uFog; uniform vec3 uEye; uniform vec2 uFlip; uniform vec2 uAt; uniform vec3 uTone;
-in vec2 vUv; in vec3 vWorld; in float vTone; out vec4 o;
+uniform sampler2D uTex; uniform vec2 uFlip; uniform vec2 uAt; uniform vec3 uTone; uniform float uGloss; uniform float uGlow;
+in vec2 vUv; in vec3 vWorld; in vec3 vNormal; out vec4 o; ${LIT}
 void main() {
   if (uFlip.y > 0.5 && vWorld.y < uFlip.y + 2.0) discard;
-  vec3 l = texture(uLight, uAt / vec2(2720.0, 2900.0)).rgb; l = l * (0.8 + 0.42 * l);
-  vec3 c = texture(uTex, vUv).rgb * vTone * uTone * max(l, vec3(0.2));
-  // A thin warm edge lifts them off the background.
-  o = vec4(mix(c, uFog, clamp((distance(uEye, vWorld) - 500.0) / 2600.0, 0.0, 0.82)), 1.0);
+  vec3 c = pow(texture(uTex, vUv).rgb, vec3(2.2)) * uTone, n = normalize(vNormal), v = normalize(uEye - vWorld);
+  // Big things use the light where each part of them is, small ones the light where they stand.
+  vec2 at = uAt.x > 0.0 ? uAt : vWorld.xy + n.xy * 26.0;
+  vec3 col = shine(c, n, vWorld, at, uGloss);
+  // A thin edge of light lifts them off the background.
+  col += raw(at) * raw(at) * pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.55 * (0.4 + 0.6 * max(n.z, 0.0));
+  col += c * uGlow;
+  o = vec4(fog(col, distance(uEye, vWorld)), 1.0);
 }` };
 
 const compose = (t: number[], r: ArrayLike<number>, s: number[], m: Mat) => {
@@ -89,7 +94,7 @@ export async function loadModel(gl: GL, name: string): Promise<Model> {
   const picture = new Image();
   picture.src = `/models/${name}.webp`;
   const [data] = await Promise.all([fetch(`/models/${name}.bin`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(name)))), picture.decode()]);
-  const size = new DataView(data).getUint32(4, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 8, size))) as Head, n = head.vertices, tex = texture(gl, picture);
+  const size = new DataView(data).getUint32(4, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 8, size))) as Head, n = head.vertices, tex = smooth(gl, picture);
   let at = 8 + size;
   const next = <T>(bytes: number, make: (buffer: ArrayBuffer, offset: number) => T) => {
     const v = make(data, at);

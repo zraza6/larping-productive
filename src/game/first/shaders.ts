@@ -1,4 +1,4 @@
-/** Everything the graphics card has to know. */
+/** Everything the graphics card has to know. Colours are added up as real light and only become a picture at the very end. */
 
 /** `uFlip` mirrors the world: z for the floor, y for the bathroom mirror. */
 const PLACE = `
@@ -14,55 +14,84 @@ void main() {
   gl_Position = uCam * vec4(p, 1.0);
 }`;
 
-const LIGHT = `
-uniform sampler2D uLight; uniform vec3 uFog; uniform vec3 uEye;
-vec3 lightAt(vec2 xy) { vec3 l = texture(uLight, xy / vec2(2720.0, 2900.0)).rgb; return l * (0.8 + 0.42 * l); }
-vec3 fog(vec3 c, float d) { return mix(c, uFog, clamp((d - 500.0) / 2600.0, 0.0, 0.82)); }`;
+/**
+ * One small picture of the property holds all the light. How it changes from one step to the next tells where the light comes from,
+ * so every surface can turn towards it, shine, and have a dark side.
+ */
+export const LIT = `
+uniform sampler2D uLight; uniform vec3 uFog; uniform vec3 uEye; uniform vec3 uAir;
+const vec2 ALL = vec2(2720.0, 2900.0);
+/** Four soft looks instead of one, so the steps of the little picture do not show. */
+vec3 raw(vec2 xy) {
+  vec2 size = ALL / 8.0, p = xy / 8.0 - 0.5, i = floor(p), f = p - i, w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0, w1 = 2.0 / 3.0 - 0.5 * f * f * (2.0 - f), w2 = 2.0 / 3.0 - 0.5 * (1.0 - f) * (1.0 - f) * (1.0 + f), w3 = f * f * f / 6.0;
+  vec2 g0 = w0 + w1, g1 = w2 + w3, h0 = (i - 0.5 + w1 / g0) / size, h1 = (i + 1.5 + w3 / g1) / size;
+  return (texture(uLight, vec2(h0.x, h0.y)).rgb * g0.x + texture(uLight, vec2(h1.x, h0.y)).rgb * g1.x) * g0.y + (texture(uLight, vec2(h0.x, h1.y)).rgb * g0.x + texture(uLight, vec2(h1.x, h1.y)).rgb * g1.x) * g1.y;
+}
+float lum(vec2 xy) { return dot(raw(xy), vec3(0.36, 0.44, 0.2)); }
+vec3 shine(vec3 c, vec3 n, vec3 w, vec2 at, float gloss) {
+  vec3 l = raw(at);
+  vec3 light = l * l * 2.35;
+  vec2 g = vec2(lum(at + vec2(62.0, 0.0)) - lum(at - vec2(62.0, 0.0)), lum(at + vec2(0.0, 62.0)) - lum(at - vec2(0.0, 62.0)));
+  vec3 to = normalize(vec3(g * 3.8, 0.8)), v = normalize(uEye - w);
+  float d = max(dot(n, to), 0.0);
+  vec3 col = c * (light * (0.26 + 0.98 * d) + uAir * (0.55 + 0.45 * n.z));
+  float s = pow(max(dot(n, normalize(to + v)), 0.0), mix(10.0, 120.0, gloss)), f = pow(1.0 - max(dot(n, v), 0.0), 4.0);
+  return col + light * (s * gloss * 0.9 + f * gloss * 0.16);
+}
+vec3 fog(vec3 c, float d) { return mix(c, uFog, clamp((d - 620.0) / 3400.0, 0.0, 0.86)); }`;
 
 export const SOLID = {
   vertex: PLACE,
   fragment: `
-uniform sampler2D uTex; uniform vec2 uFlip; uniform float uCut; uniform vec3 uTone;
-in vec2 vUv; in vec4 vTint; in vec2 vLit; in vec3 vWorld; out vec4 o; ${LIGHT}
+uniform sampler2D uTex; uniform sampler2D uBack; uniform vec2 uFlip; uniform vec2 uSize; uniform float uCut; uniform vec3 uTone; uniform float uGloss; uniform float uMirror; uniform float uBump; uniform float uTime;
+in vec2 vUv; in vec4 vTint; in vec2 vLit; in vec3 vWorld; out vec4 o; uniform vec3 uSpot; ${LIT}
 void main() {
   if ((uFlip.y > 0.5 && vWorld.y < uFlip.y + 2.0) || (uFlip.x > 0.5 && vWorld.z < -0.5)) discard;
   vec4 t = texture(uTex, vUv);
   if (t.a < uCut) discard;
-  vec3 c = (t.rgb / max(t.a, 0.01)) * vTint.rgb * uTone * lightAt(vLit);
-  // Corners near the floor are a little darker, which is what makes a room feel like a room.
-  c *= 0.72 + 0.28 * smoothstep(0.0, 34.0, abs(vWorld.z));
-  o = vec4(fog(c, distance(uEye, vWorld)), 1.0);
+  vec3 c = pow(t.rgb / max(t.a, 0.01), vec3(2.2)), px = dFdx(vWorld), py = dFdy(vWorld), n = normalize(cross(px, py)), v = uEye - vWorld;
+  if (dot(n, v) < 0.0) n = -n;
+  vec3 flat_ = n;
+  // Joints and grain catch the light.
+  float h = dot(t.rgb, vec3(0.333)), far = length(v);
+  if (uBump > 0.0 && far < 900.0) {
+    vec3 r1 = cross(py, n), r2 = cross(n, px); float det = dot(px, r1);
+    vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
+    n = normalize(abs(det) * n - uBump * (1.0 - far / 900.0) * grad);
+  }
+  vec3 tint = vTint.rgb; float glow = max(max(tint.r, tint.g) - 1.28, 0.0) * step(uMirror, 0.0) * step(uBump, 0.01);
+  tint = mix(vec3(1.0), tint, uBump > 0.0 ? 1.0 : 0.72);
+  c *= max(tint, 0.0) * uTone;
+  vec2 at = uSpot.z > 0.5 ? uSpot.xy : vWorld.xy + flat_.xy * 24.0;
+  vec3 col = shine(c, n, vWorld, at, uGloss);
+  // Corners near the floor are darker, which is what makes a room feel like a room.
+  col *= mix(1.0, 0.62 + 0.38 * smoothstep(0.0, 40.0, abs(vWorld.z)), 1.0 - flat_.z);
+  if (uMirror > 0.0 && flat_.z > 0.9) {
+    float nv = max(dot(n, normalize(v)), 0.0), fres = 0.05 + 0.95 * pow(1.0 - max(dot(flat_, normalize(v)), 0.0), 3.4);
+    vec2 s = gl_FragCoord.xy / uSize + n.xy * vec2(0.02, 0.03) + vec2(sin(vWorld.x * 0.05 + uTime) * 0.0006, 0.0);
+    float b = 0.0016 + (1.0 - uGloss) * 0.006;
+    vec3 r = texture(uBack, s).rgb * 0.34 + texture(uBack, s + vec2(0.0, b)).rgb * 0.2 + texture(uBack, s - vec2(0.0, b)).rgb * 0.2 + texture(uBack, s + vec2(b * 0.6, b * 2.4)).rgb * 0.13 + texture(uBack, s - vec2(b * 0.6, -b * 2.4)).rgb * 0.13;
+    col = mix(col, r, clamp(fres * uMirror, 0.0, 0.88) * (0.7 + 0.3 * nv));
+  }
+  col += c * glow * 3.2;
+  o = vec4(fog(col, far), 1.0);
 }` };
 
-export const FLOOR = {
+/** A window: whatever the sky does out there. */
+export const PANE = {
   vertex: PLACE,
   fragment: `
-uniform sampler2D uTex; uniform sampler2D uShine; uniform sampler2D uBack; uniform vec2 uSize; uniform float uTime; uniform vec4 uRect;
-in vec2 vUv; in vec4 vTint; in vec2 vLit; in vec3 vWorld; out vec4 o; ${LIGHT}
+uniform sampler2D uTex; uniform float uLate; uniform vec2 uFlip; uniform vec3 uEye;
+in vec2 vUv; in vec4 vTint; in vec2 vLit; in vec3 vWorld; out vec4 o;
 void main() {
-  vec2 w = vWorld.xy - uRect.xy, at = w / uRect.zw;
-  // Outside the picture the street goes on, there is another sidewalk across it, and then lawns.
-  if (uRect.w > 1400.0) {
-    float y = w.y > 1530.0 ? 3060.0 - w.y : w.y;
-    bool lawn = w.y < 0.0 || (y < 1345.0 && (w.y > 1530.0 || w.x < 0.0 || w.x > 2720.0));
-    at = lawn ? (vec2(110.0, 600.0) + abs(fract(w / 1130.0) * 2.0 - 1.0) * vec2(560.0, 400.0)) / vec2(2720.0, 1530.0) : vec2(clamp(w.x, 4.0, 2716.0), y) / vec2(2720.0, 1530.0);
-  }
-  vec3 t = texture(uTex, at).rgb;
-  float d = distance(uEye, vWorld), shine = texture(uShine, at).r;
-  vec3 c = t * lightAt(vWorld.xy);
-  if (shine > 0.02 && w.x > 0.0 && w.x < uRect.z && w.y > 0.0 && w.y < uRect.w) {
-    vec3 look = normalize(vWorld - uEye);
-    float graze = pow(1.0 - abs(look.z), 2.2);
-    vec2 s = gl_FragCoord.xy / uSize;
-    // The grain of the wood and the ripple of a puddle bend the picture.
-    float grain = dot(t, vec3(0.33)) - 0.45, wet = smoothstep(0.7, 0.9, shine);
-    s += vec2(sin(vWorld.x * 0.11 + uTime * 1.7) * 0.0016, sin(vWorld.y * 0.17 + uTime * 2.1) * 0.0024) * wet + vec2(grain * 0.006, grain * 0.012) * (1.0 - wet);
-    float blur = (1.0 - shine) * 0.011;
-    vec3 r = texture(uBack, s).rgb * 0.36 + texture(uBack, s + vec2(0.0, blur)).rgb * 0.22 + texture(uBack, s - vec2(0.0, blur)).rgb * 0.22
-      + texture(uBack, s + vec2(blur * 0.7, 0.0)).rgb * 0.1 + texture(uBack, s - vec2(blur * 0.7, 0.0)).rgb * 0.1;
-    c = mix(c, r * mix(vec3(1.0), t * 1.7, 0.45 * (1.0 - wet)), clamp(shine * (0.24 + 0.95 * graze), 0.0, 0.86));
-  }
-  o = vec4(fog(c, d), 1.0);
+  if (uFlip.y > 0.5 && vWorld.y < uFlip.y + 2.0) discard;
+  vec3 d = normalize(vWorld - uEye);
+  float up = asin(clamp(d.z, -1.0, 1.0));
+  vec3 c = pow(texture(uTex, vec2(atan(d.y, d.x) / 3.14159265, clamp(0.8 - up / 1.42, 0.02, 0.985))).rgb, vec3(2.0));
+  vec3 dusk = mix(vec3(1.0, 0.52, 0.26), vec3(0.5, 0.3, 0.42), smoothstep(-0.1, 0.7, up));
+  c = mix(dusk * (0.5 + c * 1.6), c * vec3(0.8, 0.95, 1.35) + vec3(0.01, 0.016, 0.034), smoothstep(0.05, 0.75, uLate));
+  float streak = smoothstep(0.12, 0.0, abs(fract(vUv.x * 0.7 + vUv.y * 0.6) - 0.5)) * 0.05;
+  o = vec4(c * 1.3 + streak, 1.0);
 }` };
 
 /** Glows, shadows, rings and smoke. Not lit: they are the light. */
@@ -75,7 +104,8 @@ void main() {
   if (uFlip.y > 0.5 && vWorld.y < uFlip.y + 2.0) discard;
   vec4 t = texture(uTex, vUv);
   float a = t.a * vTint.a;
-  o = vec4(t.rgb * vTint.rgb * vTint.a, a * (1.0 - uAdd));
+  vec3 tint = uAdd > 0.5 ? vTint.rgb * vTint.rgb * 0.9 : vTint.rgb * vTint.rgb;
+  o = vec4(t.rgb * tint * vTint.a, a * (1.0 - uAdd));
 }` };
 
 export const GLASS = {
@@ -85,10 +115,10 @@ uniform sampler2D uBack; uniform vec2 uSize; uniform float uTime;
 in vec2 vUv; in vec4 vTint; in vec2 vLit; in vec3 vWorld; out vec4 o;
 void main() {
   vec2 s = gl_FragCoord.xy / uSize;
-  vec3 c = texture(uBack, s).rgb * vec3(0.94, 0.97, 0.92) + 0.035;
-  float streak = smoothstep(0.08, 0.0, abs(fract(vUv.x * 0.9 + vUv.y * 0.55 + uTime * 0.02) - 0.5)) * 0.1;
+  vec3 c = texture(uBack, s).rgb * vec3(0.9, 0.97, 0.95) + 0.008;
+  float streak = smoothstep(0.08, 0.0, abs(fract(vUv.x * 0.9 + vUv.y * 0.55 + uTime * 0.02) - 0.5)) * 0.05;
   float edge = smoothstep(0.0, 0.05, min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y)));
-  o = vec4((c + streak) * (0.6 + 0.4 * edge), 1.0);
+  o = vec4((c + streak) * (0.5 + 0.5 * edge), 1.0);
 }` };
 
 const FULL = `out vec2 vUv; void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); vUv = p; gl_Position = vec4(p * 2.0 - 1.0, uDepth, 1.0); }`;
@@ -105,11 +135,33 @@ void main() {
   if (uFlip.y > 0.5) d.y = -d.y;
   float up = asin(clamp(d.z, -1.0, 1.0));
   vec2 at = vec2(atan(d.y, d.x) / 3.14159265, clamp(0.87 - up / 1.42, 0.02, 0.985));
-  vec3 c = texture(uTex, at).rgb;
-  // Stars breathe a little.
-  c += c * step(0.55, dot(c, vec3(0.333))) * sin(uTime * 3.0 + at.x * 400.0) * 0.12;
-  vec3 dusk = mix(vec3(1.0, 0.8, 0.58), vec3(0.66, 0.46, 0.5), smoothstep(0.0, 0.9, up));
-  o = vec4(mix(dusk * (0.42 + c * 0.9), c, smoothstep(0.05, 0.7, uLate)), 1.0);
+  vec3 c = pow(texture(uTex, at).rgb, vec3(2.1));
+  c += c * step(0.3, dot(c, vec3(0.333))) * (0.6 + sin(uTime * 3.0 + at.x * 400.0) * 0.4);
+  vec3 dusk = mix(vec3(1.0, 0.46, 0.2), vec3(0.26, 0.16, 0.3), smoothstep(0.0, 0.8, up));
+  vec3 night = c * vec3(0.75, 0.92, 1.4) + mix(vec3(0.03, 0.035, 0.06), vec3(0.006, 0.01, 0.026), smoothstep(0.0, 0.7, up));
+  o = vec4(mix(dusk * (0.42 + c * 1.5), night, smoothstep(0.05, 0.75, uLate)), 1.0);
+}` };
+
+/** Corners, gaps and the space under a sofa are darker. Reads only how far away everything is. */
+export const NOOKS = {
+  vertex: `const float uDepth = 0.0; ${FULL}`,
+  fragment: `
+uniform sampler2D uZ; uniform vec2 uLens; uniform vec2 uSize; in vec2 vUv; out vec4 o;
+float far(vec2 s) { float z = texture(uZ, s).r * 2.0 - 1.0; return 62400.0 / (5206.0 - z * 5194.0); }
+vec3 at(vec2 s) { float z = far(s); return vec3((s * 2.0 - 1.0) / uLens * z, z); }
+void main() {
+  vec3 p = at(vUv);
+  if (p.z > 1800.0) { o = vec4(1.0); return; }
+  vec3 dx = dFdx(p), dy = dFdy(p), n = normalize(cross(dx, dy));
+  if (n.z > 0.0) n = -n;
+  float R = 44.0, turn = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) * 6.2831, dark = 0.0;
+  for (int i = 0; i < 14; i++) {
+    float k = (float(i) + 0.5) / 14.0, a = turn + float(i) * 2.399;
+    vec2 s = vUv + vec2(cos(a), sin(a)) * k * R / p.z * uLens * 0.5;
+    vec3 q = at(s) - p; float d = length(q) + 0.01;
+    dark += max(dot(n, q) / d - 0.08, 0.0) * (1.0 - smoothstep(R * 0.7, R * 1.7, d));
+  }
+  o = vec4(vec3(clamp(1.0 - dark / 14.0 * 2.5, 0.0, 1.0)), 1.0);
 }` };
 
 /** Keeps only what is bright, or smears it. */
@@ -120,26 +172,38 @@ uniform sampler2D uTex; uniform vec2 uStep; uniform float uCut; in vec2 vUv; out
 void main() {
   vec3 c = vec3(0.0);
   float w[5] = float[5](0.227, 0.194, 0.121, 0.054, 0.016);
-  for (int i = -4; i <= 4; i++) c += max(texture(uTex, vUv + uStep * float(i)).rgb - uCut, 0.0) * w[abs(i)];
-  o = vec4(c / max(1.0 - uCut, 0.2), 1.0);
+  for (int i = -4; i <= 4; i++) { vec3 s = min(texture(uTex, vUv + uStep * float(i)).rgb, vec3(9.0)); c += (uCut > 0.0 ? s * smoothstep(uCut, uCut * 2.0, max(s.r, max(s.g, s.b))) : s) * w[abs(i)]; }
+  o = vec4(c, 1.0);
 }` };
 
+/** From light to picture: exposure, film colours, dark corners, grain. */
 export const FINISH = {
   vertex: `const float uDepth = 0.0; ${FULL}`,
   fragment: `
-uniform sampler2D uTex; uniform sampler2D uGlow; uniform float uTime; uniform float uWild; uniform float uHurt; uniform vec2 uSize; in vec2 vUv; out vec4 o;
+uniform sampler2D uTex; uniform sampler2D uGlow; uniform sampler2D uHaze; uniform sampler2D uNooks; uniform float uDark; uniform float uTime; uniform float uWild; uniform float uHurt; uniform vec2 uSize; in vec2 vUv; out vec4 o;
+vec3 film(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
 void main() {
   vec2 p = vUv - 0.5, s = vUv;
   float r = length(p);
   // Fake happiness bends the world.
   float a = sin(r * 14.0 - uTime * 6.0) * 0.05 * uWild;
   s = 0.5 + mat2(cos(a), -sin(a), sin(a), cos(a)) * p * (1.0 + sin(uTime * 4.0) * 0.03 * uWild);
-  vec2 split = p * (0.004 * uWild + 0.012 * uHurt);
+  vec2 split = p * (0.0012 * smoothstep(0.25, 0.7, r) + 0.004 * uWild + 0.012 * uHurt);
   vec3 c = vec3(texture(uTex, s + split).r, texture(uTex, s).g, texture(uTex, s - split).b);
-  c += texture(uGlow, s).rgb * 0.6;
-  c = mix(c, c * vec3(1.25, 0.95, 0.75) + vec3(0.08, 0.02, 0.0), uWild * 0.6);
-  c *= 1.0 - smoothstep(0.42, 0.86, r) * 0.6;
-  c = pow(c, vec3(0.94));
-  float grain = fract(sin(dot(vUv * uSize + uTime, vec2(12.9898, 78.233))) * 43758.5453);
-  o = vec4(c + (grain - 0.5) * 0.018, 1.0);
+  if (uDark > 0.0) {
+    vec2 q = 1.6 / uSize; float n = 0.0;
+    for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) n += texture(uNooks, s + vec2(float(i), float(j)) * q * 1.3).r;
+    c *= mix(1.0, n / 9.0, uDark);
+  }
+  c += texture(uGlow, s).rgb * 0.2 + texture(uHaze, s).rgb * 0.2;
+  c = film(c * 1.12);
+  // Cool shadows, warm lights.
+  float l = dot(c, vec3(0.3, 0.55, 0.15));
+  c = mix(c, c * vec3(0.84, 1.02, 1.12) + vec3(0.0, 0.006, 0.012), (1.0 - smoothstep(0.0, 0.4, l)) * 0.7);
+  c = mix(vec3(l), c, 1.05);
+  c = mix(c, c * vec3(1.25, 0.9, 0.7) + vec3(0.06, 0.01, 0.0), uWild * 0.6);
+  c *= 1.0 - smoothstep(0.36, 0.86, r) * 0.62;
+  c = pow(max(c, 0.0), vec3(1.0 / 2.2));
+  float grain = fract(sin(dot(vUv * uSize + fract(uTime) * 91.0, vec2(12.9898, 78.233))) * 43758.5453);
+  o = vec4(c + (grain - 0.5) * 0.02, 1.0);
 }` };

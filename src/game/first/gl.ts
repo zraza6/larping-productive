@@ -58,6 +58,20 @@ export function texture(gl: GL, src: TexImageSource, repeat = false): WebGLTextu
   return t;
 }
 
+/** A pattern that goes on forever, smooth from near and far. */
+export function tiled(gl: GL, src: TexImageSource): WebGLTexture {
+  const t = texture(gl, src);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+  return t;
+}
+export function smooth(gl: GL, src: TexImageSource): WebGLTexture {
+  const t = texture(gl, src);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  return t;
+}
+
 /** A small picture that is painted again every frame, such as the map of light. */
 export function liveTexture(gl: GL) {
   const t = gl.createTexture()!;
@@ -73,30 +87,57 @@ export function liveTexture(gl: GL) {
   };
 }
 
-/** A picture we draw into: the reflection in the floor, the mirror, the scene before it glows. */
-export function target(gl: GL, depth: boolean) {
-  const tex = gl.createTexture()!, frame = gl.createFramebuffer()!, z = depth ? gl.createRenderbuffer()! : null;
+/**
+ * A picture we draw into: the reflection in the floor, the mirror, the scene before it glows.
+ * "deep" keeps brightness far above white, `samples` smooths the edges, and the distance of everything can be read afterwards.
+ */
+export function target(gl: GL, depth: boolean, deep = false, samples = 0) {
+  const float = deep && !!gl.getExtension("EXT_color_buffer_float"), kind = float ? gl.RGBA16F : gl.RGBA8, tex = gl.createTexture()!, zed = depth ? gl.createTexture()! : null, frame = gl.createFramebuffer()!;
+  if (float) gl.getExtension("OES_texture_float_linear");
+  const many = Math.min(samples, float ? gl.getParameter(gl.MAX_SAMPLES) : samples), rough = many ? { frame: gl.createFramebuffer()!, color: gl.createRenderbuffer()!, z: gl.createRenderbuffer()! } : null;
   let w = 0, h = 0;
+  const calm = (filter: number) => {
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, filter], [gl.TEXTURE_MAG_FILTER, filter], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  };
   return {
-    tex,
+    tex, zed,
     size: () => [w, h] as const,
     begin(nw: number, nh: number) {
       nw = Math.max(2, Math.round(nw));
       nh = Math.max(2, Math.round(nh));
-      gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
       if (nw !== w || nh !== h) {
         [w, h] = [nw, nh];
+        gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
         gl.bindTexture(gl.TEXTURE_2D, tex);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-        for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+        gl.texImage2D(gl.TEXTURE_2D, 0, kind, w, h, 0, gl.RGBA, float ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, null);
+        calm(gl.LINEAR);
         gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
-        if (z) {
-          gl.bindRenderbuffer(gl.RENDERBUFFER, z);
-          gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
-          gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, z);
+        if (zed) {
+          gl.bindTexture(gl.TEXTURE_2D, zed);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, w, h, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+          calm(gl.NEAREST);
+          gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, zed, 0);
+        }
+        if (rough) {
+          gl.bindFramebuffer(gl.FRAMEBUFFER, rough.frame);
+          for (const [buffer, format, slot] of [[rough.color, kind, gl.COLOR_ATTACHMENT0], [rough.z, gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT]] as const) {
+            gl.bindRenderbuffer(gl.RENDERBUFFER, buffer);
+            gl.renderbufferStorageMultisample(gl.RENDERBUFFER, many, format, w, h);
+            gl.framebufferRenderbuffer(gl.FRAMEBUFFER, slot, gl.RENDERBUFFER, buffer);
+          }
         }
       }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, rough ? rough.frame : frame);
       gl.viewport(0, 0, w, h);
+    },
+    /** Edges smoothed, ready to be read. */
+    end() {
+      if (!rough) return;
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, rough.frame);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, frame);
+      gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+      gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
     },
   };
 }

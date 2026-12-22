@@ -137,7 +137,7 @@ function queueFacts(set: (f: Outcome["facts"]) => void, game: GameRef) {
   });
 }
 
-const VIEWS = { top: "Above", behind: "Behind", front: "Front", eyes: "Eyes" };
+const VIEWS = { top: "Above", behind: "Behind", eyes: "Eyes" };
 function TopBar({ hud, plan, run, view, touch, onView, onMap, onPause }: {
   hud: Hud; plan: Plan; run: Run; view: keyof typeof VIEWS; touch: boolean; onView: () => void; onMap: () => void; onPause: () => void;
 }) {

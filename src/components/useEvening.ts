@@ -7,7 +7,7 @@ import type { Plan } from "@/game/content";
 import {
   CLIMB, EVENING_MINUTES, act, bossPhase, cameBack, createGame, hash, notNow, pressDuel, shake, stopDuel, update, type Dir, type Game, type Phase,
 } from "@/game/engine";
-import { loadDeepArt, newLook, openHouse, setView as turnTo, type Inside, type Look, type ViewKind } from "@/game/first";
+import { loadDeepArt, newLook, openHouse, type Inside, type Look, type ViewKind } from "@/game/first";
 import { over, resetHands } from "@/game/first/overlay";
 import { render, resetCamera, type Art } from "@/game/render";
 import * as storage from "@/game/storage";
@@ -111,12 +111,17 @@ export function useEvening(run: Run, plan: Plan, art: Art) {
         pad = b;
       }
       if (walk) {
-        // Forward is where the character looks. From the front, that is towards you.
-        const f = l.kind === "front" ? dy : -dy, s = dx, cos = Math.cos(l.yaw), sin = Math.sin(l.yaw);
+        const f = -dy, s = dx, cos = Math.cos(l.yaw), sin = Math.sin(l.yaw);
         [dx, dy] = [cos * f - sin * s, sin * f + cos * s];
         if (Math.hypot(dx, dy) > 0.2) {
           const to = Math.atan2(dy, dx);
           l.heading += Math.atan2(Math.sin(to - l.heading), Math.cos(to - l.heading)) * Math.min(1, dt * 12);
+          if (l.kind === "behind" && !finger.current && !g.duel && !g.trance) {
+            // The camera stays behind your head by itself. Walking towards it does not spin the room.
+            const rel = Math.atan2(Math.sin(to - l.yaw), Math.cos(to - l.yaw));
+            if (Math.abs(rel) < 2.2) l.yaw += rel * Math.min(1, dt * 1.75);
+            l.pitch += (-0.04 - l.pitch) * Math.min(1, dt * 2.5);
+          }
         }
       }
       const high = upstairs(g.player);
@@ -124,7 +129,7 @@ export function useEvening(run: Run, plan: Plan, art: Art) {
       if (high !== upstairs(g.player)) {
         // Off the stairs, looking away from them.
         l.heading = STAIRS[Number(!high)].heading;
-        l.yaw = l.heading + (l.kind === "front" ? Math.PI : 0);
+        l.yaw = l.heading;
       }
       const dpr = Math.min(2, window.devicePixelRatio || 1), w = el.clientWidth, h = el.clientHeight;
       if (el.width !== Math.round(w * dpr) || el.height !== Math.round(h * dpr)) {
@@ -134,7 +139,7 @@ export function useEvening(run: Run, plan: Plan, art: Art) {
       const sight = { width: w, height: h, dpr, touch: touchRef.current }, moving = pausedRef.current ? 0 : dt, change = swap.current;
       if (change) {
         change.t += dt / 0.55;
-        if (change.t >= 0.5 && l.kind !== change.to && (change.to === "top" || inside)) turnTo(l, change.to);
+        if (change.t >= 0.5 && l.kind !== change.to && (change.to === "top" || inside)) l.kind = change.to;
         // Still loading: keep the curtain closed.
         if (change.t > 0.5 && l.kind !== change.to) change.t = 0.5;
         if (change.t >= 1) swap.current = null;
@@ -145,7 +150,7 @@ export function useEvening(run: Run, plan: Plan, art: Art) {
         if (change) curtain(ctx, sight, Math.abs(change.t * 2 - 1));
         else if (g.climb > 0) curtain(ctx, sight, Math.abs((g.climb / CLIMB) * 2 - 1));
       }
-      if (document.pointerLockElement && (g.phase !== "play" || pausedRef.current || l.kind === "top")) document.exitPointerLock();
+      if (document.pointerLockElement && (g.phase !== "play" || pausedRef.current || l.kind !== "eyes")) document.exitPointerLock();
       for (const s of g.sounds.splice(0)) void audio.play(s);
       if (g.ring > 0 && !ringing) prepareAnswers(factsOf(g));
       ringing = g.ring > 0;
@@ -179,7 +184,7 @@ export function useEvening(run: Run, plan: Plan, art: Art) {
   }, [run, plan, art, voice]);
 
   const cycle = useCallback((to?: ViewKind) => {
-    const order: ViewKind[] = ["top", "behind", "front", "eyes"], now = swap.current?.to ?? look.current.kind, next = to ?? order[(order.indexOf(now) + 1) % 4];
+    const order: ViewKind[] = ["top", "behind", "eyes"], now = swap.current?.to ?? look.current.kind, next = to ?? order[(order.indexOf(now) + 1) % 3];
     swap.current = { to: next, t: 0 };
     setView(next);
     storage.update({ view: next });
@@ -290,6 +295,12 @@ export function useEvening(run: Run, plan: Plan, art: Art) {
       if (!mouse && !touchRef.current) {
         touchRef.current = true;
         setTouch(true);
+      }
+      if (look.current.kind === "behind" && mouse) {
+        // No captured mouse here: drag if you want to look around, let go and the camera comes back.
+        e.currentTarget.setPointerCapture(e.pointerId);
+        finger.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        return;
       }
       if (look.current.kind !== "top" && mouse) {
         // The browser may say no. Then holding the button turns your head instead.

@@ -26,7 +26,7 @@ const BUILT = new Set<string>([...SWAPS, ...LOFT_SWAPS]);
 export type Thing = { from: "atlas" | "walk" | "act"; name: string; rect: Rect; x: number; y: number; z: number; h: number; turn: number; spin: number; sx: number; sy: number; shape: Shape; thick: number; tone: number; mine: boolean };
 
 /** Somebody sculpted. */
-export type Actor = { model: string; x: number; y: number; z: number; h: number; turn: number; spin: number; sx: number; sy: number; walk: number; walking: boolean; pose: Pose; jelly: [number, number, number, number]; tone: number; mine: boolean };
+export type Actor = { model: string; x: number; y: number; z: number; h: number; turn: number; spin: number; sx: number; sy: number; walk: number; walking: boolean; pose: Pose; jelly: [number, number, number, number]; tone: number; mine: boolean; gloss?: number; glow?: number; deep?: number; wide?: boolean };
 
 export type Crowd = { actors: Actor[]; things: Thing[]; atlas: Batch; flat: Batch; shade: Batch; glow: Batch };
 export const makeCrowd = (gl: GL): Crowd => ({ actors: [], things: [], atlas: new Batch(gl), flat: new Batch(gl), shade: new Batch(gl), glow: new Batch(gl) });
@@ -67,6 +67,12 @@ export function gather(c: Crowd, g: Game, look: Looker, sheet: { w: number; h: n
     if (!r) return;
     const h = o.tall ? size : (size * r[3]) / Math.max(r[2], r[3]);
     c.things.push({ from: "atlas", name, rect: r, x, y, z, h, turn: o.turn ?? Math.atan2(look.y - y, look.x - x), spin: o.spin ?? 0, sx: (o.sx ?? 1) * (o.flip ? -1 : 1), sy: o.sy ?? 1, shape: o.shape ?? "puff", thick: o.thick ?? 0.2, tone: o.tone ?? 1, mine: !!o.mine });
+  };
+  /** Somebody or something with a real body, if it has arrived. Says no when it has not. */
+  const sculpt = (model: string, x: number, y: number, z: number, h: number, turn: number, o: Partial<Actor> = {}) => {
+    if (!sculpted(model)) return false;
+    c.actors.push({ model, x, y, z, h, turn, spin: 0, sx: 1, sy: 1, walk: 0, walking: false, pose: {}, jelly: [0, 0, 0, 0], tone: 1.1, mine: false, ...o });
+    return true;
   };
   const cellUv = (col: number, row: number, pad = 0): UV => box([col * 128 + pad, row * 128 + pad, 128 - pad * 2, 128 - pad * 2], effects.w, effects.h);
   const cell = (name: keyof typeof effects.cells, pad = 0) => cellUv(effects.cells[name][0], effects.cells[name][1], pad);
@@ -125,7 +131,7 @@ export function gather(c: Crowd, g: Game, look: Looker, sheet: { w: number; h: n
     const shiver = g.duel || bossPhase(g) === 3 ? 1 : 0;
     if (model) c.actors.push({
       model, x: b.x + (shiver ? Math.sin(t * 40) * 1.4 : 0), y: b.y, z: fall + jump, h: size * 0.96, spin: b.moving ? Math.sin(t * (bossPhase(g) === 3 ? 15 : 8)) * 0.1 : 0, sx: 1 - beat + squash + landed, sy: 1 + beat - squash - landed, walk: 0, walking: false, pose: {},
-      turn: b.moving ? Math.atan2(b.goal.y - b.y, b.goal.x - b.x) : g.duel && !eyes ? Math.atan2((p.y - b.y) / 60 + (look.y - b.y) / 160, (p.x - b.x) / 60 + (look.x - b.x) / 160) : Math.atan2(p.y - b.y, p.x - b.x) + Math.sin(t * 1.1) * 0.08, jelly: [t * (b.moving ? 9 : 2.6), b.moving ? 0.05 : 0.022, 0.018, name === "boss-laugh" ? 0.02 : 0.004], tone: 1.12, mine: false,
+      turn: b.moving ? Math.atan2(b.goal.y - b.y, b.goal.x - b.x) : g.duel && !eyes ? Math.atan2((p.y - b.y) / 60 + (look.y - b.y) / 160, (p.x - b.x) / 60 + (look.x - b.x) / 160) : Math.atan2(p.y - b.y, p.x - b.x) + Math.sin(t * 1.1) * 0.08, jelly: [t * (b.moving ? 9 : 2.6), b.moving ? 0.05 : 0.022, 0.018, name === "boss-laugh" ? 0.02 : 0.004], tone: 1.05, mine: false, gloss: 0.14,
     });
     else stand(name, b.x, b.y, fall + jump, size, { tall: true, flip: runs && !toRight, sx: 1 - beat + squash + landed, sy: 1 + beat - squash - landed, thick: 0.34, turn: runs ? undefined : Math.atan2(p.y - b.y, p.x - b.x) + Math.sin(t * 1.3) * 0.1 });
     shadow(b.x, b.y, size * 0.44 * (1 - fall / 1400), 0.62);
@@ -135,11 +141,12 @@ export function gather(c: Crowd, g: Game, look: Looker, sheet: { w: number; h: n
   // Pets, and things that wait for you.
   const pet = (kind: "dog" | "cat", q: Game["dog"], size: number) => {
     const name = q.happy > 0 && kind === "dog" ? "dog-sit" : q.moving ? `${kind}${1 + (Math.floor(t * 7) % 2)}` : kind === "dog" ? "dog-sit" : "cat0";
-    stand(name, q.x, q.y, 0, size, { flip: q.facing * look.right[0] < 0, thick: 0.24, sy: 1 + (q.happy > 0 ? Math.abs(Math.sin(t * 9)) * 0.08 : 0) });
+    const way = q.moving ? Math.atan2(q.ty - q.y, q.tx - q.x) : q.happy > 0 ? Math.atan2(p.y - q.y, p.x - q.x) : q.facing > 0 ? 0.5 : Math.PI - 0.5, hop = q.moving ? Math.abs(Math.sin(t * 9)) * 5 : q.happy > 0 ? Math.abs(Math.sin(t * 9)) * 9 : 0;
+    if (!sculpt(kind, q.x, q.y, hop, kind === "dog" ? 64 : 56, way, { spin: q.moving ? Math.sin(t * 9) * 0.07 : 0, sy: 1 + Math.sin(t * 2.4) * 0.012, gloss: 0.08 })) stand(name, q.x, q.y, 0, size, { flip: q.facing * look.right[0] < 0, thick: 0.24, sy: 1 + (q.happy > 0 ? Math.abs(Math.sin(t * 9)) * 0.08 : 0) });
     shadow(q.x, q.y, size * 0.34);
   };
   pet("dog", g.dog, 84);
-  if (g.catOnDesk) stand("cat-nap", 1808, 396, 52, 70, { sy: 1 + Math.sin(t * 2) * 0.03 });
+  if (g.catOnDesk) stand("cat-nap", 1808, 404, 74, 70, { sy: 1 + Math.sin(t * 2) * 0.03 });
   else pet("cat", g.cat, 72);
   if (g.task?.id === "vacuum") for (const q of g.task.bunnies) {
     stand("bunny", q.x, q.y, Math.abs(Math.sin(t * 6 + q.x)) * 13, 42);
@@ -153,7 +160,8 @@ export function gather(c: Crowd, g: Game, look: Looker, sheet: { w: number; h: n
   });
   // The street, seen from the pavement.
   const drive = (name: string, x: number, size: number) => {
-    stand(name, x, 1482, Math.sin(t * 22 + x * 0.01) * 1.2, size, { shape: "slab", thick: 0.3, turn: -Math.PI / 2, flip: true });
+    // The noses of the cars point to the left in their own space.
+    if (!sculpt(name, x, 1482, Math.sin(t * 22 + x * 0.01) * 0.8, { "car-taxi": 92, "car-pickup": 98, "car-ice": 168, "car-truck": 142 }[name] ?? 100, -Math.PI / 2, { gloss: 0.75, wide: true })) stand(name, x, 1482, Math.sin(t * 22 + x * 0.01) * 1.2, size, { shape: "slab", thick: 0.3, turn: -Math.PI / 2, flip: true });
     halo(x + size * 0.46, 1484, 46, 170, "#FFE9B8", 0.3 + late * 0.45);
     lie(c.glow, cell("trace7", 20), x + size * 1.1, 1470, 1.4, 60, size * 0.75, hex("#FFE9B8", 0.18 + late * 0.3), -Math.PI / 2);
   };
@@ -167,7 +175,8 @@ export function gather(c: Crowd, g: Game, look: Looker, sheet: { w: number; h: n
     const s = STAND[l.id] ?? { x: at.bx, y: at.by, z: 0, size: at.size, shape: "puff" as const, thick: 0.24, turn: 0 }, z = s.z, base = ((90 + s.turn) * Math.PI) / 180, to = Math.atan2(p.y - s.y, p.x - s.x);
     // Asleep it minds its own business. Awake it turns towards you.
     const turn = base + Math.atan2(Math.sin(to - base), Math.cos(to - base)) * Math.min(1, k * 1.2) * 0.85;
-    if (on || !BUILT.has(l.id)) stand(`${l.id}${on ? 1 : 0}`, s.x, s.y, z + (on ? Math.abs(Math.sin(tt * 4.5)) * 7 * k : 0), s.size * (1 + k * 0.14) * pop, { sx: 1 - w, sy: 1 + w, spin: on ? Math.sin(tt * 4.5) * 0.09 : 0, turn, shape: on ? "puff" : s.shape, thick: s.thick });
+    const lift = z + (on ? Math.abs(Math.sin(tt * 4.5)) * 7 * k : 0), side = l.id === "mow" ? Math.PI / 2 : 0;
+    if ((on || !BUILT.has(l.id)) && !("tall" in s && sculpt(l.id, s.x, s.y, lift, s.tall * (1 + k * 0.1) * pop, turn - side, { sx: 1 - w, sy: 1 + w, spin: on ? Math.sin(tt * 4.5) * 0.08 : 0, gloss: 0.16, glow: on ? 0.22 : 0 }))) stand(`${l.id}${on ? 1 : 0}`, s.x, s.y, z + (on ? Math.abs(Math.sin(tt * 4.5)) * 7 * k : 0), s.size * (1 + k * 0.14) * pop, { sx: 1 - w, sy: 1 + w, spin: on ? Math.sin(tt * 4.5) * 0.09 : 0, turn, shape: on ? "puff" : s.shape, thick: s.thick });
     if (k <= 0.02) continue;
     halo(s.x, s.y, z + at.size * 0.5, at.size * 2.3, RED, 0.2 * k);
     circle(at.x, at.y, PULL * k * (0.96 + Math.sin(t * 5) * 0.03), RED, 0.5 * k);
@@ -228,7 +237,8 @@ export function gather(c: Crowd, g: Game, look: Looker, sheet: { w: number; h: n
   for (const q of g.pings) {
     if (q.warn > 0) continue;
     const kind = PINGS[q.tier], flap = Math.floor(q.age * (6 + q.tier * 2)) % 2 ? "b" : "a";
-    stand(`ping${q.tier}${flap}`, q.x, q.y + 50, 62 + Math.sin(q.age * 5) * 8 - kind.size * 0.3, kind.size * 1.2, { spin: Math.sin(q.age * 6) * 0.1, tone: 1.25, thick: 0.22 });
+    const beat = Math.sin(q.age * (9 + q.tier * 2));
+    if (!sculpt(`ping${q.tier}`, q.x, q.y + 50, 60 + Math.sin(q.age * 5) * 8 - kind.size * 0.4, kind.size * 1.05, Math.atan2(look.y - q.y - 50, look.x - q.x), { sx: 1 + beat * 0.13, sy: 1 - beat * 0.07, spin: Math.sin(q.age * 6) * 0.1, glow: 0.5, gloss: 0.1 })) stand(`ping${q.tier}${flap}`, q.x, q.y + 50, 62 + Math.sin(q.age * 5) * 8 - kind.size * 0.3, kind.size * 1.2, { spin: Math.sin(q.age * 6) * 0.1, tone: 1.25, thick: 0.22 });
     halo(q.x, q.y + 52, 66, kind.size * 2.4, kind.color, 0.26);
     shadow(q.x, q.y + 50, kind.size * 0.3, 0.35);
   }
@@ -236,7 +246,8 @@ export function gather(c: Crowd, g: Game, look: Looker, sheet: { w: number; h: n
   // Sparks and short films.
   for (const q of g.particles) {
     const k = 1 - q.age / q.life, y = q.y0 + 62, z = Math.max(1, 62 + q.y0 - q.y);
-    if (q.sprite) cast(q.sprite, q.x, y, z - q.size / 2, q.size * (q.sprite === "fx-puff" ? 0.6 + q.age * 1.4 : Math.min(1, k * 2)), { spin: q.sprite === "fx-star" ? 0 : q.spin * q.age });
+    if (q.sprite === "fx-puff") up(c.shade, cell("circle5"), q.size * (1 + q.age * 2.2), q.size * (1 + q.age * 2.2), q.x, y, z - q.size / 2, { tint: [0.92, 0.8, 0.62, 0.5 * k] });
+    else if (q.sprite) cast(q.sprite, q.x, y, z - q.size / 2, q.size * (q.sprite === "fx-puff" ? 0.6 + q.age * 1.4 : Math.min(1, k * 2)), { spin: q.sprite === "fx-star" ? 0 : q.spin * q.age });
     else up(c.flat, [0, 0, 1, 0, 1, 1, 0, 1], q.size, q.size * 0.7, q.x, y, z, { spin: q.spin * q.age, tint: hex(q.color.length === 7 ? q.color : "#FFFFFF"), sx: Math.min(1, k * 2.2) });
   }
   for (const s of g.shows) {
@@ -261,7 +272,7 @@ export function gather(c: Crowd, g: Game, look: Looker, sheet: { w: number; h: n
   const me = `hero-${g.hero}`, chasing = bossPhase(g) === 3;
   if (sculpted(me)) c.actors.push({
     model: me, x: p.x + (g.grab || p.stun > 0 ? Math.sin(t * 55) * 2.5 : 0), y: p.y, z: hop, h: 124, turn: g.duel ? Math.atan2(b.y - p.y, b.x - p.x) : look.heading, spin: g.trance ? Math.sin(t * 11) * 0.12 : 0, sx: 1, sy: 1,
-    walk: p.step * (chasing ? 3.4 : 2.9), walking: p.walking, pose: gesture(pose === "sprint" ? "" : pose, t, p.walking ? 1 : 0, g.task?.id === "mow" || g.task?.id === "vacuum", chasing), jelly: [0, 0, 0, 0], tone: 1.14, mine: true,
+    walk: p.step * (chasing ? 3.4 : 2.9), walking: p.walking, pose: gesture(pose === "sprint" ? "" : pose, t, p.walking ? 1 : 0, g.task?.id === "mow" || g.task?.id === "vacuum", chasing), jelly: [0, 0, 0, 0], tone: 1.12, mine: true, gloss: 0.08,
   });
   else c.things.push({
     from: pose ? "act" : "walk", name: `${col}-${row}`, rect: [col * cw, row * ch, cw, ch], x: p.x, y: p.y, z: hop - tall * 0.045, h: tall, turn: Math.atan2(look.y - p.y, look.x - p.x), spin: g.trance ? Math.sin(t * 11) * 0.14 : 0,

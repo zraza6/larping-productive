@@ -1,5 +1,6 @@
 /** Every piece of furniture, tree and tool on the property, built by hand. Sizes in world units: you are 126 tall. */
 
+import type { Batch, V3 } from "./gl";
 import type { Kit, Material } from "./kit";
 
 export function sofa(k: Kit, seats: number) {
@@ -283,4 +284,48 @@ export function bookcase(k: Kit, x: number, y: number, w: number, d: number, h: 
     k.at(x - w + 8, y, 0, z);
     books(k, Math.floor((2 * w - 18) / 5));
   }
+}
+
+/** A sculpted piece of furniture, and the carpenter's version that stands there until it arrives. `h` is its height, `deep` squeezes it. */
+export type Decor = { model: string; x: number; y: number; z: number; h: number; turn: number; deep: number; spare: Batch };
+
+/** A window with a deep frame. From inside you see the real sky, from outside a warm room. */
+export function windowIn(k: Kit, panes: Batch, x: number, y: number, z: number, w: number, h: number, turn: number, outside = false) {
+  k.at(x, y, turn);
+  const z2 = z + h;
+  if (outside) {
+    k.face("lamp", [-w, 1.2, z2], [w, 1.2, z2], [w, 1.2, z], [-w, 1.2, z], false, 1.5).face("cream", [-w, 1.6, z2], [-w * 0.45, 1.6, z2], [-w * 0.7, 1.6, z], [-w, 1.6, z], false, 1.1).face("cream", [w * 0.45, 1.6, z2], [w, 1.6, z2], [w, 1.6, z], [w * 0.7, 1.6, z], false, 1.1);
+    for (const s of [-1, 1]) {
+      k.box("navy", s > 0 ? w + 6 : -w - 26, 0, z - 4, s > 0 ? w + 26 : -w - 6, 4, z2 + 4);
+      for (let i = 0; i < 7; i++) k.box("navy", s > 0 ? w + 9 : -w - 23, 3.6, z + 2 + (i * h) / 7, s > 0 ? w + 23 : -w - 9, 6, z + 2 + ((i + 0.62) * h) / 7);
+    }
+  } else {
+    const p = ([[-w, 1.2, z2], [w, 1.2, z2], [w, 1.2, z], [-w, 1.2, z]] as V3[]).map((v) => k.w(v)) as [V3, V3, V3, V3];
+    panes.quad(p, [0, 0, 1, 0, 1, 1, 0, 1], [1, 1, 1, 1], [x, y]);
+    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) k.box("gold", s * (w + 1) - 5 + (i - 1) * 9, 5 + (i % 2) * 3, z - 16, s * (w + 1) + 5 + (i - 1) * 9, 9 + (i % 2) * 3, z2 + 8);
+    k.bar("brass", [-w - 22, 9, z2 + 11], [w + 22, 9, z2 + 11], 1.7).ball("brass", -w - 24, 9, z2 + 11, 4, 1, 12, 7).ball("brass", w + 24, 9, z2 + 11, 4, 1, 12, 7);
+  }
+  k.box("paintCream", -w - 6, 0, z - 6, w + 6, 7, z).box("paintCream", -w - 5, 0, z2, w + 5, 5, z2 + 6).box("paintCream", -w - 5, 0, z, -w, 4, z2).box("paintCream", w, 0, z, w + 5, 4, z2).box("paintCream", -1.8, 0, z, 1.8, 3.4, z2).box("paintCream", -w, 0, z + h * 0.52, w, 3.4, z + h * 0.52 + 3.4);
+}
+/** A lamp post for the street. */
+export function streetLamp(k: Kit) {
+  k.tube("iron", 0, 0, 0, 10, 10, 7, 12).tube("iron", 0, 0, 10, 208, 3.4, 2.6, 10).tube("iron", 0, 0, 206, 212, 11, 13, 12).tube("lamp", 0, 0, 212, 238, 9, 13, 12, { k: 1.9 }).tube("iron", 0, 0, 238, 250, 16, 3, 12);
+}
+/** Three cloths on top of each other. */
+export function rug(k: Kit, w: number, d: number, m: Material, edge: Material, heart: Material) {
+  k.box(edge, -w, -d, 0.2, w, d, 1.4).box(m, -w + 7, -d + 7, 1.4, w - 7, d - 7, 1.9).box(heart, -w * 0.5, -d * 0.45, 1.9, w * 0.5, d * 0.45, 2.3).box(m, -w * 0.4, -d * 0.32, 2.3, w * 0.4, d * 0.32, 2.6);
+  for (let i = 0; i < 16; i++) for (const s of [-1, 1]) k.box("sheet", s * w + (s > 0 ? 0 : -5), -d + 2 + (i * (2 * d - 4)) / 16, 0.2, s * w + (s > 0 ? 5 : 0), -d + 2 + ((i + 0.5) * (2 * d - 4)) / 16, 0.9);
+}
+export function roundRug(k: Kit, rx: number, ry: number) {
+  const ring = (m: Material, s: number, z: number) => {
+    for (let i = 0; i < 40; i++) {
+      const a = (i / 40) * Math.PI * 2, b = ((i + 1) / 40) * Math.PI * 2;
+      k.face(m, [0, 0, z], [0, 0, z], [Math.cos(b) * rx * s, Math.sin(b) * ry * s, z], [Math.cos(a) * rx * s, Math.sin(a) * ry * s, z], false);
+    }
+  };
+  ring("gold", 1, 0.8);
+  ring("navy", 0.94, 1.1);
+  ring("red", 0.74, 1.4);
+  ring("gold", 0.5, 1.7);
+  ring("navy", 0.45, 2);
 }
