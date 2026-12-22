@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./styles.css";
 
 @theme inline {
   --color-parchment: #f2e6c9;
@@ -9,6 +10,9 @@
   --color-larp: #7a3b2e;
   --color-legit: #3a4b2a;
   --color-night: #1c1915;
+  --color-alarm: #e07a4e;
+  --color-larp-bright: #c2553f;
+  --color-legit-bright: #8fae58;
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-display: var(--font-cinzel), Georgia, serif;
 }

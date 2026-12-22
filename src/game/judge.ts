@@ -7,6 +7,8 @@ export type Facts = {
   hits: number;
   finished: boolean;
   nextStep: string;
+  chores: string[];
+  away: number;
 };
 
 export type Verdict = { legit: boolean; reply: string; source: "ai" | "rules" };
@@ -58,4 +60,22 @@ export function judgeLocally(text: string, facts: Facts, past: string[]): Verdic
     return verdict(false, `Lovely speech. You left out "${facts.larps[facts.larps.length - 1].toLowerCase()}". What did you avoid?`);
   }
   return verdict(false, "That sounds productive. It doesn't sound like anything happened. What is the next small step?");
+}
+
+export type Review = { stars: number; reply: string; source: "ai" | "rules" };
+
+/** The food critic's understudy. */
+export function judgeDinner(items: string[], dish: string): Review {
+  const text = dish.toLowerCase();
+  const used = items.filter((i) => text.includes(i.replace(/s$/, ""))).length;
+  const fancy = /\b(flamb\w*|deconstructed|reduction|foam|glazed|crispy|smoked|surprise|la|à|risotto|casserole|tartare|soufflé|souffle|carpaccio)\b/i.test(dish);
+  const stars = Math.max(1, Math.min(5, 1 + used + (fancy ? 1 : 0) + (text.split(/\s+/).length >= 5 ? 1 : 0) - (text.length < 6 ? 1 : 0)));
+  const reply = [
+    "That is not a recipe. That is a cry for help on a plate.",
+    "I have seen this dish before, in a bus station, at four in the morning.",
+    "It is edible. It has a beginning, a middle, and a regret.",
+    "Bold. Unnecessary. I finished the whole plate and I am angry about it.",
+    "Three leftovers walked in and a masterpiece walked out. Close the restaurants.",
+  ][stars - 1];
+  return { stars, reply, source: "rules" };
 }
