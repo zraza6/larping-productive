@@ -5,9 +5,12 @@ import "./globals.css";
 const cinzel = Cinzel({ variable: "--font-cinzel", subsets: ["latin"] });
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 
+const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+
 export const metadata: Metadata = {
+  metadataBase: new URL(host ? `https://${host}` : "http://localhost:3000"),
   title: "LARPing Productive",
-  description: "A game about the things that feel like work, and the one thing that is.",
+  description: "One project. One night. A whole house full of things that feel like work. A pixel-art comedy about looking busy.",
 };
 
 export const viewport: Viewport = { themeColor: "#1C1915" };
