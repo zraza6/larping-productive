@@ -13,9 +13,9 @@ export default function Menu({ save, day, onStart, onTimer }: { save: Save; day:
       <Film name="title" loop />
       <div className="menu-shade" aria-hidden />
       <div className="relative mx-auto flex min-h-dvh max-w-7xl flex-col justify-between gap-3 px-3 py-4 sm:px-8 sm:py-5">
-        <header className="flex items-start justify-between gap-4 max-sm:min-h-[30dvh]">
-          <h1 className="title font-display text-[clamp(2.5rem,8vw,6.2rem)] leading-[0.92] font-black">LARPing<br />Productive</h1>
-          <ul className="mt-2 hidden max-w-64 flex-wrap justify-end gap-1.5 md:flex" aria-label="Stickers">
+        <header className="flex items-start justify-between gap-4 max-sm:min-h-[27dvh]">
+          <h1 className="title font-display text-[clamp(2.1rem,min(8vw,13vh),6.2rem)] leading-[0.92] font-black">LARPing<br />Productive</h1>
+          <ul className="mt-2 hidden max-w-64 flex-wrap justify-end gap-1.5 md:flex [@media(max-height:520px)]:!hidden" aria-label="Stickers">
             {stickers.map((id) => (
               <li key={id} title={`${CHALLENGES[id].name}: ${CHALLENGES[id].text}`} className={`grid size-10 place-items-center rounded-full border-2 border-ink bg-cream ${save.badges.includes(id) ? "" : "opacity-35 grayscale"}`}>
                 <Sprite name={CHALLENGES[id].icon} size={24} />
@@ -34,8 +34,8 @@ export default function Menu({ save, day, onStart, onTimer }: { save: Save; day:
           </section>
         )}
 
-        <section className="mt-auto rounded-2xl bg-night/80 p-3 sm:px-5 sm:py-4">
-          <h2 className="text-center font-display text-xl font-black sm:text-3xl">What are you running from?</h2>
+        <section className="mt-auto rounded-2xl bg-night/80 p-3 sm:px-5 sm:py-4 [@media(max-height:520px)]:!p-2">
+          <h2 className="short-hide text-center font-display text-xl font-black sm:text-3xl">What are you running from?</h2>
           <div className="mt-2 grid grid-cols-3 gap-2 sm:mt-3 sm:grid-cols-6 sm:gap-3">
             {TASKS.map((t) => (
               <button key={t.id} aria-pressed={save.task === t.id} onClick={() => update({ task: t.id })} className={`tile ${save.task === t.id ? "is-on" : ""}`}>
@@ -48,18 +48,18 @@ export default function Menu({ save, day, onStart, onTimer }: { save: Save; day:
             <div className="flex gap-1.5 sm:gap-2" role="group" aria-label="Your character">
               {HEROES.map((h) => (
                 <button key={h.id} aria-pressed={save.hero === h.id} aria-label={h.name} onClick={() => update({ hero: h.id })} className={`hero-pick ${save.hero === h.id ? "is-on" : ""}`}>
-                  <Walker hero={h.id} size={76} />
+                  <Walker hero={h.id} size={66} />
                 </button>
               ))}
             </div>
-            <button className="btn btn-larp play-btn" autoFocus onClick={() => onStart("daily")}>FIGHT {task(save.task).name.replace("The ", "").toUpperCase()}</button>
+            <button className="btn btn-larp play-btn" onClick={() => onStart("daily")}>FIGHT {task(save.task).name.replace("The ", "").toUpperCase()}</button>
             <div className="flex gap-2">
               <button className="btn btn-line" onClick={() => onStart("endless")}>Endless</button>
               <button className="btn btn-line" onClick={() => onStart("chill")}>No clock</button>
             </div>
           </div>
         </section>
-        <p className="text-center text-xs text-parchment/90">
+        <p className="short-hide text-center text-xs text-parchment/90">
           {save.best[`daily:${day}`] ? `Tonight's best ${save.best[`daily:${day}`]} · ` : ""}{save.kept ? `Real promises kept: ${save.kept} · ` : ""}
           Keyboard, touch, mouse, gamepad · 18+ · AI plans your evening
         </p>

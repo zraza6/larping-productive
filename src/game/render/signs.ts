@@ -94,7 +94,7 @@ export function floorSigns(c: Ctx, g: Game) {
 }
 
 /** Beams, badges, bubbles and prompts. */
-export function airSigns(c: Ctx, art: Art, g: Game, view: View, px: number) {
+export function airSigns(c: Ctx, art: Art, g: Game, view: View, px: number, cam: Cam) {
   const p = g.player, near = nearest(g);
   for (const l of g.lures) {
     const at = lure(l.id), awake = l.awake > 0.35;
@@ -102,7 +102,8 @@ export function airSigns(c: Ctx, art: Art, g: Game, view: View, px: number) {
     if (awake) {
       sprite(c, art, "fx-mask", at.bx - at.size * 0.62, at.by - at.size * 0.75 + Math.sin(g.elapsed * 6) * 5, 44, { spin: Math.sin(g.elapsed * 5) * 0.2 });
       tag(c, "LARP", at.bx, at.by + 22, RED, CREAM, 17 * px, INK);
-      bubble(c, at.says, at.bx, at.by - at.size * 1.2 - 14, 16 * px);
+      // Never behind the health bar.
+      bubble(c, at.says, at.bx, Math.max(at.by - at.size * 1.2 - 14, cam.y + (view.width < 640 ? 175 : 125) * px), 16 * px);
     } else if (l.asleep <= 0) {
       const d = Math.hypot(at.x - p.x, at.y - p.y);
       if (d < 620) {
@@ -146,7 +147,7 @@ export function airSigns(c: Ctx, art: Art, g: Game, view: View, px: number) {
     c.stroke();
   }
   if (g.blocked > 0 && bossPhase(g) < 3) sprite(c, art, "fx-no", g.boss.x, g.boss.y - 210 + Math.sin(g.elapsed * 5) * 6, 70);
-  if (g.duel) duel(c, g, px);
+  if (g.duel) duel(c, g, px, view, cam);
   if (g.grab) grabbed(c, art, g, px);
   if (g.trance) shout(c, `+${g.vibes} VIBES`, p.x, p.y - 190 + Math.sin(g.elapsed * 12) * 5, 34 * px, "#FFE27A", RED);
 }
@@ -190,8 +191,10 @@ function bubble(c: Ctx, text: string, x: number, y: number, size: number) {
 const TURN: Record<Dir, number> = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 };
 
 /** The dance of arrows above your head. */
-function duel(c: Ctx, g: Game, px: number) {
-  const d = g.duel!, p = g.player, size = 50 * px, gap = 9 * px, w = d.keys.length * (size + gap) - gap, y = p.y - 215 * Math.max(0.8, px * 0.9);
+function duel(c: Ctx, g: Game, px: number, view: View, cam: Cam) {
+  const d = g.duel!, gap = 9 * px, size = Math.min(50, (view.width - 44) / d.keys.length - 9) * px, w = d.keys.length * (size + gap) - gap;
+  // The whole line stays on the screen, even on a narrow phone.
+  const edge = w / 2 + 20 * px, p = { x: Math.max(cam.x + edge, Math.min(cam.x + cam.w - edge, g.player.x)), y: g.player.y }, y = p.y - 215 * Math.max(0.8, px * 0.9);
   c.fillStyle = "rgba(28,25,21,.82)";
   c.beginPath();
   c.roundRect(p.x - w / 2 - 14 * px, y - 14 * px, w + 28 * px, size + 40 * px, 12 * px);
@@ -225,7 +228,7 @@ function duel(c: Ctx, g: Game, px: number) {
   c.fillRect(p.x - w / 2, y + size + 11 * px, w, 8 * px);
   c.fillStyle = left < 0.35 ? RED : GREEN;
   c.fillRect(p.x - w / 2, y + size + 11 * px, w * left, 8 * px);
-  if (g.streak > 0) shout(c, `×${g.streak + 1}`, p.x + w / 2 + 40 * px, y + size / 2, 34 * px, "#F6D860", INK);
+  if (g.streak > 0) shout(c, `×${g.streak + 1}`, p.x + w / 2 - 8 * px, y - 24 * px, 34 * px, "#F6D860", INK);
 }
 
 function grabbed(c: Ctx, art: Art, g: Game, px: number) {
@@ -293,11 +296,11 @@ export function stampOver(c: Ctx, g: Game, view: View) {
   if (!s) return;
   // While you type, the stamp stays out of the way of the arrows.
   const tall = view.height > view.width, side = !!g.duel || g.blocked > 14.5;
-  const size = Math.min(150, view.width * 0.17) * (side ? 0.62 : 1), t = s.age, scale = t < 0.12 ? 2.3 - (t / 0.12) * 1.3 : 1 + Math.sin(Math.min(1, (t - 0.12) * 5) * Math.PI) * 0.06;
+  const size = Math.min(150, view.width * 0.17, view.height * 0.23) * (side ? 0.62 : 1), t = s.age, scale = t < 0.12 ? 2.3 - (t / 0.12) * 1.3 : 1 + Math.sin(Math.min(1, (t - 0.12) * 5) * Math.PI) * 0.06;
   const color = s.legit ? "#4F7A2A" : "#B3382C", text = s.legit ? "LEGIT!" : "LARP!";
   c.save();
   c.globalAlpha = Math.min(1, (1.35 - t) * 4);
-  c.translate(side && !tall ? Math.max(size * 2.3, view.width * 0.2) : view.width / 2, view.height * (side ? (tall ? 0.7 : 0.5) : 0.3));
+  c.translate(side && !tall ? Math.max(size * 2.3, view.width * 0.2) : view.width / 2, view.height * (side ? (tall ? 0.64 : view.height < 520 ? 0.64 : 0.5) : tall ? 0.34 : 0.3));
   c.rotate(s.legit ? -0.07 : 0.07);
   c.scale(scale, scale);
   c.font = `900 ${size}px Cinzel, Georgia, serif`;

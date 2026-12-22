@@ -76,7 +76,7 @@ export function morningLocally(f: Facts): Verdict {
   }
   return {
     legit: false, source: "rules",
-    reply: larp ? `So that's what ${larp} was for. He is wearing the house now.` : `Close. ${f.damage} real hits still count. Tomorrow we finish him.`,
+    reply: larp ? `So that's where the evening went: ${larp}. He is wearing the house now.` : `Close. ${f.damage} real hits still count. Tomorrow we finish him.`,
   };
 }
 

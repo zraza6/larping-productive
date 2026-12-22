@@ -23,7 +23,7 @@ function look(g: Game, view: View, dt: number): Cam {
   const w = view.width / zoom, h = view.height / zoom;
   // The evening opens on the desk, where the boss lands.
   const tx = opening ? b.x : g.duel ? (p.x + b.x) / 2 : p.x + (p.walking && p.dir === "side" ? p.facing * 60 : 0);
-  const ty = opening ? b.y - 90 : p.y - (g.duel ? 110 : 46);
+  const ty = opening ? b.y - 90 : p.y - (g.duel ? 110 : 46) - (view.height > view.width ? 45 : 0);
   if (!camera.ready) Object.assign(camera, { x: tx, y: ty, ready: true });
   const ease = 1 - Math.exp(-dt * 5);
   camera.x += (tx - camera.x) * ease;
@@ -59,7 +59,7 @@ export function render(c: Ctx, g: Game, art: Art, view: View, dt: number) {
     c.restore();
   }
   night(c, g, cam);
-  airSigns(c, art, g, view, px);
+  airSigns(c, art, g, view, px, cam);
   flying(c, art, g, px);
   for (const f of g.floaters) {
     c.globalAlpha = Math.min(1, (1.7 - f.age) * 2);

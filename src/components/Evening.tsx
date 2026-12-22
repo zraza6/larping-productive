@@ -149,7 +149,7 @@ function TopBar({ hud, plan, run, onPause }: { hud: Hud; plan: Plan; run: Run; o
         </div>
       </div>
       <div className="flex items-start gap-1.5 sm:gap-2">
-        <ul className="hud flex items-center gap-1 !p-1.5 max-sm:!hidden" aria-label="Legit chores tonight">
+        <ul className="hud flex items-center gap-1 !p-1.5" aria-label="Legit chores tonight">
           {hud.legit.map((c) => (
             <li key={c.id} title={c.id} className={`legit-chip ${c.state}`}><Sprite name={c.icon} size={30} />{c.state && <Sprite name={c.state === "done" ? "fx-yes" : "fx-no"} size={22} className="chip-mark" />}</li>
           ))}
