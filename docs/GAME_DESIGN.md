@@ -2,108 +2,85 @@
 
 ## The one sentence
 
-A comedy about the difference between feeling productive and being done, played in a house where every object wants to help you avoid your project.
+A boss fight against the thing you avoid, in a house where every object offers you a nicer way to avoid it.
+
+## Three rules
+
+1. **You always see which is which.** Green is legit, red is larp. The game is not a quiz about what counts as work. The hard part is that red feels better, and you knew that already.
+2. **Nothing to type, almost nothing to read.** Signs are three words long. The picture does the rest.
+3. **Larp is the better show.** It gets the confetti, the fanfare and the big number. Legit gets a small paper ball. That is the joke, and it is also how it works in real life.
 
 ## What the player should feel
 
-1. **Recognition, in the first ten seconds.** "What are you really avoiding?" is a personal question, and the answer shows up as a monster with your task's name on it.
-2. **Temptation.** Doing the dishes is genuinely fun. It has to be, or refusing it means nothing.
-3. **Being caught.** By Tomorrow You, by the mirror, and by the game itself when you switch tabs.
-4. **Relief.** One honest sentence, one small step, and the monster is smaller than you thought.
-5. **"Ok, one more try."** Followed, on the third try, by the game asking whether you hear yourself.
+1. **Recognition.** "What are you running from?" and six monsters. One of them is yours.
+2. **Power.** Three seconds after sitting down you have done something real, and he felt it.
+3. **Temptation.** The television knows your name.
+4. **Being caught.** By Tomorrow You, by the mirror, and by the game itself when you switch tabs.
+5. **Surprise.** Almost finished, he turns out to be tiny, and more afraid of you than you were of him.
 
-## The loop
+## The rhythm of a night
 
 ```text
-note on the fridge -> walk the house -> decide: work, needed chore, or larp?
-        ^                                          |
-        |          messages grab at you all the way
-        |                                          v
-   next evening <- honest answer to Tomorrow You <- midnight, or done
+work at the desk -> three hits -> he throws you out and sits on the keyboard
+      ^                                        |
+      |                                        v
+      +------ do one green chore (two hits) <- walk past everything red
 ```
 
-An evening lasts about four minutes. The clock runs from 19:00 to 00:00.
+The clock runs from 19:00 to 00:00 in a little over three real minutes. Mini-games slow it down, and during the final chase it almost holds its breath.
 
-## The two bars
+## The boss
 
-**Feels productive** is the trap. Chores that do not matter add 30, traps add 27, messages that catch you add 5 to 22. Above 70 you work slower, because it is hard to start when you already feel finished. At 100 the phone rings.
+| Health | Mood | What he does |
+|---|---|---|
+| 16 to 11 | Smug | Occupies your desk, throws you out after three steps |
+| 10 to 4 | Angry | Walks around the house and throws paper at your shadow |
+| 3 to 1 | Tiny | Runs away and hides. Has to be caught by hand, three times |
 
-**Actually done** moves only at the desk (or when you tell a friend your plan, which really does count).
+Larp gives him one point back, a bad excuse two, up to 20. In endless nights he starts with half of what you left behind.
 
-You can bring the first bar down in four ways: work, touch grass, shake off a message in time, or do a chore that truly mattered.
+## Working
 
-## The project
+A line of five to eight arrows with a timer that restarts on every right key. A clean line is one step of your real task and one hit, and the third clean line in a row hits twice. A wrong key costs one arrow and the streak, never the evening. A costume above 60% makes the timer shorter: real work is harder when you already feel done.
 
-- Eight steps, written by the AI for your real task
-- 6.4 seconds of holding still per step, falling to 3.2 at full flow
-- Flow takes nine seconds to build and one message to lose
-- Ignored for an hour of game time, it grows by a step, up to three times
-- It is smug when you avoid it, sweats when you work, cries near the end, and finally waves a white flag
+## Living things
+
+Sixteen of them, up to seven a night, never next to a chore that is real tonight and never two in the same corner. They sleep, wake up when you come close, say one line and pull. The pull is always weaker than your legs, and a test proves it for each one.
+
+If you touch one: two and a half seconds of fake happiness, twelve minutes gone, a third of the costume, 500 vibes, and a snack for the boss.
+
+**Not now** pushes messages away, puts living things to sleep and knocks paper out of the air. It needs four and a half seconds to recharge.
+
+## The costume
+
+Sticky notes start orbiting you. At 100% the phone rings and Tomorrow You wants to know what you are doing. Take it off with real work, real chores, an honest answer, a look in the mirror, a pet, or grass.
 
 ## Messages
 
-The seriousness is the joke: the loudest one is never the important one.
+The seriousness is the joke: the loudest one is never the important one. Memes drift, chats wobble, alerts fly straight, and URGENT sounds a siren first and then dives. If one grabs you, shake it off before the ring runs out and it never happened.
 
-| | Speed | Adds | Costs | To shake off | Behaviour |
-|---|---|---|---|---|---|
-| Meme | 72 | 5% | 4 min | 1 press | Drifts, laughs |
-| Chat | 118 | 9% | 7 min | 2 | Wobbles towards you |
-| Alert | 172 | 13% | 10 min | 3 | Nearly straight |
-| URGENT | 246 | 22% | 18 min | 5 | A siren and an arrow first, then it dives |
+## Chores
 
-You walk at 272, so everything can be outrun, but not while you are working. The later it gets and the more productive you feel, the more serious they become.
+Twelve of them, three real per night, with at most one long walk among them.
 
-When one grabs you, a ring runs out. Press enough times and the larp is reset: no penalty, and a small bonus.
+| How you play it | Chores |
+|---|---|
+| Rub | dishes, mirror |
+| Sort left and right | laundry, mail |
+| Stop in the green | burgers, plants, bike |
+| Throw three things in a pot | dinner, reviewed by AI |
+| Walk | trash before the truck at 22:00, the lawn, the dust bunnies, the dog |
 
-## The chores
+## Not every break is larp
 
-Each one is needed on some evenings and larp on others. The clue never names the chore, and the object never tells you which it is tonight.
-
-| Chore | Room | You play it by | It is needed when |
-|---|---|---|---|
-| Dishes | Kitchen | rubbing plates clean | there is no plate for breakfast |
-| Dinner | Kitchen | inventing a dish, judged by AI | you last ate at noon |
-| Trash | Kitchen to the driveway | carrying it out before the truck at 22:00 | the truck comes tonight |
-| Laundry | Garage | sorting lights and darks | these are your last clean socks |
-| Bike | Garage | timing three bolts | the first bus is cancelled |
-| Mail | Front yard | sorting letters from junk | a sealed letter arrived on Monday |
-| Dog | Garden to the sidewalk | walking to three paw marks | he has been staring at the gate |
-| Lawn | Garden | mowing 72% of it | the city wrote twice |
-| Grill | Garden | flipping burgers on time | the neighbours are coming |
-| Plants | Living room | pouring at the right moment | they are not your plants |
-| Vacuum | Living room | chasing dust bunnies that run | Grandma visits in the morning |
-| Mirror | Bathroom | wiping it until you see yourself | you have a video call at eight |
-
-## Traps and helpers
-
-Traps are never on the note: one episode, a power nap, colour-coding the plan, reading about productivity, tomorrow's outfit, sorting screws, the focus playlist, checking on the carrots.
-
-Helpers look just like traps: one coffee (you walk faster), putting the phone in a drawer (quiet for a while), telling a friend your plan (a real step).
-
-## Events
-
-Three per evening, picked by the seed: a power cut (the computer is dead, the breaker is in the garage), dead Wi-Fi (sixteen seconds of peace), the cat on the keyboard, the ice cream van, Mom. The garbage truck always comes at 22:00.
-
-The van and Mom are there on purpose. Not every break is larp. Ice cream clears your head, and twenty minutes with your mother are worth the points.
-
-## Tomorrow You
-
-The heart of the game, and the reason it needs an AI: you explain yourself in your own words. The rules it judges by:
-
-- Honest failure is **LEGIT**. "I was scared, so I mowed" is a good answer.
-- Busyness without a result is **LARP**.
-- It knows what you did, so claims that do not match get caught.
-- An excuse works once. Ever.
-- It teases what you did, never who you are.
+The ice cream van and Mom are there on purpose. Ice cream clears your head, and eighteen minutes with your mother are worth the points.
 
 ## Fairness
 
-- **Tonight** uses the date as its seed, so the clues, challenges and events are the same for everyone.
-- An honest first evening should be won by almost anyone. Endless nights shorten by 14% each and start with what you left behind. More than five things left over ends the run.
+- **Tonight** uses the date as its seed, so the chores, living things, stickers and events are the same for everyone.
+- Someone who follows the green signs should win the first night. Someone who gives in now and then still can.
 - `npm run simulate` shows how three kinds of player do. If "larper" ever starts winning, the game has lost its point.
 
 ## Look and sound
 
-Warm pixel art seen from above and slightly from the side, like a dollhouse without a roof. Parchment, cream, honey wood, oxblood for larp and olive for legit. The night is a real light simulation: lamps cut holes in the dark, the television flickers, fireflies come out over the lawn.
-
-Cosy music until 22:45, then a ticking version of the same evening.
+Warm pixel art seen from above and slightly from the side, like a dollhouse without a roof. The night is a real light simulation: lamps cut holes in the dark, the television flickers, fireflies come out over the lawn. Every hit stops time for a few hundredths of a second, shakes the camera and lands with a stamp you can read from across the room.

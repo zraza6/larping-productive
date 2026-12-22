@@ -7,11 +7,17 @@ Everything was made for this game on the day of the hackathon. Nothing was taken
 Generated with Higgsfield (Nano Banana 3), then cut, cleaned and packed by script.
 
 - **The house** is one image of 5440 by 3060 pixels. The prompt described the floor plan room by room. A second pass added the garden gate, because the first garden had no way in.
-- **Characters** are sheets of twelve poses: three directions, four frames each. The third and fourth characters used the first two as references, so everyone has the same proportions.
+- **The boss** has twelve action poses, from smug to caught, and six costumes: a laptop, a graduation cap, a tie, a pillow, a broom and a headband.
+- **Living furniture** comes in pairs, asleep and awake, sixteen times.
+- **Characters** have a walking sheet (three directions, four frames each) and an action sheet: typing, throwing, cheering, pulling free, hypnotised, sprinting. The third and fourth characters used the first two as references, so everyone has the same proportions.
 - **Portraits** come in three versions per character: Tomorrow You, the proud one, and the productivity guru.
 - **Small things** were cut out by shape instead of by grid, because the URGENT phone kept losing the tip of its wing.
 
-The result is one atlas with 78 sprites, eight mini-game scenes, twelve portraits and the map in two sizes: about 3 MB in total.
+The result is one atlas with 140 sprites, eight mini-game scenes, twelve portraits, eight character sheets and the map in two sizes.
+
+## Films
+
+Three short films made with Higgsfield (Seedance 2.6) from the game's own pictures: the looping title, the morning after a win, and midnight.
 
 ## Light
 
@@ -19,10 +25,12 @@ The house is painted in daylight. Dusk, lamps, television flicker, fireflies, th
 
 ## Sound
 
-Generated with ElevenLabs: nineteen voice lines, eighteen effects and loops, and two pieces of music.
+Voices, effects and music generated with ElevenLabs.
 
+- An announcer calls LEGIT and LARP like a fighting game.
+- The boss laughs, shouts and, in the end, squeaks.
 - Tomorrow You has two voices, to match the four characters.
-- The fridge, the television, the lawn and the mirror each have a personality.
+- The television, the bed, the planner, the plates and the radio each have a personality.
 - What the AI writes is not read aloud. It types itself with a small murmur, made from one oscillator.
 
 Sound files are loaded when they are first needed.

@@ -4,11 +4,11 @@ The most important decision: **the rules know nothing about the screen.** `src/g
 
 ## One frame
 
-1. `Evening.tsx` collects input from the keyboard, a touch stick, the mouse or a gamepad into one small object: direction and "acting".
+1. `useEvening.ts` collects input from the keyboard, a touch stick, the mouse or a gamepad into one small object.
 2. `update()` in `engine/update.ts` moves everything by at most 50 milliseconds, so a slow phone never walks through a wall.
 3. The rules leave the names of sounds in `game.sounds`. The screen plays them and empties the list.
 4. `render()` draws the frame. It reads the game and never changes it.
-5. Eleven times a second a small snapshot (`hud.ts`) goes to React for the bars, the clock and the dialogs. React never renders 60 times a second.
+5. Eleven times a second a small snapshot (`hud.ts`) goes to React for the health bar, the clock and the dialogs. React never renders 60 times a second.
 
 ## The engine
 
@@ -17,42 +17,45 @@ The most important decision: **the rules know nothing about the screen.** `src/g
 | `state.ts` | Everything an evening remembers |
 | `seed.ts` | Seeded randomness, and what tonight will bring |
 | `update.ts` | One tick |
+| `boss.ts` | Hits, moods, throwing, running away, being caught |
+| `duel.ts` | The dance of arrows at the desk |
+| `lures.ts` | Furniture that wakes up and pulls |
 | `actions.ts` | What the player can decide |
-| `progress.ts` | Steps, chores, larps, challenges, the end |
+| `progress.ts` | Chores, stickers, the end |
 | `messages.ts` | How messages appear, chase and grab |
-| `tasks.ts` | Mowing, vacuuming, the dog, the trash |
-| `events.ts` | Power cuts, the truck, the cat, Mom |
+| `tasks.ts`, `events.ts` | Chores on foot, and surprises |
 | `movement.ts` | Collisions, and what is near enough to use |
-| `score.ts` | The number at the end |
+| `effects.ts`, `score.ts` | Sparks and stamps, and the number at the end |
 
-The evening is always in one phase: `play`, `ask`, `mini`, `call`, `mirror`, `mom` or `over`. Time runs only in `play` and `mini`.
+The evening is always in one phase: `play`, `mini`, `call`, `mirror`, `mom`, `send` or `over`. Time runs only in `play` and `mini`.
 
-## The world
+## One map, four users
 
-The house is one large picture. `world.ts` describes it: 85 boxes you cannot walk through, room names, lawns, lamps and the outline of the oak's crown, all measured on the image in the same units. Changing a wall means changing one line, and `tests/map.test.ts` tells you if you locked someone out of the kitchen.
+The house is one large picture. `world.ts` describes it as boxes you cannot walk through, rooms, lawns and lamps. `path.ts` turns those boxes into a grid and finds the way through it. The boss uses it to run away, the green footprints use it to lead you, the robots use it to play, and the tests use it to prove that nothing is out of reach.
 
 ## Drawing
 
-- **Order:** ground, then everything that stands on it from back to front, then the night, then messages and labels.
+- **Order:** ground, signs on the floor, everything that stands from back to front, then the night, then beams, badges and stamps on top, so green and red stay readable in the dark.
+- **Camera:** follows you, and leans in for duels, messages and larps.
 - **Night** (`night.ts`): a sheet of darkness at a sixth of the resolution, with soft holes where there is light. Scaling it up blurs it for free.
 - **Grass** (`lawn.ts`): 5,200 blades painted once on their own canvas. The mower erases them.
-- **Sprites** (`art.ts`): one atlas for 78 pictures, plus a walking sheet per character. The same atlas is used by the HTML interface.
+- **Sprites** (`art.ts`): one atlas for 140 pictures, plus a walking sheet and an action sheet per character. The same atlas is used by the HTML interface.
 - Phones load a smaller version of the map.
 
 ## Mini-games
 
-Four small mechanics cover eight chores: `Scrub`, `Sort`, `Stop` and `Cook`. They are HTML with a canvas where needed, laid out on an 800-unit stage that scales to any screen, and they all work with both a pointer and a keyboard.
+Four small mechanics cover eight chores: `Scrub`, `Sort`, `Stop` and `Cook`. They are HTML with a canvas where needed, laid out on an 800-unit stage that scales to any screen.
 
 ## Leaving the tab
 
-`Evening.tsx` listens for `visibilitychange`. When the page is hidden the sound stops, and the title starts calling you back. When you return after two seconds or more, `cameBack()` adds larp in proportion to the time you were gone. Nothing about where you went is known or stored.
+`useEvening.ts` listens for `visibilitychange`. When the page is hidden the sound stops, and the title starts calling you back. When you return after two seconds or more, `cameBack()` adds larp in proportion to the time you were gone. Nothing about where you went is known or stored.
 
 ## What is saved
 
-`storage.ts` keeps your best scores, stickers, excuses, character and last promise in `localStorage`. The game works with storage blocked; it just forgets you.
+`storage.ts` keeps your best scores, stickers, character, monster and last promise in `localStorage`. The game works with storage blocked; it just forgets you.
 
-## Adding a chore
+## Adding a living object
 
-1. Add it to `content/chores.ts` with a place, a pitch, a clue and two punchlines.
-2. Pick `scrub`, `sort`, `stop` or `cook`, or `world` and write its behaviour in `engine/tasks.ts`.
-3. Run `npm test`. It checks that people can reach it.
+1. Draw it asleep and awake, as `name0` and `name1` in the atlas.
+2. Add it to `content/lures.ts` with a place, a line to say and an excuse.
+3. Run `npm test`. It checks that it can catch people, and that people can get away.
