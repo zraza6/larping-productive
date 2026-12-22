@@ -3,7 +3,12 @@
 import { CHALLENGES, chore, type ChallengeId, type ChoreId } from "../content";
 import { strike } from "./boss";
 import { addFeels, burst, float, pose, say, sound, stamp } from "./effects";
-import { EVENING_MINUTES, beaten, type Game } from "./state";
+import { EVENING_MINUTES, beaten, bossPhase, type Game } from "./state";
+
+/** Long enough to see him sit down on the keyboard before the phone rings. */
+export const RING = 1.6;
+/** If you never sat down to work by then, Tomorrow You calls anyway. */
+const LATEST_CALL = 75;
 
 export function checkChallenges(g: Game, end = false) {
   const s = g.stats, won = beaten(g);
@@ -21,6 +26,23 @@ export function checkChallenges(g: Game, end = false) {
   }
 }
 
+function pickUp(g: Game) {
+  g.phase = "call";
+  g.called = true;
+  g.ring = 0;
+  g.grab = null;
+  g.duel = null;
+}
+
+/** One call every evening, for everyone: the first time he throws you out, or a little later if you never went near the desk. */
+export function runPhone(g: Game, dt: number) {
+  if (g.trance) return;
+  if (g.ring > 0) {
+    g.ring -= dt;
+    if (g.ring <= 0) pickUp(g);
+  } else if (!g.called && (g.mode === "chill" ? g.elapsed : g.time) > LATEST_CALL && !g.duel && !g.task && !g.grab && bossPhase(g) < 3) g.ring = 0.4;
+}
+
 export function settle(g: Game) {
   if (g.phase === "send" || g.phase === "over") return;
   if (g.mode !== "chill" && g.time >= EVENING_MINUTES) {
@@ -30,11 +52,7 @@ export function settle(g: Game) {
     g.duel = null;
     g.trance = null;
     checkChallenges(g, true);
-  } else if (g.feels >= 100 && g.phase === "play" && !g.trance) {
-    g.phase = "call";
-    g.grab = null;
-    g.duel = null;
-  }
+  } else if (g.feels >= 100 && g.phase === "play" && !g.trance) pickUp(g);
 }
 
 /** A real chore is done: two hits. */

@@ -13,6 +13,8 @@ export type Facts = {
   larps: string[];
   hits: number;
   away: number;
+  /** How many times the boss threw them away from the desk. */
+  thrown: number;
   next: string;
 };
 
@@ -34,6 +36,8 @@ export function answersLocally(f: Facts): Answers {
   const larp = f.larps[f.larps.length - 1], n = f.larps.length + f.damage + f.hits;
   const honest: Answer = larp
     ? { text: `I got lost in ${larp}. Work scared me.`, legit: true, reply: `Thank you. I can work with that. Next: ${f.next.toLowerCase()}.` }
+    : f.thrown && f.steps.length
+      ? { text: `${f.steps.length} real steps. Then he threw me out.`, legit: true, reply: `Good. Small and true. He hates that. Next: ${f.next.toLowerCase()}.` }
     : f.damage
       ? { text: `${f.damage} real hits. Then I got distracted.`, legit: true, reply: `Good. Small and true. Next: ${f.next.toLowerCase()}.` }
       : { text: "Nothing yet. I was avoiding it.", legit: true, reply: `That took guts. Now: ${f.next.toLowerCase()}.` };

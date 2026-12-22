@@ -9,7 +9,7 @@ import { runEvents } from "./events";
 import { runLures } from "./lures";
 import { movePings } from "./messages";
 import { collide, movePet, nearPet, nearest } from "./movement";
-import { checkChallenges, settle } from "./progress";
+import { checkChallenges, runPhone, settle } from "./progress";
 import { bossPhase, type Game, type Input } from "./state";
 import { runTask } from "./tasks";
 
@@ -137,5 +137,6 @@ export function update(g: Game, dt: number, input: Input) {
     checkChallenges(g);
   }
   movePings(g, dt);
+  runPhone(g, dt);
   settle(g);
 }

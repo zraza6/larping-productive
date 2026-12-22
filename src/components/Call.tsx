@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { askAnswers, askJudge } from "@/game/ai";
+import { answersFor, askJudge } from "@/game/ai";
 import * as audio from "@/game/audio";
 import type { HeroId } from "@/game/content";
 import { answersLocally, type Answers, type Facts, type Verdict } from "@/game/house-rules";
@@ -35,7 +35,7 @@ export default function Call({ hero, facts, onDone }: { hero: HeroId; facts: Fac
 
   useEffect(() => {
     let live = true;
-    void askAnswers(first).then((a) => live && setAnswers(a));
+    void answersFor(first).then((a) => live && setAnswers(a));
     return () => {
       live = false;
       ear.current?.abort();
@@ -86,7 +86,9 @@ export default function Call({ hero, facts, onDone }: { hero: HeroId; facts: Fac
           ) : (
             <>
               <h2 className="font-display text-xl leading-tight font-black sm:text-3xl">So what did we actually do tonight?</h2>
-              <p className="mt-1 text-sm">Tap the honest one.</p>
+              <p className="mt-1 text-sm">
+                {!answers ? "Ringing…" : `Tap the honest one. ${answers.source === "ai" ? "AI just wrote these about your evening." : ""}`}
+              </p>
               <div className="timebar mt-2">{answers && !heard && <div style={{ animationDuration: `${SECONDS}s` }} />}</div>
               <div className={`mt-3 grid gap-2 ${answers && !heard ? "" : "pointer-events-none opacity-60"}`}>
                 {options.map((o) => (

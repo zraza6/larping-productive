@@ -11,7 +11,7 @@ export function readFacts(raw: unknown): Facts {
   const f = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   return {
     task: taskId(f.task), won: f.won === true, damage: num(f.damage), steps: list(f.steps, 8, 60), chores: list(f.chores, 6, 40),
-    larps: list(f.larps, 10, 50), hits: num(f.hits), away: num(f.away), next: clean(f.next, 70) || "Open the file",
+    larps: list(f.larps, 10, 50), hits: num(f.hits), away: num(f.away), thrown: num(f.thrown), next: clean(f.next, 70) || "Open the file",
   };
 }
 
@@ -21,4 +21,5 @@ Real steps done: ${f.steps.join(", ") || "none"}.
 Chores that truly mattered and got done: ${f.chores.join(", ") || "none"}.
 Fake work that lured them in: ${f.larps.join(", ") || "none"}.
 Phone messages that caught them: ${f.hits}. Times they really left the browser tab: ${f.away}.
+Times the monster threw them away from the desk while they were working: ${f.thrown}.
 Next real step: ${f.next}.`;

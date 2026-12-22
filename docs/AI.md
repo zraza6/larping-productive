@@ -12,6 +12,8 @@
 
 The player never writes a prompt. The game does, from what really happened.
 
+The first call comes in the first minute of every evening. The game asks for the answers the moment the boss throws you out, so they are usually there when the phone is picked up.
+
 ## Models
 
 | Job | First choice | Backup |

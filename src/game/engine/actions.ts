@@ -193,9 +193,10 @@ export function resolveCall(g: Game, legit: boolean) {
   if (legit) {
     g.feels = 0;
     g.stats.bonus += 100;
+    const back = Math.round(Math.min(20, g.time));
     g.time = Math.max(0, g.time - 20);
     stamp(g, true, "Honest");
-    float(g, "+20 min", true);
+    float(g, back ? `+${back} min` : "Costume off", true);
   } else {
     g.feels = 50;
     g.boss.hp = Math.min(BOSS_HP + 4, g.boss.hp + 2);

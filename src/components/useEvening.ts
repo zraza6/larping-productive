@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { prepareAnswers } from "@/game/ai";
 import * as audio from "@/game/audio";
 import type { Plan } from "@/game/content";
 import {
   EVENING_MINUTES, act, bossPhase, cameBack, createGame, hash, notNow, pressDuel, shake, stopDuel, update, type Dir, type Game, type Phase,
 } from "@/game/engine";
 import { render, resetCamera, type Art } from "@/game/render";
-import { hudOf, type Hud } from "./hud";
+import { factsOf, hudOf, type Hud } from "./hud";
 import { voiceOf, type Run } from "./types";
 
 type Stick = { x: number; y: number; dx: number; dy: number; mouse: boolean };
@@ -48,7 +49,7 @@ export function useEvening(run: Run, plan: Plan, art: Art) {
     // Handy while building: lets a test look at the evening from the console.
     if (process.env.NODE_ENV === "development") (window as unknown as { __game?: Game }).__game = g;
     resetCamera();
-    let frame = 0, last = performance.now(), hudAt = 0, lastPhase: Phase = "play", pad = [false, false, false, false, false, false, false];
+    let frame = 0, last = performance.now(), hudAt = 0, ringing = false, lastPhase: Phase = "play", pad = [false, false, false, false, false, false, false];
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
@@ -75,6 +76,8 @@ export function useEvening(run: Run, plan: Plan, art: Art) {
       }
       if (w && h) render(ctx, g, art, { width: w, height: h, dpr, touch: touchRef.current }, pausedRef.current ? 0 : dt);
       for (const s of g.sounds.splice(0)) void audio.play(s);
+      if (g.ring > 0 && !ringing) prepareAnswers(factsOf(g));
+      ringing = g.ring > 0;
       if (g.phase !== lastPhase) {
         if (g.phase === "call") void audio.play(`call-${voice}`);
         if (g.phase === "over") void audio.play("boss-laugh");

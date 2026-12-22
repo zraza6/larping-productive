@@ -71,6 +71,32 @@ test("three flawless lines: the last one hits twice, then he throws you out unti
   assert.equal(g.blocked, 0);
 });
 
+test("the first time he throws you out, Tomorrow You calls, and only that time", () => {
+  const g = atDesk();
+  for (let i = 0; i < 3; i++) finishLine(g);
+  assert.equal(g.phase, "play", "first you see him sit down");
+  run(g, 2.5);
+  assert.equal(g.phase, "call");
+  assert.ok(g.time < 60, "well inside the first real minute");
+  resolveCall(g, true);
+  assert.ok(g.blocked > 0, "being honest does not move him off the keyboard");
+  finishChore(g, g.legit[0], 1);
+  Object.assign(g.player, { x: DESK.x - 80, y: DESK.y + 20, stun: 0 });
+  act(g);
+  for (let i = 0; i < 3 && g.duel; i++) finishLine(g);
+  run(g, 3);
+  assert.equal(g.phase, "play", "no second call for the same thing");
+});
+
+test("someone who never sits down to work still gets the call, with and without a clock", () => {
+  for (const mode of ["daily", "chill"] as const) {
+    const g = createGame({ mode, night: 1, seed: 7, hero: "a", plan: planLocally("exam") });
+    Object.assign(g, { spawnIn: 9999, lures: [], events: [] });
+    run(g, 80);
+    assert.equal(g.phase, "call", mode);
+  }
+});
+
 test("a wrong key costs the streak, not the evening", () => {
   const g = atDesk();
   finishLine(g);

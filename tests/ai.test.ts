@@ -10,7 +10,7 @@ import { TASKS, type Plan } from "@/game/content";
 import { answersLocally, dinnerLocally, judgeLocally, morningLocally, planLocally, type Answers, type Dinner, type Facts, type Verdict } from "@/game/house-rules";
 
 const facts: Facts = {
-  task: "project", won: false, damage: 3, steps: ["Open the file", "Fix one small thing"], chores: [], larps: ["colour-coding the plan"], hits: 1, away: 0,
+  task: "project", won: false, damage: 3, steps: ["Open the file", "Fix one small thing"], chores: [], larps: ["colour-coding the plan"], hits: 1, away: 0, thrown: 0,
   next: "Write the query",
 };
 let player = 0;
@@ -48,6 +48,11 @@ test("house rules always offer one honest answer and two larps, and the honest o
     places.add(options.findIndex((o) => o.legit));
   }
   assert.equal(places.size, 3);
+});
+
+test("the first call of the evening has an answer that fits: real steps, then thrown out", () => {
+  const honest = answersLocally({ ...facts, larps: [], hits: 0, thrown: 1, steps: ["a", "b", "c"] }).options.find((o) => o.legit)!;
+  assert.equal(honest.text, "3 real steps. Then he threw me out.");
 });
 
 test("spoken answers: vague is larp, honest is legit", () => {

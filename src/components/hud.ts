@@ -29,8 +29,10 @@ function taskText(g: Game): string {
 
 export function factsOf(g: Game): Facts {
   const helped = HELPERS.filter((h) => g.helpers.includes(h.id) && h.id === "friend").map((h) => h.name);
+  // Paper that is still in the air already counts as work done.
+  const flying = g.flyers.reduce((a, f) => a + Math.max(0, f.damage), 0);
   return {
-    task: g.plan.task, won: g.boss.hp <= 0, damage: g.damage, steps: g.plan.steps.slice(0, g.steps), chores: [...g.choresDone.map((id) => chore(id).name), ...helped],
-    larps: g.larps, hits: g.stats.hits, away: g.stats.away, next: stepName(g),
+    task: g.plan.task, won: g.boss.hp <= 0, damage: g.damage + flying, steps: g.plan.steps.slice(0, g.steps), chores: [...g.choresDone.map((id) => chore(id).name), ...helped],
+    larps: g.larps, hits: g.stats.hits, away: g.stats.away, thrown: g.stats.thrown, next: stepName(g),
   };
 }

@@ -53,7 +53,9 @@ If you touch one: two and a half seconds of fake happiness, twelve minutes gone,
 
 ## The costume
 
-Sticky notes start orbiting you. At 100% the phone rings and Tomorrow You wants to know what you are doing. Take it off with real work, real chores, an honest answer, a look in the mirror, a pet, or grass.
+Sticky notes start orbiting you. At 100% the phone rings and Tomorrow You wants to know what you are doing.
+
+They also call once every evening whatever you wear: a moment after the boss throws you out for the first time, or after about fifty seconds if you never went near the desk. Playing well should not mean missing the best character. Take it off with real work, real chores, an honest answer, a look in the mirror, a pet, or grass.
 
 ## Messages
 

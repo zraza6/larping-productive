@@ -30,6 +30,10 @@ test("honest evenings score higher than careless ones, careless higher than larp
   assert.ok(honest > careless && careless > larper, `${honest} ${careless} ${larper}`);
 });
 
+test("Tomorrow You calls in every evening, whatever kind of player it is", () => {
+  for (const style of ["honest", "careless", "larper"] as const) for (const seed of seeds) assert.ok(playEvening({ style, seed }).calls >= 1, style);
+});
+
 test("nobody gets stuck in the furniture", () => {
   for (const seed of seeds) assert.ok(playEvening({ style: "honest", seed }).lost < 2.5);
 });

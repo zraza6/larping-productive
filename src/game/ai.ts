@@ -18,6 +18,12 @@ async function post<T>(path: string, data: unknown, fallback: () => T, ok: (v: T
 
 export const askPlan = (task: TaskId) => post<Plan>("plan", { task }, () => planLocally(task), (p) => p.steps?.length >= 8 && !!p.name);
 export const askAnswers = (facts: Facts) => post<Answers>("answers", { facts }, () => answersLocally(facts), (a) => a.options?.length === 3);
+let early: { at: number; answers: Promise<Answers> } | null = null;
+/** The phone is about to ring: ask now, so the answers are there when it is picked up. */
+export function prepareAnswers(facts: Facts) {
+  early = { at: Date.now(), answers: askAnswers(facts) };
+}
+export const answersFor = (facts: Facts) => (early && Date.now() - early.at < 12000 ? early.answers : askAnswers(facts));
 export const askJudge = (text: string, facts: Facts) =>
   post<Verdict>("judge", { text, facts }, () => judgeLocally(text, facts), (v) => typeof v.legit === "boolean" && !!v.reply);
 export const askMorning = (facts: Facts) => post<Verdict>("morning", { facts }, () => morningLocally(facts), (v) => !!v.reply);

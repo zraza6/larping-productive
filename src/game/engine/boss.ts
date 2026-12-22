@@ -3,7 +3,7 @@
 import { direction, mapTo } from "../path";
 import { DESK } from "../world";
 import { bossPose, burst, confetti, float, pose, puff, say, sound } from "./effects";
-import { checkChallenges } from "./progress";
+import { RING, checkChallenges } from "./progress";
 import { ANGRY_HP, BOSS_HP, CHASE_HP, bossPhase, legitLeft, type Game } from "./state";
 
 const ROAM = [{ x: 1765, y: 500 }, { x: 1900, y: 580 }, { x: 1465, y: 590 }, { x: 1180, y: 580 }, { x: 1465, y: 880 }, { x: 2280, y: 600 }];
@@ -32,6 +32,9 @@ export function throwOut(g: Game) {
   g.rounds = 0;
   g.streak = 0;
   g.blocked = busy ? 16 : 6;
+  g.stats.thrown++;
+  // The first time, somebody phones about it.
+  if (!g.called) g.ring = RING;
   // Through the open side of the study, into the hallway.
   g.knock = { dx: (1560 - p.x) / 215, dy: (610 - p.y) / 215, left: 0.5 };
   p.stun = 0.75;

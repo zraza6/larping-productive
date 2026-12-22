@@ -28,7 +28,7 @@ So the game never lets you wonder which is which:
 ## How a night goes
 
 1. **Work.** Stand at the desk and hit the arrows. A full line is one real step of your real task, and one real hit.
-2. **He throws you out.** After three steps he has had enough and sits on your keyboard. Do one of tonight's three green chores to get him off.
+2. **He throws you out.** After three steps he has had enough and sits on your keyboard. Do one of tonight's three green chores to get him off. The first time it happens, the phone rings: it is Tomorrow You, and they have a question.
 3. **Everything else wants you.** The television, the bed, the planner and the unwashed plates come alive when you walk past. Push them away with **Not now**, or fall into two and a half seconds of fake happiness.
 4. **He gets angry.** Dodge the paper. Shake off the messages.
 5. **He gets small.** Almost done, he shrinks, panics and runs through the house. Catch him three times. The last hit never comes from paper, only from you.
@@ -88,7 +88,7 @@ There is nothing to type. Keyboard, mouse, touch and gamepad all work.
 The AI never decides whether you win. It decides what your evening is about, and whether you get away with your excuses:
 
 1. **It plans your night.** The monster you pick becomes eight real steps for that kind of task, plus the messages that would tempt you away from it.
-2. **It writes your excuses.** Tomorrow You calls and asks what you did. From what really happened in the game, the AI writes three answers: one honest, two gloriously hollow. Tap the honest one and you win back twenty minutes.
+2. **It writes your excuses.** Tomorrow You calls in the first minute of every evening, and again whenever you are in full costume, and asks what you did. From what really happened in the game, the AI writes three answers: one honest, two gloriously hollow. Tap the honest one and you win back twenty minutes.
 3. **It listens.** Say the answer in your own words instead, and it compares them with the facts and rules **LEGIT** or **LARP**.
 4. **It has the last word.** The morning after, Tomorrow You comments on one specific thing you did.
 5. **It reviews your dinner.** Three things from the fridge, one pot, one dramatic food critic.
@@ -103,12 +103,12 @@ Vibes are worth exactly nothing. There is a test for that.
 
 ## How the puzzles are checked
 
-Every evening comes from a seed, so it can be replayed and tested. `npm test` runs 86 checks in a few seconds:
+Every evening comes from a seed, so it can be replayed and tested. `npm test` runs 90 checks in a few seconds:
 
 - **Nothing is out of reach.** A path finder walks from the hallway to every chore, helper, note and living thing on the real collision map.
 - **You can always walk away.** For each piece of living furniture, a test proves you can escape its pull.
 - **A thousand evenings make sense.** Three different real chores each time, and nothing is ever green and red at once.
-- **The point of the game holds.** Robots play whole evenings through the real rules. Honest ones win. Larping never does.
+- **The point of the game holds.** Robots play whole evenings through the real rules. Honest ones win. Larping never does. And everybody gets the phone call.
 - **The AI cannot break the game.** Broken, empty and failing answers are all tested, and so is the request limit. An AI call without exactly one honest answer is thrown away.
 
 ```text
@@ -117,7 +117,7 @@ night  player    wins   ends    larps
 1      honest    100%   20:30   0.2
 1      careless  100%   21:30   2.2
 1      larper      0%   24:00  13.5
-4      careless   75%   23:00   3.0
+4      careless   71%   22:55   3.3
 ```
 
 ## How it is built
