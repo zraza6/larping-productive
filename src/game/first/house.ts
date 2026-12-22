@@ -4,7 +4,7 @@ import { H, W, up } from "../world";
 import * as f from "./furniture";
 import { Batch, WHITE, type GL } from "./gl";
 import { Kit, type Material } from "./kit";
-import { Mason, raise, type Room } from "./tiles";
+import { CUT, Mason, raise, type Room } from "./tiles";
 import { LOFT_WALLS } from "./upstairs";
 
 type Wall = { x1: number; y1: number; x2: number; y2: number; h?: number; front?: Room; back?: Room; west?: Room; east?: Room };
@@ -17,17 +17,17 @@ export const WALLS: Wall[] = [
   { x1: 878, y1: 300, x2: 1290, y2: 345, front: "bedroom", back: "siding" }, { x1: 1302, y1: 300, x2: 1628, y2: 345, front: "bath", back: "siding" }, { x1: 1640, y1: 300, x2: 2048, y2: 345, front: "office", back: "siding" },
   { x1: 2062, y1: 370, x2: 2632, y2: 415, h: GARAGE, front: "garage", back: "siding" },
   { x1: 856, y1: 300, x2: 878, y2: 622, east: "bedroom", west: "siding", back: "siding" }, { x1: 856, y1: 622, x2: 878, y2: 1085, east: "living", west: "siding", front: "siding" },
-  { x1: 1286, y1: 300, x2: 1306, y2: 540, west: "bedroom", east: "bath", front: "bedroom" }, { x1: 1624, y1: 300, x2: 1642, y2: 552, west: "bath", east: "office", front: "office" },
-  { x1: 2044, y1: 300, x2: 2062, y2: 545, west: "office", east: "garage", front: "office" }, { x1: 2044, y1: 612, x2: 2062, y2: 1085, west: "kitchen", east: "garage", back: "office", front: "siding" },
-  { x1: 1306, y1: 438, x2: 1418, y2: 552, front: "living", back: "bath", east: "bath", west: "bath" }, { x1: 1508, y1: 438, x2: 1624, y2: 552, front: "living", back: "bath", east: "bath", west: "bath" },
-  { x1: 878, y1: 622, x2: 1290, y2: 795, front: "living", back: "bedroom" }, { x1: 1286, y1: 610, x2: 1306, y2: 855, west: "living", east: "living", front: "living", back: "bedroom" },
-  { x1: 1306, y1: 622, x2: 1408, y2: 634, front: "living", back: "living" }, { x1: 1306, y1: 634, x2: 1320, y2: 800, east: "living", front: "living" }, { x1: 1394, y1: 622, x2: 1408, y2: 800, east: "living", west: "living", front: "living" }, { x1: 1524, y1: 622, x2: 1628, y2: 800, front: "living", back: "living", west: "living" },
-  { x1: 1620, y1: 610, x2: 1640, y2: 855, west: "living", east: "kitchen", front: "living", back: "office" }, { x1: 1640, y1: 622, x2: 2062, y2: 800, front: "kitchen", back: "office" },
-  { x1: 1288, y1: 930, x2: 1418, y2: 1055, back: "living", west: "living", east: "living" }, { x1: 1508, y1: 930, x2: 1640, y2: 1055, back: "living", west: "living", east: "living" },
+  { x1: 1286, y1: 300, x2: 1306, y2: 518, west: "bedroom", east: "bath", front: "bedroom" }, { x1: 1624, y1: 300, x2: 1642, y2: 518, west: "bath", east: "office", front: "office" },
+  { x1: 2044, y1: 300, x2: 2062, y2: 520, west: "office", east: "garage", front: "office" }, { x1: 2044, y1: 624, x2: 2062, y2: 747, west: "office", east: "garage", back: "office" }, { x1: 2044, y1: 747, x2: 2062, y2: 1085, west: "kitchen", east: "garage", front: "siding" },
+  { x1: 1306, y1: 500, x2: 1418, y2: 516, front: "living", back: "bath", east: "bath" }, { x1: 1508, y1: 500, x2: 1624, y2: 516, front: "living", back: "bath", west: "bath" },
+  { x1: 878, y1: 738, x2: 1288, y2: 756, front: "living", back: "bedroom" }, { x1: 1640, y1: 738, x2: 2046, y2: 756, front: "kitchen", back: "office" },
+  { x1: 1286, y1: 610, x2: 1306, y2: 747, west: "bedroom", east: "living", back: "bedroom" }, { x1: 1286, y1: 747, x2: 1306, y2: 845, west: "living", east: "living", front: "living" },
+  { x1: 1306, y1: 622, x2: 1408, y2: 634, front: "living", back: "living" }, { x1: 1306, y1: 634, x2: 1320, y2: 800, east: "living", front: "living" }, { x1: 1394, y1: 622, x2: 1408, y2: 800, east: "living", west: "living", front: "living" },
+  { x1: 1620, y1: 610, x2: 1640, y2: 747, west: "living", east: "office", back: "office" }, { x1: 1620, y1: 747, x2: 1640, y2: 845, west: "living", east: "kitchen", front: "living" },
   { x1: 856, y1: 1055, x2: 1290, y2: 1085, back: "living" }, { x1: 1640, y1: 1055, x2: 2062, y2: 1085, back: "kitchen" },
-  { x1: 1290, y1: 1055, x2: 1396, y2: 1070, front: "siding", east: "siding" }, { x1: 1535, y1: 1055, x2: 1640, y2: 1070, front: "siding", west: "siding" },
-  { x1: 2612, y1: 370, x2: 2632, y2: 1042, h: GARAGE, west: "garage", east: "siding" }, { x1: 2062, y1: 848, x2: 2174, y2: 1042, h: GARAGE, front: "siding", back: "garage", east: "siding" },
-  { x1: 2516, y1: 848, x2: 2632, y2: 1042, h: GARAGE, front: "siding", back: "garage", west: "siding" },
+  { x1: 1290, y1: 1055, x2: 1396, y2: 1070, front: "siding", east: "siding", back: "living" }, { x1: 1535, y1: 1055, x2: 1640, y2: 1070, front: "siding", west: "siding", back: "living" },
+  { x1: 2612, y1: 370, x2: 2632, y2: 1042, h: GARAGE, west: "garage", east: "siding" }, { x1: 2062, y1: 1022, x2: 2174, y2: 1042, h: GARAGE, front: "siding", back: "garage", east: "siding" },
+  { x1: 2516, y1: 1022, x2: 2632, y2: 1042, h: GARAGE, front: "siding", back: "garage", west: "siding" },
 ];
 
 /** Things that come alive some nights. Then their living version stands there instead. */
@@ -35,21 +35,21 @@ export const SWAPS = ["tv", "playlist", "read", "outfit", "dinner", "laundry", "
 export type Swap = (typeof SWAPS)[number];
 /** Where a living object stands in the rooms with a third dimension. */
 export const STAND: Record<string, { x: number; y: number; z: number; size: number; shape: "puff" | "slab"; thick: number; turn: number; tall: number }> = {
-  tv: { x: 1088, y: 812, z: 50, size: 112, shape: "slab", thick: 0.09, turn: 0, tall: 100 }, nap: { x: 962, y: 408, z: 34, size: 92, shape: "puff", thick: 0.26, turn: 0, tall: 74 }, plan: { x: 1862, y: 392, z: 72, size: 54, shape: "slab", thick: 0.09, turn: 0, tall: 58 },
+  tv: { x: 1088, y: 773, z: 50, size: 112, shape: "slab", thick: 0.09, turn: 0, tall: 100 }, nap: { x: 962, y: 408, z: 34, size: 92, shape: "puff", thick: 0.26, turn: 0, tall: 74 }, plan: { x: 1862, y: 392, z: 72, size: 54, shape: "slab", thick: 0.09, turn: 0, tall: 58 },
   read: { x: 1986, y: 436, z: 0, size: 112, shape: "puff", thick: 0.3, turn: 30, tall: 94 }, outfit: { x: 1230, y: 366, z: 0, size: 178, shape: "slab", thick: 0.12, turn: 0, tall: 172 }, screws: { x: 2335, y: 434, z: 50, size: 52, shape: "puff", thick: 0.3, turn: 0, tall: 52 },
-  playlist: { x: 1212, y: 814, z: 48, size: 54, shape: "slab", thick: 0.16, turn: 0, tall: 60 }, carrots: { x: 640, y: 300, z: 10, size: 84, shape: "puff", thick: 0.2, turn: 0, tall: 76 }, mow: { x: 700, y: 640, z: 0, size: 98, shape: "puff", thick: 0.3, turn: 0, tall: 84 },
-  vacuum: { x: 1268, y: 886, z: 0, size: 104, shape: "puff", thick: 0.16, turn: 0, tall: 108 }, dishes: { x: 1762, y: 822, z: 61, size: 62, shape: "puff", thick: 0.42, turn: 0, tall: 60 }, laundry: { x: 2584, y: 634, z: 0, size: 82, shape: "puff", thick: 0.36, turn: 90, tall: 82 },
-  mail: { x: 1601, y: 1312, z: 0, size: 114, shape: "slab", thick: 0.12, turn: 0, tall: 112 }, dinner: { x: 2006, y: 824, z: 0, size: 162, shape: "slab", thick: 0.13, turn: 0, tall: 160 }, grill: { x: 562, y: 422, z: 0, size: 138, shape: "slab", thick: 0.2, turn: 0, tall: 110 },
+  playlist: { x: 1212, y: 775, z: 48, size: 54, shape: "slab", thick: 0.16, turn: 0, tall: 60 }, carrots: { x: 640, y: 300, z: 10, size: 84, shape: "puff", thick: 0.2, turn: 0, tall: 76 }, mow: { x: 700, y: 640, z: 0, size: 98, shape: "puff", thick: 0.3, turn: 0, tall: 84 },
+  vacuum: { x: 1252, y: 704, z: 0, size: 104, shape: "puff", thick: 0.16, turn: 0, tall: 108 }, dishes: { x: 1762, y: 778, z: 61, size: 62, shape: "puff", thick: 0.42, turn: 0, tall: 60 }, laundry: { x: 2584, y: 634, z: 0, size: 82, shape: "puff", thick: 0.36, turn: 90, tall: 82 },
+  mail: { x: 1601, y: 1312, z: 0, size: 114, shape: "slab", thick: 0.12, turn: 0, tall: 112 }, dinner: { x: 2006, y: 780, z: 0, size: 162, shape: "slab", thick: 0.13, turn: 0, tall: 160 }, grill: { x: 562, y: 422, z: 0, size: 138, shape: "slab", thick: 0.2, turn: 0, tall: 110 },
   plants: { x: 1246, y: 1020, z: 0, size: 100, shape: "puff", thick: 0.26, turn: 180, tall: 92 },
   arcade: { ...up(254, 224), z: 0, size: 152, shape: "puff", thick: 0.3, turn: 0, tall: 158 }, piano: { ...up(1098, 224), z: 0, size: 156, shape: "slab", thick: 0.24, turn: 0, tall: 146 }, guitar: { ...up(1194, 218), z: 0, size: 122, shape: "slab", thick: 0.12, turn: 0, tall: 116 },
   games: { ...up(545, 216), z: 0, size: 78, shape: "puff", thick: 0.5, turn: 0, tall: 84 }, treadmill: { ...up(1088, 640), z: 0, size: 134, shape: "slab", thick: 0.4, turn: 0, tall: 124 },
 };
 
-export type House = { ground: Mason; shell: Mason; panes: Batch; map: Batch; built: Batch; swaps: Record<Swap, Batch>; decor: f.Decor[] };
+export type House = { ground: Mason; shell: Mason; roof: Mason; lid: Batch; hung: Batch; cap: Batch; panes: Batch; map: Batch; built: Batch; swaps: Record<Swap, Batch>; decor: f.Decor[] };
 
 /** Builds everything once. After that it is a handful of draw calls. */
 export function buildHouse(gl: GL): House {
-  const ground = new Mason(gl), shell = new Mason(gl), panes = new Batch(gl, true), map = new Batch(gl, true), built = new Batch(gl, true);
+  const ground = new Mason(gl), shell = new Mason(gl), top = new Mason(gl), lid = new Batch(gl, true), hung = new Batch(gl, true), cap = new Batch(gl, true), panes = new Batch(gl, true), map = new Batch(gl, true), built = new Batch(gl, true);
   const swaps = Object.fromEntries(SWAPS.map((id) => [id, new Batch(gl, true)])) as Record<Swap, Batch>;
   for (const b of WALLS) {
     const { x1, y1, x2, y2 } = b, h = b.h ?? CEILING;
@@ -67,8 +67,8 @@ export function buildHouse(gl: GL): House {
   ground.floor("paving", 1396, 1070, 1535, 1346, 0.1);
   ground.floor("concrete", 2174, 1042, 2516, 1346, 0.1);
   ground.floor("oak", 856, 300, 2062, 1085, 0.1);
-  ground.floor("bath", 1306, 300, 1628, 545, 0.4);
-  ground.floor("check", 1640, 800, 2046, 1056, 0.4);
+  ground.floor("bath", 1306, 300, 1628, 508, 0.4);
+  ground.floor("check", 1630, 747, 2046, 1056, 0.4);
   ground.floor("concrete", 2062, 370, 2632, 1042, 0.1);
 
   const k = new Kit(built), put = (x: number, y: number, turn = 0, z = 0, s = 1) => k.at(x, y, turn, z, s), decor: f.Decor[] = [], real = (model: string, x: number, y: number, turn: number, h: number, spare: (k: Kit) => void, o: { z?: number; deep?: number } = {}) => {
@@ -77,6 +77,9 @@ export function buildHouse(gl: GL): House {
     decor.push({ model, x, y, z: o.z ?? 0, h, turn: ((90 + turn) * Math.PI) / 180, deep: o.deep ?? 1, spare: b });
   }, swap = (id: Swap, x: number, y: number, turn = 0, z = 0) => new Kit(swaps[id]).at(x, y, turn, z);
 
+  const over = new Kit(cap).at(0, 0);
+  for (const b of WALLS) over.face("black", [b.x1, b.y1, CUT], [b.x2, b.y1, CUT], [b.x2, b.y2, CUT], [b.x1, b.y2, CUT], false, 1.25);
+  k.batch = lid;
   // Ceilings, in squares, with a hole for the stairs.
   const ceiling = (x1: number, y1: number, x2: number, y2: number, z: number, m: Material = "paintCream") => {
     put(0, 0);
@@ -86,7 +89,7 @@ export function buildHouse(gl: GL): House {
       k.face(m, [a, c, z], [b, c, z], [b, d, z], [a, d, z], false, 0.8);
     }
   };
-  for (const [a, b, c, d] of [[878, 345, 2046, 622], [878, 795, 1306, 1056], [1408, 610, 1524, 1056], [1306, 800, 1408, 1056], [1524, 800, 2046, 1056]]) ceiling(a, b, c, d, CEILING);
+  for (const [a, b, c, d] of [[878, 345, 2046, 622], [878, 622, 1306, 1056], [1306, 800, 1408, 1056], [1408, 622, 2046, 1056]]) ceiling(a, b, c, d, CEILING);
   ceiling(2062, 415, 2612, 1042, GARAGE, "creamDark");
   // Beams, and a lamp in every room.
   put(0, 0);
@@ -95,6 +98,7 @@ export function buildHouse(gl: GL): House {
   for (const [x, y] of [[1090, 520], [1465, 480], [1880, 560], [1090, 930], [1465, 760], [1840, 984]]) put(x, y).bar("iron", [0, 0, CEILING], [0, 0, 200], 0.8).tube("shade", 0, 0, 185, 202, 17, 8, 12, { k: 1.7 });
   for (const x of [2220, 2480]) put(x, 640).box("steel", -40, -6, GARAGE - 9, 40, 6, GARAGE - 4).box("shade", -36, -4, GARAGE - 13, 36, 4, GARAGE - 9, { k: 1.9 });
 
+  k.batch = built;
   // Bedroom.
   real("bed", 962, 422, 0, 104, (k) => f.bed(k.at(962, 408)));
   put(1077, 363);
@@ -106,9 +110,9 @@ export function buildHouse(gl: GL): House {
   f.dresser(k, 34, 18, 66);
   put(1010, 450);
   f.rug(k, 100, 62, "red", "navy", "gold");
-  put(1047, 610);
+  put(1047, 724);
   f.table(k, 62, 10, 26, "woodLight", 3);
-  put(908, 594);
+  put(908, 710);
   f.palm(k, 0.56);
 
   // Bathroom.
@@ -142,19 +146,19 @@ export function buildHouse(gl: GL): House {
   f.palm(k, 0.56);
 
   // Living room.
-  put(1088, 814);
+  put(1088, 775);
   k.box("wood", -76, -14, 6, 76, 15, 46).box("woodDark", -74, -12, 0, 74, 12, 6).box("woodLight", -78, -16, 46, 78, 17, 50).box("black", -26, 14.5, 12, 26, 15.4, 40);
   for (const s of [-1, 1]) k.box("woodLight", s > 0 ? 30 : -72, 14.5, 10, s > 0 ? 72 : -30, 16.5, 42).ball("brass", s * 36, 18, 27, 2, 1, 6, 3);
-  f.television(swap("tv", 1088, 812, 0, 50));
-  f.bookcase(k, 1226, 814, 50, 14, 44, 1);
-  f.radio(swap("playlist", 1212, 814, 0, 48));
-  put(1256, 814, 0, 48);
+  f.television(swap("tv", 1088, 773, 0, 50));
+  f.bookcase(k, 1226, 775, 50, 14, 44, 1);
+  f.radio(swap("playlist", 1212, 775, 0, 48));
+  put(1256, 775, 0, 48);
   f.snake(k, 0.42);
-  put(914, 826);
+  put(914, 787);
   f.floorLamp(k);
-  put(976, 818);
+  put(976, 779);
   f.nightstand(k, false);
-  put(976, 818, 0, 46).box("woodDark", -8, -2, 0, 8, 1, 20, { lean: [0, -4] });
+  put(976, 779, 0, 46).box("woodDark", -8, -2, 0, 8, 1, 20, { lean: [0, -4] });
   real("sofa", 916, 912, 270, 72, (k) => f.sofa(k.at(913, 920, 270), 2));
   real("sofa", 1092, 1014, 180, 78, (k) => f.sofa(k.at(1092, 1018, 180), 3));
   put(1091, 942);
@@ -170,35 +174,41 @@ export function buildHouse(gl: GL): House {
   f.palm(swap("plants", 1246, 1020), 0.68);
 
   // The stairs, in their own narrow shaft that ends in light.
+  k.batch = hung;
   put(1357, 728);
   stairs(k);
   put(0, 0).box("woodDark", 1318, 794, 160, 1396, 803, 170).box("woodDark", 1316, 794, 0, 1323, 803, 170).box("woodDark", 1391, 794, 0, 1398, 803, 170);
   raise(shell, "living", 1318, 800, 1396, 800, 168, CEILING);
   k.face("shade", [1320, 634, 372], [1394, 634, 372], [1394, 634, CEILING - 8], [1320, 634, CEILING - 8], false, 1.35).face("paintCream", [1320, 634, 372], [1394, 634, 372], [1394, 792, 372], [1320, 792, 372], false, 1.1);
   for (const x of [1320, 1394]) k.face("cream", [x, 634, 372], [x, 800, 372], [x, 800, CEILING - 6], [x, 634, CEILING - 6], false, 1);
-  put(1574, 814);
-  f.table(k, 44, 12, 60, "woodLight", 3);
-  put(1590, 814, 0, 60);
+  k.batch = built;
+  put(1604, 772, 90);
+  f.table(k, 40, 12, 60, "woodLight", 3);
+  put(1604, 790, 0, 60);
   f.vase(k);
-  put(1552, 814, 0, 60).box("clay", -8, -5, 0, 8, 5, 7);
+  put(1604, 752, 0, 60).box("clay", -5, -8, 0, 5, 8, 7);
+  put(1592, 1026);
+  f.palm(k, 0.72);
   put(1465, 1000).box("coat", -40, -22, 0.4, 40, 22, 2);
 
   // Kitchen.
-  put(1742, 823);
+  put(1742, 779);
   f.counter(k, 101);
-  real("stove", 1877, 833, 0, 78, (k) => f.stove(k.at(1877, 823)), { deep: 0.9 });
-  put(1941, 823);
+  real("stove", 1877, 789, 0, 78, (k) => f.stove(k.at(1877, 779)), { deep: 0.9 });
+  put(1941, 779);
   f.counter(k, 31);
-  put(1762, 822, 0, 0);
+  put(1762, 778, 0, 0);
   f.kitchenSink(k);
-  put(1877, 802);
+  k.batch = hung;
+  put(1877, 758);
   f.hood(k);
-  put(1678, 812).box("woodLight", -34, -10, 112, 34, 16, 176).box("wood", -31, 15.5, 116, -1.5, 18, 172).box("wood", 1.5, 15.5, 116, 31, 18, 172).ball("brass", -5, 19.5, 124, 1.8, 1, 6, 3).ball("brass", 5, 19.5, 124, 1.8, 1, 6, 3);
-  put(1664, 822, 0, 61).tube("steel", 0, 0, 0, 20, 9, 8, 10).box("rubber", 9, -2, 4, 14, 2, 17);
-  put(1700, 818, 0, 61);
+  put(1678, 768).box("woodLight", -34, -10, 112, 34, 16, 176).box("wood", -31, 15.5, 116, -1.5, 18, 172).box("wood", 1.5, 15.5, 116, 31, 18, 172).ball("brass", -5, 19.5, 124, 1.8, 1, 6, 3).ball("brass", 5, 19.5, 124, 1.8, 1, 6, 3);
+  k.batch = built;
+  put(1664, 778, 0, 61).tube("steel", 0, 0, 0, 20, 9, 8, 10).box("rubber", 9, -2, 4, 14, 2, 17);
+  put(1700, 774, 0, 61);
   for (let i = 0; i < 4; i++) k.tube("china", -9 + i * 6, 0, 1, 19, 8.5, 8.5, 9, { k: 0.94 + i * 0.03 });
-  put(1948, 814, 0, 61).box("woodDark", -7, -6, 0, 7, 6, 15, { lean: [0, -3] }).bar("iron", [-3, -3, 14], [-3, -6, 23], 1).bar("iron", [3, -3, 14], [3, -6, 21], 1);
-  f.fridge(swap("dinner", 2006, 822));
+  put(1948, 770, 0, 61).box("woodDark", -7, -6, 0, 7, 6, 15, { lean: [0, -3] }).bar("iron", [-3, -3, 14], [-3, -6, 23], 1).bar("iron", [3, -3, 14], [3, -6, 21], 1);
+  f.fridge(swap("dinner", 2006, 778));
   real("table", 1838, 984, 0, 104, (k) => {
     f.table(k.at(1838, 984), 80, 23, 48);
     for (const [x, y, t] of [[1800, 936, 0], [1876, 936, 0], [1800, 1031, 180], [1876, 1031, 180]]) f.chair(k.at(x, y, t));
@@ -208,7 +218,7 @@ export function buildHouse(gl: GL): House {
   put(2023, 980, 90, 60).tube("steel", 0, 0, 0, 24, 8, 8, 10, { lid: "wood" }).tube("steel", 20, 0, 0, 17, 7, 7, 10, { lid: "wood" });
   put(1664, 1026);
   f.snake(k, 0.8);
-  put(1664, 862).tube("steel", 0, 0, 0, 34, 11, 13, 11, { lid: "iron" });
+  put(1664, 818).tube("steel", 0, 0, 0, 34, 11, 13, 11, { lid: "iron" });
 
   // Garage.
   put(2334, 436);
@@ -227,6 +237,7 @@ export function buildHouse(gl: GL): House {
   put(2209, 432).tube("steel", 0, 0, 0, 30, 12, 15, 11, { lid: "soil" });
   put(2084, 424);
   for (let i = 0; i < 3; i++) k.bar("woodLight", [i * 9 - 8, 14, 0], [i * 7 - 10, -4, 130], 3);
+  k.batch = hung;
   // Tools and jars on the garage wall.
   put(2164, 415);
   for (const z of [64, 108]) {
@@ -236,6 +247,7 @@ export function buildHouse(gl: GL): House {
   put(2334, 415).box("creamDark", -88, 0, 84, 88, 3, 156);
   for (let i = 0; i < 8; i++) k.bar(i % 2 ? "woodLight" : "steel", [-72 + i * 20, 5, 100], [-72 + i * 20, 5, 134 + (i % 3) * 6], 1.6).box("iron", -78 + i * 20, 3, 132 + (i % 3) * 6, -66 + i * 20, 8, 140 + (i % 3) * 6);
 
+  k.batch = built;
   // The garden.
   put(640, 252);
   f.vegetables(k);
@@ -243,7 +255,7 @@ export function buildHouse(gl: GL): House {
   real("doghouse", 760, 404, 0, 88, (k) => f.dogHouse(k.at(760, 404)));
   f.grill(swap("grill", 562, 416));
   f.mower(swap("mow", 700, 632, 200));
-  f.vacuum(swap("vacuum", 1268, 884, 30));
+  f.vacuum(swap("vacuum", 1252, 704, -40));
   put(818, 806);
   f.bush(k, 34);
   put(818, 884);
@@ -265,9 +277,9 @@ export function buildHouse(gl: GL): House {
   // Stones around the flower beds.
   for (const [a, b] of [[858, 1384], [1548, 2056]]) for (let x = a; x < b; x += 23) put(x + 11, 1204).box("stone", -11, -6, 0, 11, 6, 9 + ((x * 7) % 4), { slim: 2 });
 
+  k.batch = hung;
   picture(964, 345, 38, 28, 122);
-  picture(1206, 795, 34, 26, 120);
-  picture(1572, 800, 18, 20, 118);
+  picture(1206, 756, 34, 26, 120);
   put(1720, 345).box("wood", -52, 0, 118, 52, 16, 122);
   put(1676, 353, 0, 122);
   f.books(k, 9);
@@ -281,16 +293,17 @@ export function buildHouse(gl: GL): House {
   // The outside: white boards, and a window for every room.
   raise(shell, "siding", 856, 1085, 1290, 1085, 0, CEILING);
   raise(shell, "siding", 1640, 1085, 2062, 1085, 0, CEILING);
-  raise(shell, "siding", 856, 1085, 2062, 1085, CEILING, EAVES);
-  raise(shell, "siding", 856, 300, 856, 1085, CEILING, EAVES);
-  raise(shell, "siding", 2062, 1085, 2062, 300, CEILING, EAVES);
-  raise(shell, "siding", 2062, 300, 856, 300, CEILING, EAVES);
+  raise(top, "siding", 856, 1085, 2062, 1085, CEILING, EAVES);
+  raise(top, "siding", 856, 300, 856, 1085, CEILING, EAVES);
+  raise(top, "siding", 2062, 1085, 2062, 300, CEILING, EAVES);
+  raise(top, "siding", 2062, 300, 856, 300, CEILING, EAVES);
   for (const x of [1000, 1168, 1746, 1930]) f.windowIn(k, panes, x, 1085, 66, 34, 96, 0, true);
   for (const x of [960, 1130, 1300, 1465, 1630, 1800, 1970]) f.windowIn(k, panes, x, 1085, 272, 34, 100, 0, true);
   for (const y of WINDOWS.west) for (const z of [62, 272]) f.windowIn(k, panes, 856, y, z, 36, 98, 90, true);
   for (const x of WINDOWS.south) f.windowIn(k, panes, x, 1055, 60, 40, 98, 180);
   for (const y of WINDOWS.west) f.windowIn(k, panes, 878, y, 62, 40, 98, 270);
   put(0, 0).box("paintCream", 852, 1080, 0, 862, 1091, EAVES).box("paintCream", 2056, 1080, 0, 2066, 1091, EAVES).box("paintCream", 856, 1084, CEILING - 5, 2062, 1091, CEILING + 5).box("paintCream", 856, 1084, EAVES - 14, 2062, 1093, EAVES);
+  k.batch = built;
   // The street at night.
   for (const x of [300, 1120, 1940, 2690]) {
     put(x, 1364);
@@ -304,33 +317,38 @@ export function buildHouse(gl: GL): House {
   for (const [x, y] of [[436, 1128], [428, 1168], [440, 1208], [430, 1250], [438, 1292], [430, 1330]]) put(x, y).tube("stone", 0, 0, 0, 1.6, 22, 21, 9);
 
   // Roofs.
-  const roof = (x1: number, y1: number, x2: number, y2: number, z: number, top: number) => {
+  k.batch = lid;
+  const roof = (x1: number, y1: number, x2: number, y2: number, z: number, peak: number) => {
     const mid = (y1 + y2) / 2, nx = Math.ceil((x2 - x1) / 80), nz = 5;
     put(0, 0);
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) for (const s of [-1, 1]) {
-      const a = x1 + ((x2 - x1) * i) / nx, b = x1 + ((x2 - x1) * (i + 1)) / nx, q = (t: number) => [s > 0 ? y2 + (mid - y2) * t : y1 + (mid - y1) * t, z + (top - z) * t] as const, [ya, za] = q((j + 1) / nz), [yb, zb] = q(j / nz);
-      shell.quad("shingle", [[a, ya, za], [b, ya, za], [b, yb, zb], [a, yb, zb]], { from: [a, (1 - (j + 1) / nz) * 420] });
+      const a = x1 + ((x2 - x1) * i) / nx, b = x1 + ((x2 - x1) * (i + 1)) / nx, q = (t: number) => [s > 0 ? y2 + (mid - y2) * t : y1 + (mid - y1) * t, z + (peak - z) * t] as const, [ya, za] = q((j + 1) / nz), [yb, zb] = q(j / nz);
+      top.quad("shingle", [[a, ya, za], [b, ya, za], [b, yb, zb], [a, yb, zb]], { from: [a, (1 - (j + 1) / nz) * 420] });
     }
-    for (const x of [x1 + 34, x2 - 34]) k.face("creamDark", [x, mid, top - 14], [x, mid, top - 14], [x, y2 - 34, z + 6], [x, y1 + 34, z + 6], true, 0.92);
-    k.box("woodDark", x1, y2 - 3, z - 8, x2, y2 + 4, z + 4).box("woodDark", x1, y1 - 4, z - 8, x2, y1 + 3, z + 4).box("woodDark", x1 + 4, mid - 7, top - 4, x2 - 4, mid + 7, top + 5);
+    for (const x of [x1 + 34, x2 - 34]) k.face("creamDark", [x, mid, peak - 14], [x, mid, peak - 14], [x, y2 - 34, z + 6], [x, y1 + 34, z + 6], true, 0.92);
+    k.box("woodDark", x1, y2 - 3, z - 8, x2, y2 + 4, z + 4).box("woodDark", x1, y1 - 4, z - 8, x2, y1 + 3, z + 4).box("woodDark", x1 + 4, mid - 7, peak - 4, x2 - 4, mid + 7, peak + 5);
   };
   roof(816, 262, 2102, 1123, EAVES, 640);
   roof(2050, 336, 2672, 1078, GARAGE + 4, 318);
+  k.batch = lid;
   put(1240, 560).box("brick", -30, -24, 440, 30, 24, 690).box("stone", -35, -29, 690, 35, 29, 702).box("black", -14, -10, 702, 14, 10, 703);
 
   // Porch: roof on two posts, rails, steps, and a front door that stands open.
   const white: Material = "paintCream";
   put(0, 0).box("shingle", 1282, 1062, 176, 1650, 1208, 190, { slim: 6 }).box("woodDark", 1282, 1062, 170, 1650, 1206, 176);
+  k.batch = hung;
   for (const x of [1300, 1390, 1528, 1620]) k.box(white, x, 1188, 0, x + 12, 1200, 171);
   for (const [a, b] of [[1312, 1390], [1540, 1620]]) {
     k.box(white, a, 1191, 52, b, 1197, 58).box(white, a, 1191, 8, b, 1197, 13);
     for (let x = a + 6; x < b - 4; x += 15) k.box(white, x, 1192, 12, x + 5, 1196, 53);
   }
   k.box("woodDark", 1396, 1056, 150, 1535, 1070, CEILING).box(white, 1390, 1052, 0, 1398, 1072, 154).box(white, 1533, 1052, 0, 1541, 1072, 154).box(white, 1390, 1052, 150, 1541, 1072, 156);
-  put(1398, 1054).box("paintRed", 0, -92, 2, 5, -4, 148).ball("brass", 8, -84, 72, 3.4, 1, 7, 4);
+  put(1392, 1050).box("paintRed", -88, -6, 2, 0, -1, 148).ball("brass", -80, -9, 72, 3.4, 1, 7, 4);
   // The garage door is rolled up.
+  k.batch = lid;
   put(0, 0).box(white, 2174, 1032, 150, 2516, 1042, GARAGE).box("steel", 2174, 1014, 160, 2516, 1032, GARAGE - 2);
 
+  k.batch = built;
   // Fences.
   const pickets = (x1: number, y1: number, x2: number, y2: number) => {
     const len = Math.hypot(x2 - x1, y2 - y1), n = Math.floor(len / 20), dx = (x2 - x1) / n, dy = (y2 - y1) / n, flat = Math.abs(dx) > Math.abs(dy);
@@ -352,7 +370,7 @@ export function buildHouse(gl: GL): House {
     const r = { 964: [930, 196, 1000, 246], 1206: [1177, 672, 1238, 718], 1572: [1541, 682, 1570, 716] }[x]!;
     map.quad([[x - w + 5, y + 4.6, z + h - 5], [x + w - 5, y + 4.6, z + h - 5], [x + w - 5, y + 4.6, z - h + 5], [x - w + 5, y + 4.6, z - h + 5]], [r[0] / W, r[1] / H, r[2] / W, r[1] / H, r[2] / W, r[3] / H, r[0] / W, r[3] / H], WHITE, [x, y + 30]);
   }
-  return { ground, shell, panes, map, built, swaps, decor };
+  return { ground, shell, roof: top, lid, hung, cap, panes, map, built, swaps, decor };
 }
 
 

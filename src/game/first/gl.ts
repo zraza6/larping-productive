@@ -183,6 +183,7 @@ export class Batch {
   }
   clear() {
     this.n = 0;
+    this.sent = false;
   }
   /** Corners go round: top left, top right, bottom right, bottom left. */
   quad(p: readonly [V3, V3, V3, V3], uv: readonly [number, number, number, number, number, number, number, number], tint: RGBA, lit: readonly number[]) {

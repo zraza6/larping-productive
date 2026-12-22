@@ -2,9 +2,9 @@ import { BALCONY, up } from "../world";
 
 /** Small things that quietly help. Always green. */
 export const HELPERS = [
-  { id: "coffee", name: "One coffee", x: 1668, y: 886, icon: "coffee", done: "You move faster." },
+  { id: "coffee", name: "One coffee", x: 1700, y: 836, icon: "coffee", done: "You move faster." },
   { id: "phone", name: "Phone in drawer", x: 1078, y: 398, icon: "key", done: "No messages for a while." },
-  { id: "friend", name: "Tell a friend", x: 1572, y: 846, icon: "heart", done: "Said out loud, it got real." },
+  { id: "friend", name: "Tell a friend", x: 1558, y: 772, icon: "heart", done: "Said out loud, it got real." },
   { id: "stars", name: "Look at the stars", ...BALCONY, icon: "fx-star", done: "Nothing up there is urgent." },
 ] as const;
 export type HelperId = (typeof HELPERS)[number]["id"];
@@ -30,8 +30,8 @@ export const NOTES = [
 
 export type ChallengeId = "grass" | "nolarp" | "urgent" | "shake" | "pets" | "early" | "notes" | "perfect" | "mirror" | "combo" | "wall";
 export const CHALLENGES: Record<ChallengeId, { name: string; text: string; icon: string }> = {
-  grass: { name: "Touch grass", text: "Reset your larp on the lawn", icon: "clover" },
-  nolarp: { name: "Zero larps", text: "Win without one larp", icon: "trophy" },
+  grass: { name: "Touch grass", text: "Clear your head on the lawn", icon: "clover" },
+  nolarp: { name: "No detours", text: "Win without one detour", icon: "trophy" },
   urgent: { name: "It can wait", text: "Never let an URGENT win", icon: "bolt-z" },
   shake: { name: "Shake it off", text: "Shake off 3 messages", icon: "ball" },
   pets: { name: "Good human", text: "Pet the dog and the cat", icon: "heart" },

@@ -29,7 +29,7 @@ function startEvent(g: Game, id: EventId) {
   if (id === "van" && !g.truck) g.van = { x: -320, stay: 16, served: false };
   if (id === "mom") {
     g.phase = "mom";
-    sound(g, "mom");
+    sound(g, "ring");
   }
 }
 

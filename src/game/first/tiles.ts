@@ -35,6 +35,9 @@ export class Mason {
   }
 }
 
+/** From above, walls are cut at this height, like a doll's house. */
+export const CUT = 86;
+
 /** What covers the walls of a room: the upper part, and wooden panels up to the hip. */
 export type Room = "living" | "bath" | "office" | "bedroom" | "garage" | "kitchen" | "siding";
 const LOOK: Record<Room, { up: Tile; tint?: [number, number, number]; low?: Tile; lowTint?: [number, number, number] }> = {

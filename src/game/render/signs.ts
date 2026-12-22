@@ -1,10 +1,10 @@
-/** Green for legit, red for larp. Everything that tells you what is what, drawn over the night. */
+/** Signs, bubbles and prompts, drawn over the night. */
 
 import { PINGS } from "../content";
 import { DOG_STOPS, PULL, actionLabel, bossPhase, lure, nearDesk, nearest, objective, stations, type Dir, type Game } from "../engine";
 import { mapTo, trail } from "../path";
 import { BINS, toward, upstairs } from "../world";
-import { CREAM, GREEN, INK, RED, calm, shadow, shout, sprite, tag, type Art, type Cam, type Ctx, type View } from "./art";
+import { CREAM, GOLD, GREEN, INK, RED, calm, shadow, shout, sprite, tag, type Art, type Cam, type Ctx, type View } from "./art";
 
 export function ring(c: Ctx, x: number, y: number, t: number, color: string, r = 44) {
   c.strokeStyle = color;
@@ -100,8 +100,6 @@ export function airSigns(c: Ctx, art: Art, g: Game, view: View, px: number, cam:
     const at = lure(l.id), awake = l.awake > 0.35;
     if (l.pulling) beam(c, g, at.bx, at.by - at.size * 0.5, p.x, p.y - 60);
     if (awake) {
-      sprite(c, art, "fx-mask", at.bx - at.size * 0.62, at.by - at.size * 0.75 + Math.sin(g.elapsed * 6) * 5, 44, { spin: Math.sin(g.elapsed * 5) * 0.2 });
-      tag(c, "LARP", at.bx, at.by + 22, RED, CREAM, 17 * px, INK);
       // Never behind the health bar.
       bubble(c, at.says, at.bx, Math.max(at.by - at.size * 1.2 - 14, cam.y + (view.width < 640 ? 175 : 125) * px), 16 * px);
     } else if (l.asleep <= 0) {
@@ -132,10 +130,6 @@ export function airSigns(c: Ctx, art: Art, g: Game, view: View, px: number, cam:
     c.fillStyle = CREAM;
     c.fill();
     sprite(c, art, s.icon, s.x, y + r * 0.56, r * 1.2);
-    if (s.kind === "chore") {
-      sprite(c, art, "fx-yes", s.x + r * 0.85, y - r * 0.3, 32);
-      tag(c, "LEGIT", s.x, y + r + 26, "#3A4B2A", CREAM, 14 * px, GREEN);
-    }
   }
   const label = actionLabel(g);
   if (label && !g.grab && g.phase === "play") tag(c, view.touch ? label : `E   ${label}`, p.x, p.y + 34, nearDesk(g) ? "#3A4B2A" : INK, CREAM, 17 * px, GREEN);
@@ -149,7 +143,6 @@ export function airSigns(c: Ctx, art: Art, g: Game, view: View, px: number, cam:
   if (g.blocked > 0 && bossPhase(g) < 3) sprite(c, art, "fx-no", g.boss.x, g.boss.y - 210 + Math.sin(g.elapsed * 5) * 6, 70);
   if (g.duel) duel(c, g, px, view, cam);
   if (g.grab) grabbed(c, art, g, px);
-  if (g.trance) shout(c, `+${g.vibes} VIBES`, p.x, p.y - 190 + Math.sin(g.elapsed * 12) * 5, 34 * px, "#FFE27A", RED);
 }
 
 function beam(c: Ctx, g: Game, x1: number, y1: number, x2: number, y2: number) {
@@ -286,36 +279,51 @@ export function edges(c: Ctx, art: Art, g: Game, view: View, cam: Cam) {
   for (const q of g.pings) if (q.warn > 0 && Math.sin(g.elapsed * 22) > -0.3) point(q.x, q.y, RED, "ping3a", 30, true);
 }
 
-/** LEGIT! or LARP!, slammed across the screen. */
-export function stampOver(c: Ctx, g: Game, view: View) {
+/** Real work gets a tick. The other thing gets an achievement, with a sparkle. */
+export function stampOver(c: Ctx, art: Art, g: Game, view: View) {
   if (g.flash && !calm()) {
-    c.fillStyle = g.flash > 0 ? `rgba(143,203,79,${g.flash * 0.22})` : `rgba(229,80,60,${-g.flash * 0.28})`;
+    c.fillStyle = g.flash > 0 ? `rgba(190,230,140,${g.flash * 0.08})` : `rgba(255,214,130,${-g.flash * 0.16})`;
     c.fillRect(0, 0, view.width, view.height);
   }
   const s = g.stamp;
   if (!s) return;
-  // While you type, the stamp stays out of the way of the arrows.
-  const tall = view.height > view.width, side = !!g.duel || g.blocked > 14.5;
-  const size = Math.min(150, view.width * 0.17, view.height * 0.23) * (side ? 0.62 : 1), t = s.age, scale = t < 0.12 ? 2.3 - (t / 0.12) * 1.3 : 1 + Math.sin(Math.min(1, (t - 0.12) * 5) * Math.PI) * 0.06;
-  const color = s.legit ? "#4F7A2A" : "#B3382C", text = s.legit ? "LEGIT!" : "LARP!";
+  const phone = view.width < 640, size = phone ? 19 : 25, t = s.age, k = Math.min(1, t / 0.18), e = 1 - (1 - k) ** 3, words = s.text[0].toUpperCase() + s.text.slice(1);
   c.save();
-  c.globalAlpha = Math.min(1, (1.35 - t) * 4);
-  c.translate(side && !tall ? Math.max(size * 2.3, view.width * 0.2) : view.width / 2, view.height * (side ? (tall ? 0.64 : view.height < 520 ? 0.64 : 0.5) : tall ? 0.34 : 0.3));
-  c.rotate(s.legit ? -0.07 : 0.07);
-  c.scale(scale, scale);
-  c.font = `900 ${size}px Grandstander, system-ui, sans-serif`;
-  c.textAlign = "center";
+  c.globalAlpha = Math.min(1, (1.35 - t) * 5);
+  c.translate(view.width / 2, (phone ? 206 : 158) - (1 - e) * 60);
   c.textBaseline = "middle";
-  const w = c.measureText(text).width + size * 0.5, h = size * 1.18;
-  c.fillStyle = CREAM;
-  c.strokeStyle = color;
-  c.lineWidth = size * 0.085;
+  c.textAlign = "left";
+  c.font = `800 ${size}px Nunito, system-ui, sans-serif`;
+  const icon = size * 1.9, w = Math.max(c.measureText(words).width, s.legit ? 0 : size * 7.4) + icon + size * 1.7, h = s.legit ? size * 2 : size * 3;
+  c.fillStyle = s.legit ? CREAM : "#2B2118";
+  c.strokeStyle = s.legit ? INK : GOLD;
+  c.lineWidth = 3;
   c.beginPath();
-  c.roundRect(-w / 2, -h / 2, w, h, size * 0.12);
+  c.roundRect(-w / 2, -h / 2, w, h, s.legit ? 8 : h / 2);
   c.fill();
   c.stroke();
-  c.fillStyle = color;
-  c.fillText(text, 0, size * 0.04);
-  tag(c, s.text, 0, h * 0.5 + size * 0.26, INK, CREAM, Math.max(15, size * 0.18), color);
+  const x = -w / 2 + size * 0.6;
+  if (s.legit) {
+    // A pencil tick, drawn while you look.
+    const d = Math.min(1, t / 0.3), box = size * 1.05, y = -box / 2;
+    c.strokeRect(x, y, box, box);
+    c.strokeStyle = "#4F7A2A";
+    c.lineWidth = 5;
+    c.lineCap = "round";
+    c.beginPath();
+    c.moveTo(x + 3, y + box * 0.5);
+    c.lineTo(x + box * 0.42, y + box * 0.86);
+    if (d > 0.4) c.lineTo(x + box * (0.42 + 0.85 * ((d - 0.4) / 0.6)), y + box * (0.86 - 1.1 * ((d - 0.4) / 0.6)));
+    c.stroke();
+    c.fillStyle = INK;
+    c.fillText(words, x + icon, 1);
+  } else {
+    sprite(c, art, "fx-star", x + icon * 0.42, icon * 0.5, icon, { spin: Math.sin(t * 6) * 0.2 });
+    c.fillStyle = CREAM;
+    c.fillText(words, x + icon * 1.1, size * 0.5);
+    c.fillStyle = GOLD;
+    c.font = `700 ${size * 0.68}px Nunito, system-ui, sans-serif`;
+    c.fillText("Achievement unlocked", x + icon * 1.1, -size * 0.58);
+  }
   c.restore();
 }

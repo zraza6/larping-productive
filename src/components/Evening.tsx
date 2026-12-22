@@ -45,7 +45,7 @@ export default function Evening({ run, plan, art, save, onNext, onMenu, onTimer 
   const portrait = `/art/${hud?.face ?? "tom"}-${run.hero}.webp`;
   return (
     <main className="fixed inset-0 overflow-hidden bg-night select-none">
-      <canvas ref={deep} aria-hidden className={`absolute inset-0 h-full w-full ${view === "top" ? "invisible" : ""}`} />
+      <canvas ref={deep} aria-hidden className="absolute inset-0 h-full w-full" />
       <canvas ref={canvas} className="absolute inset-0 h-full w-full touch-none" aria-label="A house at night, a boss at your desk" onContextMenu={(e) => e.preventDefault()} {...pointer} />
       {hud && phase !== "over" && phase !== "send" && <TopBar hud={hud} plan={plan} run={run} view={view} touch={touch} onView={() => cycle()} onMap={() => openMap(true)} onPause={() => setPaused(true)} />}
       {hud?.room && phase === "play" && !hud.dueling && <p key={hud.room} className="room-name">{hud.room}</p>}
@@ -108,10 +108,10 @@ export default function Evening({ run, plan, art, save, onNext, onMenu, onTimer 
       {paused && (
         <Dialog label="Paused">
           <div className="grid gap-2 text-lg font-semibold">
-            <p className="flex items-center gap-3"><Sprite name="fx-yes" size={40} />Green is legit. It hurts him.</p>
-            <p className="flex items-center gap-3"><Sprite name="fx-mask" size={40} />Red is larp. It feeds him.</p>
-            <p className="flex items-center gap-3"><Sprite name="ping0a" size={40} />{touch ? "Not now" : "Space"} pushes them away.</p>
-            <p className="flex items-center gap-3"><Sprite name="clover" size={40} />Stand on grass, hold {touch ? "the button" : "E"}: larp gone.</p>
+            <p className="flex items-center gap-3"><Sprite name="fx-yes" size={40} />Your desk and your list make him smaller.</p>
+            <p className="flex items-center gap-3"><Sprite name="fx-star" size={40} />Everything else feels great.</p>
+            <p className="flex items-center gap-3"><Sprite name="ping0a" size={40} />{touch ? "Not now" : "Space"} sends messages and furniture away.</p>
+            <p className="flex items-center gap-3"><Sprite name="clover" size={40} />Stand on grass, hold {touch ? "the button" : "E"}: a clear head.</p>
           </div>
           <div className="mt-5 flex flex-wrap gap-2">
             <button className="btn btn-legit" autoFocus onClick={() => setPaused(false)}>Keep going</button>
@@ -159,7 +159,7 @@ function TopBar({ hud, plan, run, view, touch, onView, onMap, onPause }: {
         </div>
       </div>
       <div className="flex items-start gap-1.5 sm:gap-2">
-        <ul className="hud flex items-center gap-1 !p-1.5" aria-label="Legit chores tonight">
+        <ul className="hud flex items-center gap-1 !p-1.5" aria-label="Your list tonight">
           {hud.legit.map((c) => (
             <li key={c.id} title={c.id} className={`legit-chip ${c.state}`}><Sprite name={c.icon} size={30} />{c.state && <Sprite name={c.state === "done" ? "fx-yes" : "fx-no"} size={22} className="chip-mark" />}</li>
           ))}
@@ -174,12 +174,13 @@ function TopBar({ hud, plan, run, view, touch, onView, onMap, onPause }: {
         </button>
         <button className="hud text-sm font-bold" onClick={onPause} aria-label="Pause">II</button>
       </div>
-      <div className={`costume-meter ${hud.feels > 70 ? "is-hot" : ""}`} title="Costume">
-        <Sprite name="fx-mask" size={34} />
-        <span className="text-sm font-black">LARP</span>
-        <div><span style={{ width: `${hud.feels}%` }} /></div>
-        {hud.vibes > 0 && <strong>{hud.vibes.toLocaleString("en")} vibes</strong>}
-      </div>
+      {hud.feels > 0 && (
+        <div className="feel-meter">
+          <span>Feeling productive</span>
+          <div><i style={{ width: `${hud.feels}%` }} /></div>
+          <strong>{hud.feels}%</strong>
+        </div>
+      )}
     </div>
   );
 }

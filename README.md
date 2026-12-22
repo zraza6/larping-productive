@@ -2,9 +2,9 @@
 
 # LARPing Productive
 
-**Your procrastination is a boss fight. LEGIT hurts him. LARP feeds him.**
+**Your procrastination is a boss fight, and your house is on his side.**
 
-A comedy you play in the browser: full 3D from behind or through your own eyes, or pixel art from above. Pick the thing you are running from: the project, the exam, that one email. It lands on your desk as a monster with a health bar. Real work hurts him. Everything that only *feels* like work wakes up, smiles, and pulls you in.
+A 3D comedy you play in the browser, from behind, through your own eyes or from above. Pick the thing you are running from: the project, the exam, that one email. It lands on your desk as a monster with a health bar. Real work hurts him. Everything that only *feels* like work wakes up, smiles, and pulls you in.
 
 Built solo in one day for [Larpathon 2026](https://larpathon1.devpost.com/).
 
@@ -14,14 +14,16 @@ I am a student, and I am excellent at looking busy. I colour-code the plan, buil
 
 That is not laziness. It is a costume. I was larping as a productive person.
 
-So the game never lets you wonder which is which:
+So the game does what my evenings do. It never tells you that you are doing it. It just makes the wrong thing feel wonderful:
 
-| | LEGIT | LARP |
+| | A step of the real task | Anything else |
 |---|---|---|
-| Looks like | green rings, green footprints, a tick | red beams, a mask, a big friendly smile |
-| What it does | throws paper at the boss | feeds the boss, eats your time, dresses you up as a guru |
-| How it feels | small | **AMAZING. +500 VIBES!!!** |
-| What it is worth | your score | nothing. Vibes burn to zero at the end |
+| What you see | a pencil tick | golden light, confetti, *Achievement unlocked: One episode* |
+| What you hear | two quiet piano notes | bells |
+| What the meter says | nothing | **Feeling productive: 68%** |
+| What happens behind your back | he loses a heart | he gains one, and it gets later |
+
+Nobody explains this. You find out from the health bar, from the mirror in the bathroom, or from the phone call. In the morning everything that only felt like work burns down to zero.
 
 ![At the desk: a dance of arrows, and a nervous monster](docs/images/duel.webp)
 
@@ -29,24 +31,24 @@ So the game never lets you wonder which is which:
 
 ![The same evening from behind, through your own eyes and from above](docs/images/views.webp)
 
-Press <kbd>V</kbd> at any moment. It is the same evening, the same rules and the same monster. From above you see everything coming. From inside, the monster is taller than you, the floors shine, and the television is right behind you. The camera behind your head follows by itself, so one hand on the keyboard is enough.
+Press <kbd>V</kbd> at any moment. It is the same evening, the same rules and the same monster. From above the roof and the ceilings are gone and you look into the house like into a doll's house: the same furniture, the same lamps. From inside, the monster is taller than you, the floors shine, and the television is right behind you. The camera behind your head follows by itself, so one hand on the keyboard is enough.
 
-Press <kbd>M</kbd> for the map: both floors, tonight's chores, what wants to stop you, and one sentence that says what to do now.
+Press <kbd>M</kbd> for the map: both floors, tonight's chores, what else would be fun, and one sentence that says what to do now.
 
-![The map: both floors with tonight's chores in green and living things in red](docs/images/map.webp)
+![The map: both floors of the house, tonight's list, and everything that would rather have you](docs/images/map.webp)
 
 ## How a night goes
 
 1. **Work.** Stand at the desk and hit the arrows. A full line is one real step of your real task, and one real hit.
-2. **He throws you out.** After three steps he has had enough and sits on your keyboard. Do one of tonight's three green chores to get him off. The first time it happens, the phone rings: it is Tomorrow You, and they have a question.
-3. **Everything else wants you.** The television, the bed, the planner and the unwashed plates come alive when you walk past. Push them away with **Not now**, or fall into two and a half seconds of fake happiness.
+2. **He throws you out.** After three steps he has had enough and sits on your keyboard. Do one of the three chores on tonight's list to get him off. The first time it happens, the phone rings: it is Tomorrow You, and they have a question.
+3. **Everything else wants you.** The television, the bed, the planner and the unwashed plates come alive when you walk past. Push them away with **Not now**, or fall into two and a half seconds of pure happiness.
 4. **He gets angry.** Dodge the paper. Shake off the messages.
 5. **He gets small.** Almost done, he shrinks, panics and runs through the house. Catch him three times. The last hit never comes from paper, only from you.
 6. **Send it.** One big red button.
 
 | | |
 |---|---|
-| ![The television has woken up and is pulling the player in with a red beam](docs/images/lure.webp) | ![A power cut: a flashlight, an angry monster, and the breaker is in the garage](docs/images/powercut.webp) |
+| ![The television has woken up and is pulling the player in with warm light](docs/images/lure.webp) | ![A power cut: a flashlight, an angry monster, and the breaker is in the garage](docs/images/powercut.webp) |
 | ![A message has grabbed the player, who has to shake it off](docs/images/grabbed.webp) | ![The big red send button](docs/images/send.webp) |
 
 ## Why it might actually help
@@ -54,9 +56,9 @@ Press <kbd>M</kbd> for the map: both floors, tonight's chores, what wants to sto
 | In real life | In the game | What you practise |
 |---|---|---|
 | The task feels huge, so you avoid it | It has a health bar, and every tiny step takes a piece off | Cutting a task until it stops being scary |
-| Everything looks like work | The dishes can be green tonight and red tomorrow | Asking "does this matter tonight?" |
+| Everything looks like work | The dishes can be on your list tonight and an excuse tomorrow | Asking "does this matter tonight?" |
 | Messages pretend to be urgent | The more serious one pretends to be, the faster it flies | Saying "Not now" |
-| Fake progress feels better than real progress | Larp gives you confetti and a fanfare, and the boss a snack | Not trusting the feeling |
+| Fake progress feels better than real progress | The nicer it sounds and sparkles, the less it did | Not trusting the feeling |
 | You lie to yourself about it | Tomorrow You phones and asks | Being honest without beating yourself up |
 
 When the evening ends, the game hands you **the first real step of your real task and a real two-minute timer**. That part is not a game.
@@ -67,7 +69,7 @@ When the evening ends, the game hands you **the first real step of your real tas
 - **The third time you play in a day, it confronts you** about playing a game about avoiding your project.
 - **You can answer the phone out loud.** Tomorrow You listens, and decides.
 - **The mirror shows the truth:** rested, exhausted, or dressed as a productivity guru.
-- **You can touch grass.** Stand on the lawn, hold the button, larp gone.
+- **You can touch grass.** Stand on the lawn, hold the button, clear head.
 - **Tomorrow it asks** whether you kept the promise you left with.
 
 ## What is in the house
@@ -93,7 +95,7 @@ There is nothing to type. Keyboard, mouse, touch and gamepad all work.
 | Do it, or start working | <kbd>E</kbd> | big button | A |
 | Hit the arrows at the desk | arrows or <kbd>WASD</kbd> | arrow pad | D-pad |
 | Not now | <kbd>Space</kbd> | Not now | B |
-| Shake off a message | <kbd>R</kbd> | Reset the larp | X |
+| Shake off a message | <kbd>R</kbd> | Tap the button | X |
 | Pause | <kbd>Esc</kbd> | top right | |
 
 ## The AI
@@ -101,8 +103,8 @@ There is nothing to type. Keyboard, mouse, touch and gamepad all work.
 The AI never decides whether you win. It decides what your evening is about, and whether you get away with your excuses:
 
 1. **It plans your night.** The monster you pick becomes eight real steps for that kind of task, plus the messages that would tempt you away from it.
-2. **It writes your excuses.** Tomorrow You calls in the first minute of every evening, and again whenever you are in full costume, and asks what you did. From what really happened in the game, the AI writes three answers: one honest, two gloriously hollow. Tap the honest one and you win back twenty minutes.
-3. **It listens.** Say the answer in your own words instead, and it compares them with the facts and rules **LEGIT** or **LARP**.
+2. **It writes your excuses.** Tomorrow You calls in the first minute of every evening, and again whenever you feel 100% productive, and asks what you did. From what really happened in the game, the AI writes three answers: one honest, two gloriously hollow. Tap the honest one and you win back twenty minutes.
+3. **It listens.** Say the answer in your own words instead, and it compares them with the facts and tells you which it was: honest, or very convincing.
 4. **It has the last word.** The morning after, Tomorrow You comments on one specific thing you did.
 5. **It reviews your dinner.** Three things from the fridge, one pot, one dramatic food critic.
 
@@ -110,9 +112,9 @@ It uses free models from Google: `gemini-3.5-flash-lite` and `gemma-4-31b-it`, a
 
 ## Scoring
 
-100 for every real hit, 800 for finishing, 6 per minute left before midnight, 150 per sticker, and small bonuses for good chores, notes and shaking off messages. You lose 60 for every larp, 15 for every message that got you, 10 for every paper ball in the face and 40 for really leaving the tab.
+100 for every real hit, 800 for finishing, 6 per minute left before midnight, 150 per sticker, and small bonuses for good chores, notes and shaking off messages. You lose 60 for every detour, 15 for every message that got you, 10 for every paper ball in the face and 40 for really leaving the tab.
 
-Vibes are worth exactly nothing. There is a test for that.
+Feeling productive is worth exactly nothing. There is a test for that.
 
 ## How the puzzles are checked
 
@@ -120,17 +122,17 @@ Every evening comes from a seed, so it can be replayed and tested. `npm test` ru
 
 - **Nothing is out of reach.** A path finder walks from the hallway to every chore, helper, note and living thing on the real collision map, stairs included.
 - **You can always walk away.** For each piece of living furniture, a test proves you can escape its pull.
-- **A thousand evenings make sense.** Three different real chores each time, and nothing is ever green and red at once.
-- **The point of the game holds.** Robots play whole evenings through the real rules. Honest ones win. Larping never does. And everybody gets the phone call.
+- **A thousand evenings make sense.** Three different real chores each time, and nothing is ever on your list and an excuse at once.
+- **The point of the game holds.** Robots play whole evenings through the real rules. Honest ones win. Pretending never does. And everybody gets the phone call.
 - **The AI cannot break the game.** Broken, empty and failing answers are all tested, and so is the request limit. An AI call without exactly one honest answer is thrown away.
 
 ```text
 $ npm run simulate
 night  player    wins   ends    larps
-1      honest    100%   20:30   0.2
-1      careless  100%   21:35   2.7
-1      larper      0%   24:00  13.4
-4      careless   75%   22:35   3.0
+1      honest    100%   20:00   0.1
+1      careless  100%   21:00   1.9
+1      larper      0%   24:00  13.8
+4      careless  100%   21:36   2.2
 ```
 
 ## How it is built
@@ -139,8 +141,8 @@ night  player    wins   ends    larps
 flowchart LR
   Player -->|keys, touch, gamepad, voice| UI[React screens]
   UI --> Engine[Game rules<br/>plain TypeScript]
-  Engine --> Canvas[View from above<br/>Canvas 2D]
-  Engine --> Deep[Views from inside<br/>WebGL 2]
+  Engine --> Deep[The house, from three sides<br/>WebGL 2]
+  Engine --> Canvas[Signs, hands, messages<br/>Canvas 2D]
   Engine --> Sound[Web Audio]
   UI -->|what happened tonight| API[Next.js API routes]
   API --> Gemini[Gemini and Gemma]
@@ -152,8 +154,8 @@ flowchart LR
 |---|---|
 | `src/game/engine` | The rules: boss, duel, living things, messages. No React and no canvas, so robots can play too |
 | `src/game/content` | Every word and number: tasks, chores, lures, messages, stickers |
-| `src/game/render` | The night, 5,200 blades of grass, the beams, the stamps |
-| `src/game/first` | The 3D views: a small WebGL renderer, the house and its furniture built by code, the characters' bones |
+| `src/game/first` | The three views: a small WebGL renderer, the house and its furniture built by code, the characters' bones |
+| `src/game/render` | Signs and bubbles, and a flat version of the game for devices without WebGL 2 |
 | `src/components` | Screens, health bar, phone calls and mini-games |
 | `src/server`, `src/app/api` | The AI, kept on the server together with its key |
 | `tools`, `tests` | Robots, balance simulator and tests |
@@ -173,14 +175,14 @@ Open http://localhost:3000. It works without a key. For the AI, copy `.env.examp
 
 - The free AI quota is shared by everyone who plays. When it runs out, the house rules take over until it resets.
 - The request limit is kept in memory for each server instance, so it slows abuse down rather than stopping it.
-- The 3D views need WebGL 2. Without it, the game stays in the view from above. On a slow graphics chip it lowers the resolution by itself.
+- The game needs WebGL 2 to look like the pictures. Without it, you get a flat drawing of the house from above. On a slow graphics chip it lowers the resolution by itself.
 - Answering out loud needs a browser with speech recognition, and some browsers send the recording to their own speech service. Tapping an answer always works.
 - Scores, stickers and promises stay in your browser. There is no online leaderboard, and scores are not protected against cheating.
-- The recorded voices are in English.
+- The texts are in English.
 - For players 18 and over, because of the terms of the AI service.
 
 ## Credits
 
-Designed and built by [zraza6](https://github.com/zraza6) with Claude Code as pair programmer. Pictures and films were generated for this game with Higgsfield (Nano Banana 3, Seedream 5.5, Seedance 2.6 and Meshy for the 3D models), and voices, sounds and music with ElevenLabs. The sparks and smoke come from three free CC0 packs by Kenney, para and Sinestesia. Details in [docs/ART_AND_SOUND.md](docs/ART_AND_SOUND.md).
+Designed and built by [zraza6](https://github.com/zraza6) with Claude Code as pair programmer. Pictures and films were generated for this game with Higgsfield (Nano Banana 3, Seedream 5.5, Seedance 2.6 and Meshy for the 3D models), and sounds and music with ElevenLabs. The sparks and smoke come from three free CC0 packs by Kenney, para and Sinestesia. Details in [docs/ART_AND_SOUND.md](docs/ART_AND_SOUND.md).
 
 The advice on the hidden notes follows research on [procrastination and mood](https://pmc.ncbi.nlm.nih.gov/articles/PMC5608091), [how we weigh unpleasant tasks](https://www.psychologicalscience.org/news/releases/why-we-procrastinate-and-how-to-stop.html) and [if-then plans](https://www.psychologytoday.com/ca/blog/dont-delay/201001/implementation-intentions-facilitate-action-control).

@@ -12,7 +12,7 @@ import { BOSS_HP, bossPhase, pet, type Game, type WorldTask } from "./state";
 export const PULSE_RADIUS = 220;
 export const PULSE_COOLDOWN = 4.5;
 
-/** Mash to break free. If you make it, the message gave you no larp at all. */
+/** Mash to break free. If you make it, the message cost you nothing. */
 export function shake(g: Game) {
   if (g.phase !== "play" || !g.grab) return;
   g.grab.presses++;
@@ -24,7 +24,7 @@ export function shake(g: Game) {
   g.stats.resets++;
   g.stats.bonus += bonus;
   addFeels(g, -10);
-  float(g, "LARP RESET!", true);
+  float(g, "Shook it off", true);
   show(g, "blast", g.player.x, g.player.y, 60, 200, 0.45);
   burst(g, g.player.x, g.player.y - 60, 16, ["#7C9A4E", "#FAF4E6"], 280);
   sound(g, "notnow");
@@ -145,7 +145,7 @@ export function notNow(g: Game) {
   g.balls = g.balls.filter((b) => b.age < 0 || Math.hypot(b.tx - p.x, b.ty - p.y) > PULSE_RADIUS);
   const dazed = dazeLures(g, PULSE_RADIUS), sent = before - g.pings.length;
   g.stats.sent += sent;
-  float(g, sent + dazed > 1 ? `NOT NOW ×${sent + dazed}` : "NOT NOW", true);
+  float(g, sent + dazed > 1 ? `Not now ×${sent + dazed}` : "Not now", true);
   checkChallenges(g);
 }
 

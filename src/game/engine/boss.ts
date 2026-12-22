@@ -9,7 +9,7 @@ import { ANGRY_HP, BOSS_HP, CHASE_HP, bossPhase, legitLeft, type Game } from "./
 const ROAM = [{ x: 1765, y: 500 }, { x: 1900, y: 580 }, { x: 1465, y: 590 }, { x: 1180, y: 580 }, { x: 1465, y: 880 }, { x: 2280, y: 600 }];
 const HIDE = [
   { x: 1465, y: 890 }, { x: 1080, y: 560 }, { x: 2280, y: 620 }, { x: 1700, y: 890 }, { x: 1230, y: 890 }, { x: 1465, y: 1290 }, { x: 2300, y: 1180 },
-  { x: 1465, y: 420 }, { x: 1800, y: 575 }, { x: 640, y: 1240 }, { x: 420, y: 820 },
+  { x: 1465, y: 440 }, { x: 1800, y: 575 }, { x: 640, y: 1240 }, { x: 420, y: 820 },
 ];
 
 /** Sends something flying at the boss. It counts when it lands. */
@@ -49,7 +49,7 @@ export function throwOut(g: Game) {
   g.shake = 0.6;
   sound(g, "hit");
   float(g, "OUT!", false, b.x, b.y - 210);
-  say(g, busy ? "He is sitting on your keyboard. Do something LEGIT!" : "He is sitting on your keyboard. Catch your breath.", 4);
+  say(g, busy ? "He is sitting on your keyboard. Do something from your list!" : "He is sitting on your keyboard. Catch your breath.", 4);
 }
 
 function land(g: Game, damage: number) {
@@ -72,7 +72,7 @@ function land(g: Game, damage: number) {
     b.hp = Math.min(BOSS_HP + 4, b.hp - damage);
     bossPose(g, "eat", 1.5);
     sound(g, "boss-laugh");
-    burst(g, b.x, b.y - 90, 8, ["#B3382C"], 200, "fx-mask", 30);
+    burst(g, b.x, b.y - 90, 8, ["#FFD98A"], 200, "fx-star", 30);
     float(g, `+${-damage}`, false, b.x, b.y - 210);
   }
   const after = bossPhase(g);
@@ -139,7 +139,7 @@ function catchHim(g: Game) {
   g.grab = null;
   g.task = null;
   g.phase = "send";
-  sound(g, "fanfare");
+  sound(g, "good");
   checkChallenges(g, true);
 }
 
@@ -152,7 +152,6 @@ export function runBoss(g: Game, dt: number) {
       sound(g, "hit");
       puff(g, b.x, b.y - 10, 9);
       show(g, "dust", b.x, b.y, 2, 620, 0.95, "#EAD9B8", true);
-      sound(g, "project");
     }
     return;
   }

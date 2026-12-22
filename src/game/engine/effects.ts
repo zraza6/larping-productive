@@ -52,12 +52,10 @@ export function bossPose(g: Game, name: string, seconds: number) {
   g.boss.poseFor = seconds;
 }
 
-/** The big stamp in the middle of the screen, with a tiny freeze so it lands. */
+/** Something got done, or felt like it. The fake one always looks and sounds nicer. */
 export function stamp(g: Game, legit: boolean, text: string) {
   g.stamp = { legit, text, age: 0 };
-  g.freeze = 0.09;
-  g.shake = Math.max(g.shake, legit ? 0.35 : 0.25);
+  g.freeze = 0.05;
   g.flash = legit ? 1 : -1;
-  sound(g, "stamp");
-  sound(g, legit ? "say-legit" : "say-larp");
+  sound(g, legit ? "stamp" : "fanfare");
 }

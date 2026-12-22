@@ -5,8 +5,8 @@ import { H, ROOMS, UP, W, upstairs } from "@/game/world";
 import { Sprite } from "./ui";
 
 const FLOORS = [
-  { name: "Downstairs and outside", image: "/art/map-small.webp", x: 0, y: 0, w: W, h: H },
-  { name: "Upstairs", image: "/art/map-up-small.webp", ...UP },
+  { name: "Downstairs and outside", image: "/art/plan-down.webp", x: 0, y: 0, w: W, h: H },
+  { name: "Upstairs", image: "/art/plan-up.webp", ...UP },
 ];
 const RED: Mark["kind"] = "larp";
 
@@ -52,7 +52,7 @@ export default function HouseMap({ g, hero, touch, onClose }: { g: Game; hero: s
           </div>
           <div className="grid gap-x-6 gap-y-3 sm:grid-cols-3">
             <section>
-              <h3 className="list-head text-legit">Legit tonight</h3>
+              <h3 className="list-head text-legit">On your list</h3>
               <ul>
                 {chores.map((c) => (
                   <li key={c.name} className="map-row"><Sprite name={c.icon} size={30} /><span className={c.done ? "line-through opacity-60" : ""}><b>{c.name}</b> {where(c)}</span>{(c.done || c.missed) && <Sprite name={c.done ? "fx-yes" : "fx-no"} size={24} />}</li>
@@ -68,7 +68,7 @@ export default function HouseMap({ g, hero, touch, onClose }: { g: Game; hero: s
               </ul>
             </section>
             <section>
-              <h3 className="list-head text-larp">Keep away</h3>
+              <h3 className="list-head">Could also be fun</h3>
               <ul className="flex flex-wrap gap-1.5">
                 {all.filter((m) => m.kind === RED).map((c) => <li key={c.name} title={c.name}><Sprite name={c.icon} size={42} /></li>)}
               </ul>

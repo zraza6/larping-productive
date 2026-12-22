@@ -100,6 +100,7 @@
     object-fit: cover;
     object-position: 62% 40%;
   }
+  .film.is-off { opacity: 0; }
   .film-title {
     position: absolute;
     inset-inline: 0;
@@ -204,10 +205,7 @@
   .hearts span { flex: 1; height: 18px; border-radius: 3px; background: rgb(250 244 230 / 0.16); transition: background 0.25s; }
   .hearts .full { background: linear-gradient(#ff7a5c, #c23a28); }
   .hearts .extra { background: linear-gradient(#ffd45c, #d08a1e); }
-  .costume-meter { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; width: min(17rem, 60vw); color: #ffe27a; text-shadow: 0 2px 0 #2f2a24; }
-  .costume-meter > div { flex: 1; height: 12px; border-radius: 99px; border: 2px solid #2f2a24; background: rgb(28 25 21 / 0.75); overflow: hidden; }
-  .costume-meter > div span { display: block; height: 100%; background: repeating-linear-gradient(115deg, #e5503c 0 9px, #f6a24a 9px 18px); transition: width 0.25s; }
-  .costume-meter.is-hot { animation: jolt 0.4s linear infinite; }
+
   .view-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 9px; font-size: 0.72rem; font-weight: 800; line-height: 1.1; }
   .view-btn:hover { background: #2f2a24; }
 
@@ -263,22 +261,20 @@
   .pad > .pad-keys.is-touch button { width: 78px; height: 78px; }
   .pad > .pad-keys button:active { background: #8fcb4f; translate: 0 3px; }
 
-  .versus { position: fixed; inset: 0; overflow: hidden; background: linear-gradient(112deg, #17403a 50%, #5d141b 50.2%); color: #faf4e6; cursor: pointer; }
-  .vs-side { position: absolute; bottom: 0; text-align: center; }
-  .vs-side p { position: absolute; bottom: 7%; left: 50%; translate: -50%; white-space: nowrap; font-family: var(--font-title), system-ui, sans-serif; font-size: clamp(1.4rem, min(6vw, 9vh), 4.4rem); font-weight: 900; text-shadow: 0 4px 0 #2f2a24, 0 0 20px #1c1915; }
-  .vs-left { left: 2%; animation: from-left 0.45s cubic-bezier(0.2, 1.3, 0.4, 1); }
-  .vs-left img { height: min(74vh, 52vw); }
-  .vs-right { right: 4%; animation: from-right 0.45s cubic-bezier(0.2, 1.3, 0.4, 1) 0.12s both; }
-  .vs-boss { height: min(78vh, 48vw); animation: stomp 0.45s ease-in-out infinite alternate; transform-origin: bottom; }
-  .vs-word { position: absolute; top: 44%; left: 50%; translate: -50% -50%; font-family: var(--font-title), system-ui, sans-serif; font-size: clamp(4rem, 15vw, 11rem); font-weight: 900; color: #f6d860; text-shadow: 0 7px 0 #2f2a24; animation: slam 0.35s ease-in 0.4s both; }
-  .vs-rules { position: absolute; inset: 4% 0 auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 26px; }
-  .vs-rules p { display: flex; align-items: center; gap: 10px; border-radius: 12px; border: 4px solid #2f2a24; padding: 6px 20px 6px 10px; font-size: clamp(1.05rem, 2.8vw, 1.9rem); animation: pop 0.3s ease-out 0.7s both; }
+  .feel-meter { grid-column: 1 / -1; display: flex; align-items: center; gap: 9px; width: min(21rem, 78vw); color: #ffe9b8; font-size: 0.9rem; font-weight: 700; text-shadow: 0 1px 3px #0c1514, 0 0 10px #0c1514; animation: pop 0.3s ease-out; }
+  .feel-meter > div { flex: 1; height: 8px; border-radius: 99px; background: rgb(12 21 20 / 0.7); overflow: hidden; }
+  .feel-meter i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #f0b93a, #ffe9a8); transition: width 0.35s ease-out; }
+  .versus { position: fixed; inset: 0; overflow: hidden; background: #0c1514; color: #faf4e6; cursor: pointer; }
+  .versus::after { content: ""; position: absolute; inset: 45% 0 0; background: linear-gradient(transparent, rgb(8 16 15 / 0.88)); }
+  .vs-picture { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; animation: lean 6s ease-out both; }
+  .vs-names { position: absolute; z-index: 1; inset: auto 0 6%; display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline; gap: 2vw; padding-inline: 4vw; font-family: var(--font-title), system-ui, sans-serif; font-size: clamp(1.8rem, min(6vw, 10vh), 4.8rem); line-height: 1; font-weight: 900; }
+  .vs-names p:first-child { text-align: right; }
+  .vs-names i { font-size: 0.55em; font-style: normal; font-weight: 700; color: #f0b93a; }
   .vs-night { position: absolute; bottom: 3%; left: 50%; translate: -50%; font-size: 1.5rem; font-weight: 800; }
   @media (max-aspect-ratio: 1/1) {
-    .versus { background: linear-gradient(168deg, #5d141b 50%, #17403a 50.2%); }
-    .vs-left { bottom: 0; } .vs-left img { height: 40vh; }
-    .vs-right { top: 17%; bottom: auto; } .vs-boss { height: 36vh; }
-    .vs-word { top: 53%; }
+    .vs-picture { inset: 9vh auto auto -47vw; width: 200vw; height: auto; max-width: none; }
+    .versus::after { inset: 40% 0 0; }
+    .vs-names { inset: auto 0 12%; grid-template-columns: 1fr; justify-items: center; gap: 4px; font-size: clamp(2.4rem, 12vw, 4rem); text-align: center; }
   }
 
   .talk { display: grid; gap: 12px; }
@@ -395,5 +391,7 @@
 @keyframes pop { from { transform: scale(0.94) translateY(10px); opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .drop, .flip, .wiggle, .pop, .reset-btn, .ringed, .play-btn, .is-ready, .is-hot, .boil, .ringing, .vs-boss, .bossbar { animation: none; }
+  .drop, .flip, .wiggle, .pop, .reset-btn, .ringed, .play-btn, .is-ready, .boil, .ringing, .vs-picture, .bossbar { animation: none; }
 }
+
+@keyframes lean { from { scale: 1.09; } to { scale: 1; } }

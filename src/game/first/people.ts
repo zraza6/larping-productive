@@ -16,7 +16,7 @@ import type { Rect, Shape } from "./puff";
 
 type UV = [number, number, number, number, number, number, number, number];
 const hex = (s: string, a = 1): RGBA => [parseInt(s.slice(1, 3), 16) / 255, parseInt(s.slice(3, 5), 16) / 255, parseInt(s.slice(5, 7), 16) / 255, a];
-const GREEN = "#7ED04A", RED = "#FF4A34";
+const GREEN = "#7ED04A", RED = "#FF4A34", GLOW = "#FFC766";
 const NOTE = ["#F2D24B", "#E88BB0", "#8FCB4F", "#F0924A", "#C9A6E4"];
 
 /** These have real furniture to be while they sleep. */
@@ -178,10 +178,10 @@ export function gather(c: Crowd, g: Game, look: Looker, sheet: { w: number; h: n
     const lift = z + (on ? Math.abs(Math.sin(tt * 4.5)) * 7 * k : 0), side = l.id === "mow" ? Math.PI / 2 : 0;
     if ((on || !BUILT.has(l.id)) && !("tall" in s && sculpt(l.id, s.x, s.y, lift, s.tall * (1 + k * 0.1) * pop, turn - side, { sx: 1 - w, sy: 1 + w, spin: on ? Math.sin(tt * 4.5) * 0.08 : 0, gloss: 0.16, glow: on ? 0.22 : 0 }))) stand(`${l.id}${on ? 1 : 0}`, s.x, s.y, z + (on ? Math.abs(Math.sin(tt * 4.5)) * 7 * k : 0), s.size * (1 + k * 0.14) * pop, { sx: 1 - w, sy: 1 + w, spin: on ? Math.sin(tt * 4.5) * 0.09 : 0, turn, shape: on ? "puff" : s.shape, thick: s.thick });
     if (k <= 0.02) continue;
-    halo(s.x, s.y, z + at.size * 0.5, at.size * 2.3, RED, 0.2 * k);
-    circle(at.x, at.y, PULL * k * (0.96 + Math.sin(t * 5) * 0.03), RED, 0.5 * k);
-    lie(c.shade, cellUv(Math.floor(t * 16) % 16, effects.rows.ring), at.x, at.y, 2, PULL * k, PULL * k * 1.5, hex(RED, 0.5 * k), t * 0.5);
-    for (let i = 0; i < 3; i++) circle(at.x, at.y, PULL * (1 - ((t * 0.7 + i / 3) % 1)), RED, 0.25 * k);
+    halo(s.x, s.y, z + at.size * 0.5, at.size * 2.3, GLOW, 0.24 * k);
+    circle(at.x, at.y, PULL * k * (0.96 + Math.sin(t * 5) * 0.03), GLOW, 0.42 * k);
+    lie(c.shade, cellUv(Math.floor(t * 16) % 16, effects.rows.ring), at.x, at.y, 2, PULL * k, PULL * k * 1.5, hex(GLOW, 0.42 * k), t * 0.5);
+    for (let i = 0; i < 3; i++) circle(at.x, at.y, PULL * (1 - ((t * 0.7 + i / 3) % 1)), GLOW, 0.2 * k);
     if (!l.pulling) continue;
     // The beam: from its smile to your chest.
     const z1 = z + s.size * 0.5, dx = p.x - s.x, dy = p.y - s.y, len = Math.hypot(dx, dy) || 1, end = Math.max(0.2, 1 - 46 / len), nx = -dy / len, ny = dx / len, x2 = s.x + dx * end, y2 = s.y + dy * end;
@@ -216,7 +216,7 @@ export function gather(c: Crowd, g: Game, look: Looker, sheet: { w: number; h: n
     });
   }
 
-  // Paper from above, paper from you, masks from them.
+  // Paper from above, paper from you, and the stars you earned for nothing.
   for (const q of g.balls) {
     const k = Math.max(0, Math.min(1, q.age / q.time));
     circle(q.tx, q.ty, 48, RED, 0.45 + k * 0.55);
@@ -229,7 +229,7 @@ export function gather(c: Crowd, g: Game, look: Looker, sheet: { w: number; h: n
     const at = (s: number) => [f.x + (b.x - f.x) * s, f.y + 62 + (b.y - f.y - 62) * s, 74 + 26 * s + Math.sin(s * Math.PI) * 90] as const, e = k * k * (3 - 2 * k), legit = f.damage > 0;
     for (let i = 1; i < 7; i++) {
       const [x, y, z] = at(Math.max(0, e - i * 0.035));
-      halo(x, y, z, 46 - i * 5, legit ? "#CFF0A0" : RED, 0.5 - i * 0.06);
+      halo(x, y, z, 46 - i * 5, legit ? "#CFF0A0" : GLOW, 0.5 - i * 0.06);
     }
     const [x, y, z] = at(e);
     stand(f.sprite, x, y, z - 22, 46, { spin: t * 11, thick: 0.4 });
@@ -248,7 +248,7 @@ export function gather(c: Crowd, g: Game, look: Looker, sheet: { w: number; h: n
     const k = 1 - q.age / q.life, y = q.y0 + 62, z = Math.max(1, 62 + q.y0 - q.y);
     if (q.sprite === "fx-puff") up(c.shade, cell("circle5"), q.size * (1 + q.age * 2.2), q.size * (1 + q.age * 2.2), q.x, y, z - q.size / 2, { tint: [0.92, 0.8, 0.62, 0.5 * k] });
     else if (q.sprite) cast(q.sprite, q.x, y, z - q.size / 2, q.size * (q.sprite === "fx-puff" ? 0.6 + q.age * 1.4 : Math.min(1, k * 2)), { spin: q.sprite === "fx-star" ? 0 : q.spin * q.age });
-    else up(c.flat, [0, 0, 1, 0, 1, 1, 0, 1], q.size, q.size * 0.7, q.x, y, z, { spin: q.spin * q.age, tint: hex(q.color.length === 7 ? q.color : "#FFFFFF"), sx: Math.min(1, k * 2.2) });
+    else up(c.flat, [0, 0, 1, 0, 1, 1, 0, 1], q.size * 0.6, q.size * 0.42, q.x, y, z, { spin: q.spin * q.age, tint: hex(q.color.length === 7 ? q.color : "#FFFFFF"), sx: Math.min(1, k * 2.2) });
   }
   for (const s of g.shows) {
     // A blast on your own nose would only blind you.

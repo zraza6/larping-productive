@@ -46,7 +46,7 @@ export function answersLocally(f: Facts): Answers {
     { text: "Honestly? Basically done.", legit: false, reply: "I'm standing in front of it. It waved at me." },
     { text: "I work best under pressure anyway.", legit: false, reply: "You have never once worked best under pressure." },
     { text: "First I had to get in the zone.", legit: false, reply: "You decorated the zone." },
-    { text: larp ? `Technically, ${larp} IS research.` : "Research. Lots of research.", legit: false, reply: "Beautiful. Absolute larp." },
+    { text: larp ? `Technically, ${larp} IS research.` : "Research. Lots of research.", legit: false, reply: "Beautiful. None of it happened." },
   ];
   const a = pick(speeches, n), b = pick(speeches, n + 2);
   const options = [a, b];

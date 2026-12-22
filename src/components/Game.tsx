@@ -10,7 +10,7 @@ import * as storage from "@/game/storage";
 import Evening from "./Evening";
 import Menu from "./Menu";
 import { freshSeed, voiceOf, type Run } from "./types";
-import { Dialog, Film, RealTimer, Typed } from "./ui";
+import { Dialog, RealTimer, Title, Typed } from "./ui";
 import Versus from "./Versus";
 
 type Screen = { at: "menu" } | { at: "talk"; run: Run; plays: number } | { at: "versus"; run: Run; plan?: Plan; art?: Art } | { at: "play"; run: Run; plan: Plan; art: Art };
@@ -25,7 +25,6 @@ export default function Game() {
 
   const fight = useCallback(async (run: Run) => {
     setScreen({ at: "versus", run });
-    if (run.night === 1) void audio.play("intro");
     try {
       const [plan, art] = await Promise.all([askPlan(run.task), loadArt(run.hero)]);
       setScreen((s) => (s.at === "versus" && s.run === run ? { at: "versus", run, plan, art } : s));
@@ -53,7 +52,7 @@ export default function Game() {
       {screen.at === "menu" && <Menu save={save} day={day} onStart={start} onTimer={setTimer} />}
       {screen.at === "talk" && (
         <main className="menu relative min-h-dvh">
-          <Film name="title" loop />
+          <Title hero={screen.run.hero} />
           <Dialog label="A word from Tomorrow You">
             <div className="talk">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -82,7 +81,7 @@ export default function Game() {
         <RealTimer
           step={timer}
           onDone={() => {
-            void audio.play("fanfare");
+            void audio.play("good");
             const { promise, kept } = storage.load();
             storage.update({ kept: kept + 1, promise: promise ? { ...promise, kept: true } : null });
           }}

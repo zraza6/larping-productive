@@ -23,7 +23,7 @@ export function Send({ onSent }: { onSent: () => void }) {
       setHits(hits + 1);
       if (hits + 1 < need) return;
       done.current = true;
-      void audio.play("fanfare");
+      void audio.play("good");
       setTimeout(onSent, 900);
     };
   });
@@ -55,7 +55,7 @@ export function Ending({ run, plan, outcome, touch, onNext, onMenu, onTimer }: {
   const [show, setShow] = useState(false);
   const [best, setBest] = useState(false);
   const [copied, setCopied] = useState(false);
-  const once = useRef(false), started = useRef({ facts, plan, run, stickers, total, won, voice });
+  const once = useRef(false), started = useRef({ facts, plan, run, stickers, total, won });
 
   useEffect(() => {
     if (once.current) return;
@@ -70,13 +70,13 @@ export function Ending({ run, plan, outcome, touch, onNext, onMenu, onTimer }: {
       setBest(record);
       setShow(true);
       void audio.play("stamp");
-      if (!s.won) setTimeout(() => void audio.play(`final-${s.voice}`), 900);
+      setTimeout(() => void audio.play(s.won ? "good" : "bad"), 900);
     }, 2600);
   }, []);
 
   const over = run.mode === "endless" && left > MAX_LEFT;
   const share = async () => {
-    const text = `LARPing Productive: ${won ? "LEGIT. I beat" : "LARP. I lost to"} ${plan.name}\n${total} real points, ${vibes} burned vibes\n"${said?.reply ?? ""}"`;
+    const text = `LARPing Productive: ${won ? "I actually finished" : "I basically finished"} ${plan.name}.\n${total} real points, ${vibes} that only felt like it\n"${said?.reply ?? ""}"`;
     try {
       if (touch && navigator.share) await navigator.share({ text, url: location.origin });
       else await navigator.clipboard.writeText(`${text}\n${location.origin}`);
@@ -85,7 +85,7 @@ export function Ending({ run, plan, outcome, touch, onNext, onMenu, onTimer }: {
   };
   return (
     <div className="fixed inset-0 z-20 bg-night">
-      <Film name={won ? "morning" : "midnight"} />
+      <Film name={won ? "morning" : `midnight-${run.hero}`} />
       {!show && <p className="film-title">{won ? "He's finished." : "Midnight."}</p>}
       {show && (
         <Dialog label="The morning after" wide clear>
@@ -93,12 +93,12 @@ export function Ending({ run, plan, outcome, touch, onNext, onMenu, onTimer }: {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={`/art/${won ? "proud" : outcome.facts.larps.length > 1 ? "guru" : "tom"}-${run.hero}.webp`} alt="" />
             <div>
-              <Stamp legit={won} />
+              <Stamp legit={won}>{won ? "Actually done" : "Basically done"}</Stamp>
               <p className="mt-2 min-h-14 text-lg leading-snug">{said && <Typed text={said.reply} high={voice === "f"} />}</p>
               {said && <By source={said.source} />}
               <div className="mt-2 flex flex-wrap items-end gap-x-6 gap-y-1">
                 <p className="font-display text-5xl leading-none font-black text-legit"><Count from={0} to={total} ms={1500} delay={1700} /><span className="ml-2 font-sans text-sm font-bold">{best ? "real, new best!" : "real points"}</span></p>
-                {vibes > 0 && <p className="vibes"><Count from={vibes} to={0} ms={1500} delay={500} /> vibes</p>}
+                {vibes > 0 && <p className="vibes"><Count from={vibes} to={0} ms={1500} delay={500} /> that only felt like it</p>}
               </div>
               {stickers.length > 0 && <ul className="mt-3 flex gap-2">{stickers.map((id) => <li key={id} title={CHALLENGES[id].text} className="flex items-center gap-1 rounded-full bg-parchment px-2 py-1 text-sm font-semibold"><Sprite name={CHALLENGES[id].icon} size={24} />{CHALLENGES[id].name}</li>)}</ul>}
             </div>

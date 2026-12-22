@@ -85,7 +85,7 @@ export function render(c: Ctx, g: Game, art: Art, view: View, dt: number) {
   c.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
   edges(c, art, g, view, cam);
   if (g.trance) trance(c, g, view);
-  stampOver(c, g, view);
+  stampOver(c, art, g, view);
   midnight(c, g, view);
 }
 
@@ -120,7 +120,7 @@ function actors(c: Ctx, art: Art, g: Game) {
   if (g.task?.id === "vacuum") {
     things.push({ y: p.y + 3, draw: () => sprite(c, art, "vacuum", p.x + p.facing * 40, p.y + 8, 100, { flip: p.facing < 0 }) });
     for (const b of g.task.bunnies) things.push({ y: b.y, draw: () => { shadow(c, b.x, b.y, 13, 5); sprite(c, art, "bunny", b.x, b.y + 3 - Math.abs(Math.sin(t * 6 + b.x)) * 11, 42, { flip: b.x < p.x }); } });
-  } else if (g.legit.includes("vacuum") && !g.choresDone.includes("vacuum")) things.push({ y: 880, draw: () => sprite(c, art, "vacuum", 1268, 884, 88) });
+  } else if (g.legit.includes("vacuum") && !g.choresDone.includes("vacuum")) things.push({ y: 700, draw: () => sprite(c, art, "vacuum", 1252, 704, 88) });
   if (g.task?.id !== "trash" && !g.choresDone.includes("trash")) things.push({ y: 950, draw: () => sprite(c, art, "trash", 1664, 954, 50) });
   NOTES.forEach((n, i) => {
     if (!g.notes[i]) things.push({ y: n.y, draw: () => sprite(c, art, "note", n.x, n.y + 4, 26, { sy: 1 + Math.sin(t * 3 + i) * 0.1, spin: Math.sin(t * 2 + i) * 0.15 }) });
@@ -188,10 +188,10 @@ export function trance(c: Ctx, g: Game, view: View) {
   const x = view.width / 2, y = view.height / 2, r = Math.hypot(x, y);
   c.save();
   c.translate(x, y);
-  c.rotate(g.elapsed * 0.9);
+  c.rotate(g.elapsed * 0.35);
   c.globalAlpha = 0.16;
   for (let i = 0; i < 16; i += 2) {
-    c.fillStyle = i % 4 ? "#FFE27A" : "#E5503C";
+    c.fillStyle = i % 4 ? "#FFE27A" : "#FFF3D0";
     c.beginPath();
     c.moveTo(0, 0);
     c.arc(0, 0, r, (i / 16) * Math.PI * 2, ((i + 1) / 16) * Math.PI * 2);

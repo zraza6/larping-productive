@@ -3,7 +3,7 @@
 import { PINGS } from "../content";
 import { actionLabel, bossPhase, lure, nearDesk, nearest, objective, stations, type Game } from "../engine";
 import { bossHeight, bossName } from "../render/actors";
-import { CREAM, GREEN, INK, RED, shout, sprite, tag, type Art, type Ctx, type View } from "../render/art";
+import { CREAM, GOLD, GREEN, INK, RED, shout, sprite, tag, type Art, type Ctx, type View } from "../render/art";
 import { midnight, trance } from "../render/scene";
 import { duel, stampOver } from "../render/signs";
 import { toward, upstairs } from "../world";
@@ -26,21 +26,19 @@ export function over(c: Ctx, art: Art, hands: HTMLImageElement, g: Game, cam: Ca
   };
   /** Signs shrink with distance, but never below what you can read. */
   const near = (w: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, 330 / w));
-  const seen = (x: number, y: number) => blocked(cam.eye.x, cam.eye.y, x, y) > 0.97;
+  const top = look.kind === "top", seen = (x: number, y: number) => top || blocked(cam.eye.x, cam.eye.y, x, y) > 0.97;
   const play = g.phase === "play", busy = !!g.duel || !!g.trance;
 
   if (play && !g.trance) {
-    // Red things talk.
+    // Some of the furniture talks.
     for (const l of g.lures) {
       if (upstairs(lure(l.id)) !== upstairs(p)) continue;
       const o = lure(l.id), on = l.awake > 0.35, q = at(o.bx, o.by + 8, o.size * 1.15 + (o.by < 400 || o.by > 780 && o.by < 806 ? 50 : 0));
       if (!q.ok || q.w > 1500 || !seen(o.bx, o.by + 24)) continue;
       const k = near(q.w, 0.7, 1.5);
       if (on) {
-        sprite(c, art, "fx-mask", q.x - 74 * k, q.y + 8 * k + Math.sin(t * 6) * 5, 48 * k, { spin: Math.sin(t * 5) * 0.2 });
-        tag(c, o.says, q.x, q.y - 22 * k, CREAM, INK, 19 * k, RED);
-        tag(c, "LARP", q.x, q.y + 16 * k, RED, CREAM, 17 * k, INK);
-      } else if (l.asleep <= 0) shout(c, "z".repeat(1 + (Math.floor(t * 1.5) % 3)), q.x, q.y - ((t * 12) % 14), 20 * k, RED, CREAM);
+        tag(c, o.says, q.x, q.y - 12 * k + Math.sin(t * 3) * 3, CREAM, INK, 19 * k, GOLD);
+      } else if (l.asleep <= 0) shout(c, "z".repeat(1 + (Math.floor(t * 1.5) % 3)), q.x, q.y - ((t * 12) % 14), 18 * k, CREAM, INK);
       else if (l.asleep > 8) shout(c, "@_@", q.x, q.y, 20 * k, CREAM, INK);
     }
     const close = nearest(g);
@@ -65,10 +63,6 @@ export function over(c: Ctx, art: Art, hands: HTMLImageElement, g: Game, cam: Ca
       c.fillStyle = CREAM;
       c.fill();
       sprite(c, art, s.icon, q.x, q.y + r * 0.56, r * 1.2);
-      if (s.kind === "chore") {
-        sprite(c, art, "fx-yes", q.x + r * 0.85, q.y - r * 0.3, 32 * k);
-        if (clear) tag(c, "LEGIT", q.x, q.y + r + 26 * k, "#3A4B2A", CREAM, 15 * k, GREEN);
-      }
       c.globalAlpha = 1;
     }
     for (const q of g.pings) {
@@ -95,7 +89,28 @@ export function over(c: Ctx, art: Art, hands: HTMLImageElement, g: Game, cam: Ca
   const far = play && !busy ? objective(g) : null, goal = far && toward(p, far);
   if (goal) {
     const rel = Math.atan2(Math.sin(Math.atan2(goal.y - p.y, goal.x - p.x) - look.yaw), Math.cos(Math.atan2(goal.y - p.y, goal.x - p.x) - look.yaw)), q = at(goal.x, goal.y, 70);
-    if (!q.ok || Math.abs(rel) > 1) {
+    if (top) {
+      // From above, the arrow sits at the edge of the picture on the side where the thing is.
+      const a = Math.atan2((goal.y - p.y) * 0.9, goal.x - p.x), sx = q.ok ? q.x : vw / 2 + Math.cos(a) * 4000, sy = q.ok ? q.y : vh / 2 + Math.sin(a) * 4000, x = Math.max(54, Math.min(vw - 54, sx)), y = Math.max(150, Math.min(vh - 150, sy)), r = 26 + Math.sin(t * 6) * 2;
+      if (x !== sx || y !== sy) {
+        const to = Math.atan2(sy - y, sx - x);
+        c.fillStyle = GREEN;
+        c.strokeStyle = INK;
+        c.lineWidth = 3;
+        c.beginPath();
+        c.moveTo(x + Math.cos(to) * (r + 19), y + Math.sin(to) * (r + 19));
+        c.lineTo(x + Math.cos(to + 0.5) * r, y + Math.sin(to + 0.5) * r);
+        c.lineTo(x + Math.cos(to - 0.5) * r, y + Math.sin(to - 0.5) * r);
+        c.closePath();
+        c.fill();
+        c.stroke();
+        c.beginPath();
+        c.arc(x, y, r, 0, Math.PI * 2);
+        c.fill();
+        c.stroke();
+        sprite(c, art, goal.icon, x, y + 18, 38);
+      }
+    } else if (!q.ok || Math.abs(rel) > 1) {
       const s = rel > 0 ? 1 : -1, x = vw / 2 + s * (vw / 2 - 58), y = vh * 0.5, r = 28 + Math.sin(t * 6) * 2;
       c.fillStyle = GREEN;
       c.strokeStyle = INK;
@@ -125,11 +140,11 @@ export function over(c: Ctx, art: Art, hands: HTMLImageElement, g: Game, cam: Ca
   if (g.grass > 0) ring(c, vw / 2, vh * 0.5, 70, GREEN, g.grass, 10);
   if (g.duel) duel(c, g, Math.min(1.25, Math.max(1, vw / 1100)), view, { x: 0, y: 0, w: vw, h: vh, zoom: 1 }, { x: vw / 2, y: vh * (vh > vw ? (eyes ? 0.44 : 0.3) : eyes ? 0.5 : 0.76) });
   if (g.grab) inYourFace(c, art, g, vw, vh, unit);
-  // A red pull from the side it comes from.
+  // A warm pull from the side it comes from.
   const pull = g.lures.find((l) => l.pulling);
   if (pull && !g.trance) {
     const o = lure(pull.id), q = at(o.bx, o.by, o.size * 0.5), x = q.w > 10 ? q.x : (Math.sin(Math.atan2(o.by - p.y, o.bx - p.x) - look.yaw) > 0 ? vw : 0), y = q.w > 10 ? q.y : vh / 2;
-    c.strokeStyle = "rgba(255,90,66,.5)";
+    c.strokeStyle = "rgba(255,214,130,.4)";
     for (let i = 0; i < 22; i++) {
       const a = (i / 22) * Math.PI * 2 + i, k = 1 - ((t * 1.3 + i * 0.37) % 1), r1 = Math.max(vw, vh) * (0.25 + k * 0.7);
       c.lineWidth = 2 + k * 5;
@@ -160,9 +175,8 @@ export function over(c: Ctx, art: Art, hands: HTMLImageElement, g: Game, cam: Ca
   }
   if (g.trance) {
     trance(c, g, view);
-    shout(c, `+${g.vibes} VIBES`, vw / 2, vh * 0.72 + Math.sin(t * 12) * 5, Math.min(54, vw * 0.09), "#FFE27A", RED);
   }
-  stampOver(c, g, view);
+  stampOver(c, art, g, view);
   midnight(c, g, view);
 }
 

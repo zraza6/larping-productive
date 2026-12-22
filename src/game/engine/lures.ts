@@ -3,6 +3,7 @@
 import { LURES } from "../content";
 import { launch } from "./boss";
 import { addFeels, confetti, float, show, sound, stamp } from "./effects";
+import { roomAt } from "../world";
 import type { Game } from "./state";
 
 const WAKE = 230;
@@ -11,6 +12,13 @@ const CATCH = 36;
 const TRANCE = 2.7;
 
 export const lure = (id: string) => LURES.find((l) => l.id === id)!;
+
+const OUTSIDE = /^(Garden|Driveway|Sidewalk|Front yard|)$/;
+/** Nothing calls you through a wall. */
+function together(a: { x: number; y: number }, b: { x: number; y: number }) {
+  const one = roomAt(a.x, a.y), two = roomAt(b.x, b.y);
+  return one === two || (OUTSIDE.test(one) && OUTSIDE.test(two));
+}
 
 /** Pulls the player and returns true when something is dragging them. */
 export function runLures(g: Game, dt: number) {
@@ -32,7 +40,7 @@ export function runLures(g: Game, dt: number) {
   for (const l of g.lures) {
     const at = lure(l.id), d = Math.hypot(at.x - p.x, at.y - p.y);
     l.asleep = Math.max(0, l.asleep - dt);
-    const near = l.asleep <= 0 && d < WAKE && !g.duel && g.phase === "play";
+    const near = l.asleep <= 0 && d < WAKE && together(p, at) && !g.duel && g.phase === "play";
     l.awake = Math.max(0, Math.min(1, l.awake + (near ? dt * 2.2 : -dt * 1.6)));
     if (near && !l.spoke) {
       l.spoke = true;
@@ -61,10 +69,9 @@ function fall(g: Game, id: (typeof LURES)[number]["id"]) {
   g.streak = 0;
   stamp(g, false, at.excuse);
   confetti(g, g.player.x, g.player.y - 100, 40);
-  float(g, "+500 VIBES!!!", false);
-  show(g, "shock", g.player.x, g.player.y, 3, 480, 0.8, "#E5503C", true);
-  sound(g, "fanfare");
-  launch(g, at.x, at.y - 80, "fx-mask", -1, 0.7);
+  float(g, "So productive!", true);
+  show(g, "shock", g.player.x, g.player.y, 3, 480, 0.8, "#FFD98A", true);
+  launch(g, at.x, at.y - 80, "fx-star", -1, 0.7);
 }
 
 /** "Not now" makes them dizzy. */

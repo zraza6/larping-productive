@@ -30,10 +30,8 @@ export default function Call({ hero, facts, onDone }: { hero: HeroId; facts: Fac
     ear.current?.abort();
     setVerdict(v);
     void audio.play("stamp");
-    // The second larp of an evening does not get applause any more.
-    const again = !v.legit && first.thrown + first.larps.length > 3;
-    setTimeout(() => void audio.play(`${v.legit ? "legit" : again ? "repeat" : "larp"}-${voice}`), 300);
-  }, [first, voice]);
+    setTimeout(() => void audio.play(v.legit ? "good" : "bad"), 300);
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -80,7 +78,7 @@ export default function Call({ hero, facts, onDone }: { hero: HeroId; facts: Fac
         <div>
           {verdict ? (
             <>
-              <Stamp legit={verdict.legit} />
+              <Stamp legit={verdict.legit}>{verdict.legit ? "Honest" : "Very convincing"}</Stamp>
               <p className="mt-3 min-h-14 text-xl leading-snug"><Typed text={verdict.reply} high={voice === "f"} /></p>
               <By source={verdict.source} />
               <button className={`btn mt-3 ${verdict.legit ? "btn-legit" : "btn-larp"}`} autoFocus onClick={() => onDone(verdict.legit)}>Hang up</button>

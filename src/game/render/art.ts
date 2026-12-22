@@ -12,6 +12,7 @@ export const GREEN = "#8FCB4F";
 export const RED = "#E5503C";
 export const INK = "#2F2A24";
 export const CREAM = "#FAF4E6";
+export const GOLD = "#FFD27A";
 
 function image(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {

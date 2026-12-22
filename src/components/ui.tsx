@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import atlas from "@/game/atlas.json";
 import { blip } from "@/game/audio";
-import type { HeroId } from "@/game/content";
+import { HEROES, type HeroId } from "@/game/content";
 
 const RECTS = atlas.rects as unknown as Record<string, [number, number, number, number]>;
 
@@ -72,7 +72,7 @@ export function Typed({ text, high = true }: { text: string; high?: boolean }) {
   );
 }
 
-export const Stamp = ({ legit }: { legit: boolean }) => <p className={`stamp ${legit ? "text-legit" : "text-larp"}`}>{legit ? "LEGIT" : "LARP"}</p>;
+export const Stamp = ({ legit, children }: { legit: boolean; children: string }) => <p className={`stamp ${legit ? "text-legit" : "text-larp"}`}>{children}</p>;
 
 /** Always say who answered: the model, or the rules we wrote for when it is not there. */
 export const By = ({ source }: { source: "ai" | "rules" }) => (
@@ -97,12 +97,24 @@ export function Count({ from, to, ms, delay = 0 }: { from: number; to: number; m
 }
 
 /** A short film behind whatever comes next. */
-export function Film({ name, loop = false }: { name: "title" | "morning" | "midnight"; loop?: boolean }) {
+export function Film({ name }: { name: "morning" | `midnight-${HeroId}` }) {
+  return <video className="film" src={`/video/${name}.mp4`} autoPlay muted playsInline preload="auto" aria-hidden tabIndex={-1} />;
+}
+
+/** Whoever you picked, standing in front of what they avoid. The picture is there at once and starts to move when the film has loaded. */
+export function Title({ hero }: { hero: HeroId }) {
+  const [moving, setMoving] = useState("");
   return (
-    <video
-      className="film" src={`/video/${name}.mp4`} poster={name === "title" ? "/art/key.webp" : undefined} autoPlay muted playsInline loop={loop} preload="auto"
-      aria-hidden tabIndex={-1}
-    />
+    <>
+      {HEROES.map((h) => (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img key={h.id} className={`film ${h.id === hero ? "" : "is-off"}`} src={`/art/key-${h.id}.webp`} alt="" aria-hidden />
+      ))}
+      <video
+        key={hero} className={`film ${moving === hero ? "" : "is-off"}`} src={`/video/title-${hero}.mp4`} autoPlay muted playsInline loop preload="auto" aria-hidden tabIndex={-1}
+        onPlaying={() => setMoving(hero)}
+      />
+    </>
   );
 }
 

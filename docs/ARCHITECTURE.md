@@ -31,22 +31,26 @@ The evening is always in one phase: `play`, `mini`, `call`, `mirror`, `mom`, `se
 
 ## One map, four users
 
-Each floor of the house is one large picture. `world.ts` describes it as boxes you cannot walk through, rooms, lawns and lamps. `path.ts` turns those boxes into a grid and finds the way through it. The boss uses it to run away, the green footprints use it to lead you, the robots use it to play, and the tests use it to prove that nothing is out of reach.
+`world.ts` describes each floor as boxes you cannot walk through, rooms, lawns and lamps. `path.ts` turns those boxes into a grid and finds the way through it. The boss uses it to run away, the green footprints use it to lead you, the robots use it to play, and the tests use it to prove that nothing is out of reach.
 
 The upper floor lies in the same plane, south of the street, where nobody can walk. So collisions, living things, messages and path finding work there without a single new rule. Only the stairs know the secret: both ends are neighbours in the path finder, and stepping on one moves you to the other behind a closing curtain.
 
-## Drawing
+## Drawing without WebGL
 
-- **Order:** ground, signs on the floor, everything that stands from back to front, then the night, then beams, badges and stamps on top, so green and red stay readable in the dark.
-- **Camera:** follows you, and leans in for duels, messages and larps.
+This flat version is only used when a device has no WebGL 2.
+
+- **Order:** ground, signs on the floor, everything that stands from back to front, then the night, then beams, badges and signs on top.
+- **Camera:** follows you, and leans in for duels and messages.
 - **Night** (`night.ts`): a sheet of darkness at a sixth of the resolution, with soft holes where there is light. Scaling it up blurs it for free.
 - **Grass** (`lawn.ts`): 5,200 blades painted once on their own canvas. The mower erases them.
 - **Sprites** (`art.ts`): one atlas for 153 pictures, plus a walking sheet and an action sheet per character. The same atlas is used by the HTML interface.
 - Phones load a smaller version of the map.
 
-## Drawing from inside
+## Drawing the house
 
-`src/game/first` draws the same evening in 3D, with WebGL 2 and no library.
+`src/game/first` draws the evening in 3D, with WebGL 2 and no library, for all three views.
+
+- **From above** nothing is rebuilt. Ceilings, lamps and roofs are kept in their own batches and simply not drawn, and one number in the shader cuts every wall at the height of a table. The map in the game is a photograph taken straight down with the same camera.
 
 - **The house** (`house.ts`, `upstairs.ts`) is built once from the same coordinates as the collision map, so what you see is what you bump into. The furniture (`furniture.ts`) is made of boxes, tubes and balls with a small carpenter's kit (`kit.ts`).
 - **Surfaces** (`tiles.ts`) are twelve sharp repeating pictures: oak, plaster, wallpaper, panels, tiles, grass, asphalt. Their joints and grain catch the light.
@@ -67,7 +71,7 @@ Four small mechanics cover ten chores: `Scrub`, `Sort`, `Stop` and `Cook`. They 
 
 ## Leaving the tab
 
-`useEvening.ts` listens for `visibilitychange`. When the page is hidden the sound stops, and the title starts calling you back. When you return after two seconds or more, `cameBack()` adds larp in proportion to the time you were gone. Nothing about where you went is known or stored.
+`useEvening.ts` listens for `visibilitychange`. When the page is hidden the sound stops, and the title starts calling you back. When you return after two seconds or more, `cameBack()` makes you feel more productive in proportion to the time you were gone. Nothing about where you went is known or stored.
 
 ## What is saved
 

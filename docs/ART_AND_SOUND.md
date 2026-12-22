@@ -34,12 +34,13 @@ The house is painted in daylight. Dusk, lamps, television flicker, fireflies, th
 
 ## Sound
 
-Voices, effects and music generated with ElevenLabs.
+Effects and music generated with ElevenLabs. Nobody shouts at you: everything sounds like the thing it is.
 
-- An announcer calls LEGIT and LARP like a fighting game.
-- The boss laughs, shouts and, in the end, squeaks.
-- Tomorrow You has two voices, to match the four characters.
-- The television, the bed, the planner, the plates and the radio each have a personality.
+- A phone buzzes on wood, a fridge opens with a pop, a wardrobe creaks, somebody plays four notes on the piano upstairs.
+- Real work is a pencil tick and two quiet piano notes. The wrong thing gets the shiny bells. That is on purpose.
+- The boss chuckles with his mouth closed, grunts and, in the end, gulps.
+- You hear your own steps.
+- Every recording is measured when it loads: silence at the start is skipped and all of them are brought to one level. Loops fade into their own beginning, so you never hear where they start again.
 - What the AI writes is not read aloud. It types itself with a small murmur, made from one oscillator.
 
 Sound files are loaded when they are first needed.

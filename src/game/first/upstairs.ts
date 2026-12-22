@@ -4,23 +4,23 @@ import { UP, up } from "../world";
 import * as f from "./furniture";
 import { Batch, WHITE, type GL, type V3 } from "./gl";
 import { Kit } from "./kit";
-import { Mason, raise, type Room } from "./tiles";
+import { CUT, Mason, raise, type Room } from "./tiles";
 
 const HIGH = 212;
 /** In the units of the picture, like the walls you bump into. `face` is what each side looks like. */
 type Look = "flower" | "plain" | "cream" | "siding";
 type Wall = { at: readonly [u1: number, v1: number, u2: number, v2: number]; front?: Look; back?: Look; west?: Look; east?: Look };
 const WALLS: Wall[] = [
-  { at: [211, 75, 586, 202], front: "flower" }, { at: [598, 75, 1003, 202], front: "flower" }, { at: [1015, 75, 1389, 202], front: "plain" },
-  { at: [586, 75, 598, 310], west: "flower", east: "flower" }, { at: [1003, 75, 1015, 310], west: "flower", east: "plain" },
-  { at: [195, 75, 211, 310], east: "flower" }, { at: [195, 310, 211, 493], east: "cream" }, { at: [195, 493, 211, 762], east: "flower" },
-  { at: [1389, 75, 1405, 310], west: "plain" }, { at: [1389, 310, 1405, 493], west: "cream" }, { at: [1389, 493, 1405, 762], west: "flower" },
-  { at: [211, 310, 408, 422], front: "cream", back: "flower", east: "cream" }, { at: [482, 310, 763, 422], front: "cream", back: "flower", west: "cream", east: "cream" },
-  { at: [837, 310, 1009, 422], front: "cream", back: "flower", west: "cream" }, { at: [1009, 310, 1118, 422], front: "cream", back: "plain", east: "cream" }, { at: [1192, 310, 1389, 422], front: "cream", back: "plain", west: "cream" },
-  { at: [211, 493, 408, 613], front: "flower", back: "cream", east: "flower" }, { at: [482, 493, 590, 613], front: "flower", back: "cream", west: "flower" },
-  { at: [1010, 493, 1118, 613], front: "flower", back: "cream", east: "flower" }, { at: [1192, 493, 1389, 613], front: "flower", back: "cream", west: "flower" },
-  { at: [586, 493, 597, 677], west: "flower", east: "cream", front: "cream" }, { at: [586, 735, 597, 762], west: "flower", east: "cream", back: "cream" },
-  { at: [1003, 493, 1015, 677], west: "cream", east: "flower", front: "cream" }, { at: [1003, 735, 1015, 762], west: "cream", east: "flower", back: "cream" },
+  { at: [211, 186, 586, 202], front: "flower" }, { at: [598, 186, 1003, 202], front: "flower" }, { at: [1015, 186, 1389, 202], front: "plain" },
+  { at: [586, 186, 598, 372], west: "flower", east: "flower" }, { at: [1003, 186, 1015, 372], west: "flower", east: "plain" },
+  { at: [195, 186, 211, 378], east: "flower" }, { at: [195, 378, 211, 536], east: "cream" }, { at: [195, 536, 211, 762], east: "flower" },
+  { at: [1389, 186, 1405, 378], west: "plain" }, { at: [1389, 378, 1405, 536], west: "cream" }, { at: [1389, 536, 1405, 762], west: "flower" },
+  { at: [211, 372, 408, 384], front: "cream", back: "flower", east: "cream" }, { at: [482, 372, 763, 384], front: "cream", back: "flower", west: "cream", east: "cream" },
+  { at: [837, 372, 1009, 384], front: "cream", back: "flower", west: "cream" }, { at: [1009, 372, 1118, 384], front: "cream", back: "plain", east: "cream" }, { at: [1192, 372, 1389, 384], front: "cream", back: "plain", west: "cream" },
+  { at: [211, 530, 408, 542], front: "flower", back: "cream", east: "flower" }, { at: [482, 530, 590, 542], front: "flower", back: "cream", west: "flower" },
+  { at: [1010, 530, 1118, 542], front: "flower", back: "cream", east: "flower" }, { at: [1192, 530, 1389, 542], front: "flower", back: "cream", west: "flower" },
+  { at: [586, 530, 597, 677], west: "flower", east: "cream", front: "cream" }, { at: [586, 735, 597, 762], west: "flower", east: "cream", back: "cream" },
+  { at: [1003, 530, 1015, 677], west: "cream", east: "flower", front: "cream" }, { at: [1003, 735, 1015, 762], west: "cream", east: "flower", back: "cream" },
   { at: [211, 750, 592, 762], back: "flower", front: "siding" }, { at: [592, 750, 745, 762], back: "cream", front: "siding", east: "cream" },
   { at: [858, 750, 1009, 762], back: "cream", front: "siding", west: "cream" }, { at: [1009, 750, 1389, 762], back: "flower", front: "siding" },
 ];
@@ -33,10 +33,10 @@ export const LOFT_LAMPS = [[398, 262], [800, 275], [1200, 262], [640, 457], [104
 const HOLE = { ...up(600, 517), x2: up(838, 0).x, y2: up(0, 638).y };
 
 const ROOMS: Record<Look, Room> = { flower: "bedroom", plain: "office", cream: "living", siding: "siding" };
-export type Loft = { shell: Mason; panes: Batch; map: Batch; built: Batch; swaps: Record<string, Batch>; decor: f.Decor[] };
+export type Loft = { shell: Mason; roof: Mason; lid: Batch; hung: Batch; cap: Batch; panes: Batch; map: Batch; built: Batch; swaps: Record<string, Batch>; decor: f.Decor[] };
 
 export function buildUpstairs(gl: GL): Loft {
-  const shell = new Mason(gl), panes = new Batch(gl, true), map = new Batch(gl, true), built = new Batch(gl, true);
+  const shell = new Mason(gl), top = new Mason(gl), lid = new Batch(gl, true), hung = new Batch(gl, true), cap = new Batch(gl, true), panes = new Batch(gl, true), map = new Batch(gl, true), built = new Batch(gl, true);
   const swaps = Object.fromEntries(LOFT_SWAPS.map((id) => [id, new Batch(gl, true)]));
   const X = (u: number) => up(u, 0).x, Y = (v: number) => up(0, v).y;
   const lie = (x1: number, y1: number, x2: number, y2: number) => shell.floor("oak", x1, y1, x2, y2);
@@ -61,6 +61,9 @@ export function buildUpstairs(gl: GL): Loft {
     decor.push({ model, x: X(u), y: Y(v), z: 0, h, turn: ((90 + turn) * Math.PI) / 180, deep, spare: b });
   };
   const k = new Kit(built), at = (u: number, v: number, turn = 0, z = 0, s = 1, kit = k) => kit.at(X(u), Y(v), turn, z, s), swap = (id: (typeof LOFT_SWAPS)[number], u: number, v: number, turn = 0) => at(u, v, turn, 0, 1, new Kit(swaps[id]));
+  const over = new Kit(cap).at(0, 0);
+  for (const b of LOFT_WALLS) over.face("black", [b.x1, b.y1, CUT], [b.x2, b.y1, CUT], [b.x2, b.y2, CUT], [b.x1, b.y2, CUT], false, 1.25);
+  k.batch = lid;
   // A ceiling over everything but the balcony, beams, and a lamp in every room.
   k.at(0, 0);
   for (let i = 0; i < 20; i++) for (let j = 0; j < 9; j++) {
@@ -73,10 +76,11 @@ export function buildUpstairs(gl: GL): Loft {
   k.at(0, 0);
   for (let i = 0; i < 16; i++) {
     const a = X(180) + ((X(1420) - X(180)) * i) / 16, b = X(180) + ((X(1420) - X(180)) * (i + 1)) / 16;
-    for (let j = 0; j < 3; j++) shell.quad("shingle", [[a, Y(740) - j * 70, 240 + j * 42], [b, Y(740) - j * 70, 240 + j * 42], [b, Y(784) - j * 70, 200 + j * 42], [a, Y(784) - j * 70, 200 + j * 42]], { from: [a, (3 - j) * 80] });
+    for (let j = 0; j < 3; j++) top.quad("shingle", [[a, Y(740) - j * 70, 240 + j * 42], [b, Y(740) - j * 70, 240 + j * 42], [b, Y(784) - j * 70, 200 + j * 42], [a, Y(784) - j * 70, 200 + j * 42]], { from: [a, (3 - j) * 80] });
   }
   k.box("woodDark", X(180), Y(782), 194, X(1420), Y(785), 206);
 
+  k.batch = built;
   // Down the stairs: walls that go down, and steps between them.
   const { x, y, x2, y2 } = HOLE;
   k.at(0, 0).face("cream", [x, y, 0], [x2, y, 0], [x2, y, -HIGH], [x, y, -HIGH], false, 0.86).face("cream", [x, y2, 0], [x2, y2, 0], [x2, y2, -HIGH], [x, y2, -HIGH], false, 0.7).face("cream", [x, y, 0], [x, y2, 0], [x, y2, -HIGH], [x, y, -HIGH], false, 0.74).face("woodDark", [x, y, -HIGH], [x2, y, -HIGH], [x2, y2, -HIGH], [x, y2, -HIGH], false, 0.7);
@@ -99,6 +103,7 @@ export function buildUpstairs(gl: GL): Loft {
   rail(X(592), Y(809), X(1009), Y(809), 62);
   rail(X(592), Y(764), X(592), Y(809), 62);
   rail(X(1009), Y(764), X(1009), Y(809), 62);
+  k.batch = hung;
   // The way out to the balcony.
   k.at(0, 0).box("paintCream", X(745) - 6, Y(748), 0, X(745) + 3, Y(764), 170).box("paintCream", X(858) - 3, Y(748), 0, X(858) + 6, Y(764), 170).box("paintCream", X(745) - 6, Y(748), 162, X(858) + 6, Y(764), HIGH, { k: 0.96 });
 
@@ -107,6 +112,7 @@ export function buildUpstairs(gl: GL): Loft {
   f.windowIn(k, panes, X(211), Y(454), 60, 40, 100, 270);
   f.windowIn(k, panes, X(1389), Y(454), 60, 40, 100, 90);
   f.windowIn(k, panes, X(1252), Y(202), 64, 36, 96, 0);
+  k.batch = built;
   // Rugs.
   at(418, 266);
   f.rug(k, 116, 44, "navy", "gold", "red");
@@ -114,19 +120,21 @@ export function buildUpstairs(gl: GL): Loft {
   f.rug(k, 180, 52, "red", "navy", "gold");
   at(800, 457);
   f.rug(k, 200, 37, "plum", "gold", "navy");
-  at(352, 690);
+  at(372, 662);
   f.roundRug(k, 114, 68);
   at(1284, 268);
   f.roundRug(k, 72, 42);
 
   const picture = (u: number, v: number, w: number, h: number, z: number, crop: readonly [number, number, number, number]) => {
+    k.batch = hung;
     at(u, v).box("woodDark", -w, 0, z - h, w, 4, z + h);
+    k.batch = built;
     map.quad([[X(u) - w + 5, Y(v) + 4.6, z + h - 5], [X(u) + w - 5, Y(v) + 4.6, z + h - 5], [X(u) + w - 5, Y(v) + 4.6, z - h + 5], [X(u) - w + 5, Y(v) + 4.6, z - h + 5]], [crop[0] / 2720, crop[1] / 1530, crop[2] / 2720, crop[1] / 1530, crop[2] / 2720, crop[3] / 1530, crop[0] / 2720, crop[3] / 1530], WHITE, [X(u), Y(v) + 30]);
   };
   const HILLS = [930, 196, 1000, 246] as const, LAKE = [1177, 672, 1238, 718] as const;
-  picture(588, 422, 36, 26, 130, LAKE);
-  picture(270, 613, 36, 26, 130, HILLS);
-  picture(536, 613, 26, 20, 132, LAKE);
+  picture(588, 384, 36, 26, 130, LAKE);
+  picture(270, 542, 36, 26, 130, HILLS);
+  picture(536, 542, 26, 20, 132, LAKE);
 
   // Game room.
   at(418, 214).box("woodLight", -72, -14, 30, 72, 18, 35).box("wood", -66, -10, 0, -58, 14, 30).box("wood", 58, -10, 0, 66, 14, 30).box("woodDark", -66, -10, 8, 66, 12, 12).box("black", -46, -8, 12, -10, 12, 20).box("steel", 8, -8, 12, 44, 12, 19);
@@ -185,14 +193,14 @@ export function buildUpstairs(gl: GL): Loft {
   f.palm(k, 0.42);
 
   // Corridor and landing.
-  for (const u of [314, 1285]) at(u, 422).box("brass", -4, 0, 122, 4, 5, 136).tube("shade", 0, 11, 134, 152, 12, 8, 10, { k: 1.9 });
-  at(246, 436);
+  for (const u of [314, 1285]) at(u, 384).box("brass", -4, 0, 122, 4, 5, 136).tube("shade", 0, 11, 134, 152, 12, 8, 10, { k: 1.9 });
+  at(246, 398);
   f.palm(k, 0.92);
-  at(294, 438);
+  at(294, 400);
   f.palm(k, 0.56);
-  at(1320, 438);
+  at(1320, 400);
   f.snake(k, 0.9);
-  at(1364, 436);
+  at(1364, 398);
   f.palm(k, 0.86);
   at(987, 580, 90);
   f.dresser(k, 112, 20, 62);
@@ -203,17 +211,17 @@ export function buildUpstairs(gl: GL): Loft {
   at(987, 610, 90, 62).box("woodDark", -10, -3, 0, 10, 1, 24, { lean: [0, -4] });
 
   // Guest room.
-  real("bed", 270, 660, 0, 108, (k) => f.bed(k.at(X(270), Y(655))));
-  at(350, 624);
+  real("bed", 270, 589, 0, 108, (k) => f.bed(k.at(X(270), Y(584))));
+  at(350, 553);
   f.nightstand(k);
-  at(538, 628);
+  at(538, 557);
   f.dresser(k, 56, 18, 62);
-  at(560, 628, 0, 62);
+  at(560, 557, 0, 62);
   f.vase(k);
-  at(516, 624, 0, 62).box("woodDark", -9, -2, 0, 9, 1, 22, { lean: [0, -3] });
+  at(516, 553, 0, 62).box("woodDark", -9, -2, 0, 9, 1, 22, { lean: [0, -3] });
 
   // Home gym.
-  at(1330, 628);
+  at(1330, 557);
   for (const s of [-1, 1]) k.box("steel", s * 66 - 3, -14, 0, s * 66 + 3, 14, 82);
   for (const z of [26, 60]) {
     k.box("steel", -64, -8, z, 64, 8, z + 4);
@@ -246,7 +254,7 @@ export function buildUpstairs(gl: GL): Loft {
   mill.box("coatGrey", -34, -58, 4, 34, 62, 14).box("rubber", -26, -44, 14, 26, 60, 15.6).box("iron", -36, -60, 0, -28, 64, 18).box("iron", 28, -60, 0, 36, 64, 18);
   for (const s of [-1, 1]) mill.bar("steel", [s * 32, -52, 14], [s * 30, -44, 100], 3.4).bar("rubber", [s * 30, -44, 92], [s * 30, 4, 84], 2.8);
   mill.box("iron", -34, -52, 92, 34, -40, 118, { lean: [0, -5] }).face("glass", [-20, -42.6, 115], [20, -42.6, 115], [20, -39.4, 97], [-20, -39.4, 97], true, 1.4);
-  return { shell, panes, map, built, swaps, decor };
+  return { shell, roof: top, lid, hung, cap, panes, map, built, swaps, decor };
 }
 
 /** Where the street lies when you look down from the balcony. */

@@ -27,7 +27,25 @@ const COLS = W / SCALE, ROWS = Math.ceil(ALL_H / SCALE);
 
 /** Adds the pool of light of one lamp, with a shadow behind every wall. In fine numbers: 256 steps would show as stripes on a wall. */
 function shineOn(sum: Float32Array, l: Lamp) {
-  const canvas = document.createElement("canvas"), x0 = Math.floor((l.x - l.r) / SCALE), y0 = Math.floor((l.y - l.r) / SCALE), n = Math.ceil((l.r * 2) / SCALE) + 1;
+  const x0 = Math.floor((l.x - l.r) / SCALE), y0 = Math.floor((l.y - l.r) / SCALE), n = Math.ceil((l.r * 2) / SCALE) + 1;
+  // A lamp is not a point: five of them close together give a shadow a soft edge.
+  const soft = new Float32Array(n * n), spots = [[0, 0], [15, 6], [-15, -6], [-6, 15], [6, -15]];
+  for (const [ox, oy] of spots) {
+    const seen = shadowOf({ ...l, x: l.x + ox, y: l.y + oy }, x0, y0, n);
+    for (let i = 0; i < soft.length; i++) soft[i] += seen[i * 4] / (255 * spots.length);
+  }
+  const color = l.color.split(",").map((v) => Number(v) / 255);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const x = x0 + i, y = y0 + j, d = Math.hypot((x + 0.5) * SCALE - l.x, (y + 0.5) * SCALE - l.y) / l.r;
+    if (d >= 1 || x < 0 || y < 0 || x >= COLS || y >= ROWS) continue;
+    const s = 1 - d * d, k = l.power * s * s * (1 - d * 0.45) * soft[j * n + i];
+    for (let q = 0; q < 3; q++) sum[(y * COLS + x) * 4 + q] += color[q] * k;
+  }
+}
+
+/** White where one lamp shines, black behind the walls. */
+function shadowOf(l: Lamp, x0: number, y0: number, n: number) {
+  const canvas = document.createElement("canvas");
   canvas.width = canvas.height = n;
   const c = canvas.getContext("2d", { willReadFrequently: true })!;
   c.scale(1 / SCALE, 1 / SCALE);
@@ -48,13 +66,7 @@ function shineOn(sum: Float32Array, l: Lamp) {
       c.fill();
     });
   }
-  const seen = c.getImageData(0, 0, n, n).data, color = l.color.split(",").map((v) => Number(v) / 255);
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    const x = x0 + i, y = y0 + j, d = Math.hypot((x + 0.5) * SCALE - l.x, (y + 0.5) * SCALE - l.y) / l.r;
-    if (d >= 1 || x < 0 || y < 0 || x >= COLS || y >= ROWS) continue;
-    const s = 1 - d * d, k = l.power * s * s * (1 - d * 0.45) * (seen[(j * n + i) * 4] / 255);
-    for (let q = 0; q < 3; q++) sum[(y * COLS + x) * 4 + q] += color[q] * k;
-  }
+  return c.getImageData(0, 0, n, n).data;
 }
 
 /** All the lamps together. They hardly ever change, so they are only added up again when the evening gets darker. */
@@ -123,7 +135,7 @@ export function lightMap() {
       } else glow(p.x, p.y, 170, "255,214,160", 0.1);
       if (!high) glow(g.boss.x, g.boss.y, 210, "255,70,50", 0.12 + late * 0.1);
       for (const s of stations(g)) if (s.kind !== "mirror" && upstairs(s) === high) glow(s.x, s.y, 120, "120,230,90", 0.12);
-      for (const l of g.lures) if (l.awake > 0.05) glow(lure(l.id).bx, lure(l.id).by, 250, "255,40,24", 0.62 * l.awake);
+      for (const l of g.lures) if (l.awake > 0.05) glow(lure(l.id).bx, lure(l.id).by, 250, "255,186,92", 0.5 * l.awake);
       for (const v of [g.van, g.truck, ...g.cars]) if (v) glow(v.x + 260, 1480, 300, "255,236,200", 0.6 * late + 0.14);
       for (const s of g.shows) glow(s.x, s.y, s.size * 0.8, s.name === "blast" || s.name === "hit" ? "255,190,80" : "220,220,200", 0.22 * (1 - s.age / s.life));
     },

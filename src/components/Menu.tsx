@@ -3,7 +3,7 @@
 import { CHALLENGES, HEROES, TASKS, task, type ChallengeId } from "@/game/content";
 import type { Mode } from "@/game/engine";
 import { update, type Save } from "@/game/storage";
-import { Film, Sprite } from "./ui";
+import { Sprite, Title } from "./ui";
 
 const VIEWS: [Save["view"], string][] = [["behind", "Behind"], ["eyes", "Eyes"], ["top", "Above"]];
 const LINES: Record<Save["task"], string> = { project: "The project", exam: "The exam", job: "The job application", email: "That one email", room: "My room", gym: "The workout" };
@@ -14,7 +14,7 @@ export default function Menu({ save, day, onStart, onTimer }: { save: Save; day:
   const earned = (Object.keys(CHALLENGES) as ChallengeId[]).filter((id) => save.badges.includes(id)), best = save.best[`daily:${day}`];
   return (
     <main className="menu">
-      <Film name="title" loop />
+      <Title hero={save.hero} />
       <div className="menu-shade" aria-hidden />
       <div className="menu-wall">
         <h1 className="menu-title">LARPing<br />Productive</h1>

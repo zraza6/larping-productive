@@ -8,7 +8,7 @@
 import { bossPhase, lure, type Game } from "../engine";
 import { calm, once, type Art, type View } from "../render/art";
 import type { HeroId } from "../content";
-import { DESK, upstairs } from "../world";
+import { DESK, H as DOWN_H, UP, W as DOWN_W, upstairs } from "../world";
 import { Batch, WHITE, camera, fineTexture, liveTexture, program, smooth, target, texture, type Camera, type Eye, type GL, type Target } from "./gl";
 import { MIRROR, SWAPS, blocked, buildHouse } from "./house";
 import { materialSheet } from "./kit";
@@ -16,13 +16,14 @@ import { lampMap, lightMap } from "./light";
 import { gather, makeCrowd, seesMirror, type Actor, type Looker, type Thing } from "./people";
 import { SKIN, loadModel, type Model } from "./model";
 import { body } from "./puff";
+import { tallGrass } from "./grass";
 import { BELOW, LOFT_SWAPS, buildUpstairs } from "./upstairs";
-import { TILE, finishOf, loadTiles, tileTextures, type Mason } from "./tiles";
+import { CUT, TILE, finishOf, loadTiles, tileTextures, type Mason } from "./tiles";
 import { BLUR, FINISH, GLASS, NOOKS, PANE, SKY, SOFT, SOLID } from "./shaders";
 
 export type ViewKind = "top" | "behind" | "eyes";
 /** Where the player looks. The mouse, a finger, a stick or the arrow keys turn it. */
-export type Look = { yaw: number; pitch: number; heading: number; kind: ViewKind };
+export type Look = { yaw: number; pitch: number; heading: number; kind: ViewKind; plan?: { x: number; y: number; high: number; fov: number } };
 export const newLook = (kind: ViewKind): Look => ({ yaw: -Math.PI / 2, pitch: -0.04, heading: -Math.PI / 2, kind });
 
 export type DeepArt = { tiles: Awaited<ReturnType<typeof loadTiles>>; sky: HTMLImageElement; hands: HTMLImageElement };
@@ -82,14 +83,38 @@ export function openHouse(canvas: HTMLCanvasElement, art: Art, deep: DeepArt, he
   const coarse = matchMedia("(pointer: coarse)").matches, back = target(gl, true, true), mirror = target(gl, true, true), scene = target(gl, true, true, coarse ? 0 : 4), dark = target(gl, false), glowA = target(gl, false, true), glowB = target(gl, false, true), hazeA = target(gl, false, true), hazeB = target(gl, false, true);
   want(...house.decor.map((d) => d.model), ...loft.decor.map((d) => d.model), "dog", "cat", "ping0", "ping1", "ping2", "ping3", "car-taxi", "car-pickup", "car-ice", "car-truck");
   const eye: Eye = { x: DESK.x, y: 700, z: EYE, yaw: -Math.PI / 2, pitch: 0, roll: 0, fov: 1.15 };
+  const hover = { x: 0, y: 0, far: 0 };
   let floorNow = false, quality = 1, slow = 1 / 60, bob = 0, ready = false, hurt = 0, wild = 0, kick = 0, lastHp = 0, distance = 175, lean = 0;
+
+  const TILT = 1.15;
+  /** Like looking into a doll's house: from high up, a little from the front. */
+  function above(g: Game, look: Look, dt: number) {
+    const p = g.player, b = g.boss, high = upstairs(p), opening = inOpening(g), room = high ? UP : { x: 0, y: 0, w: DOWN_W, h: DOWN_H };
+    if (look.plan) {
+      Object.assign(eye, { x: look.plan.x, y: look.plan.y + 1, z: look.plan.high, yaw: -Math.PI / 2, pitch: -1.5697, roll: 0, fov: look.plan.fov });
+      return;
+    }
+    if (floorNow !== high) [floorNow, ready] = [high, false];
+    const tx = opening ? b.x : g.duel ? (p.x + b.x) / 2 : p.x, ty = opening ? b.y : g.duel ? (p.y + b.y) / 2 : p.y;
+    const far = opening ? 760 : g.duel ? 640 : g.trance ? 600 : g.phase === "send" ? 520 : g.grab ? 800 : bossPhase(g) === 3 ? 1060 : 960, k = ready ? 1 - Math.exp(-dt * 5) : 1;
+    hover.x += (Math.max(room.x + 260, Math.min(room.x + room.w - 260, tx)) - hover.x) * k;
+    hover.y += (Math.max(room.y + 150, Math.min(room.y + room.h - 110, ty)) - hover.y) * k;
+    hover.far += (far - hover.far) * (ready ? 1 - Math.exp(-dt * 3.5) : 1);
+    ready = true;
+    hurt = Math.max(0, hurt - dt * 1.6);
+    if (p.stun > 0.4) hurt = 1;
+    wild += ((g.trance ? 1 : 0) - wild) * Math.min(1, dt * 5);
+    const shake = calm() ? 0 : g.shake * 9, j = () => (Math.random() - 0.5) * shake;
+    Object.assign(eye, { x: hover.x + j(), y: hover.y + Math.cos(TILT) * hover.far + j(), z: 40 + Math.sin(TILT) * hover.far, yaw: -Math.PI / 2, pitch: -TILT, roll: 0, fov: 0.66 });
+  }
 
   /** Decides where the camera is. In your own eyes most of the time, but it helps when it matters. */
   function aim(g: Game, look: Look, dt: number) {
+    if (look.kind === "top") return above(g, look, dt);
     if (floorNow !== upstairs(g.player)) [floorNow, ready] = [upstairs(g.player), false];
     const p = g.player, b = g.boss, behind = look.kind !== "eyes", opening = inOpening(g);
     const face = Math.atan2(b.y - 40 - p.y, b.x - p.x);
-    let yaw = look.yaw, pitch = look.pitch, speed = 40, fov = 1.15, roll = 0;
+    let yaw = look.yaw, pitch = look.pitch, speed = 40, fov = 1.2, roll = 0;
     if (g.duel) [yaw, pitch, speed, fov] = [face, behind ? -0.1 : 0.12, 7, 1.02];
     else if (g.knock || (p.stun > 0 && g.blocked > 14)) [yaw, pitch, speed, fov] = [face, behind ? 0 : 0.12, 12, 1.4];
     else if (g.trance) {
@@ -129,7 +154,7 @@ export function openHouse(canvas: HTMLCanvasElement, art: Art, deep: DeepArt, he
     eye.fov += (fov - eye.fov) * Math.min(1, dt * 5);
     if (behind && g.duel) {
       // A fight is filmed from the hallway, with both of you in the picture.
-      const x = 1966, y = 608, tx = p.x * 0.42 + b.x * 0.58, ty = p.y * 0.42 + b.y * 0.58, k = Math.min(1, dt * 6), d = Math.hypot(tx - x, ty - y);
+      const x = 1966, y = 640, tx = p.x * 0.42 + b.x * 0.58, ty = p.y * 0.42 + b.y * 0.58, k = Math.min(1, dt * 6), d = Math.hypot(tx - x, ty - y);
       eye.x += (x - eye.x) * k;
       eye.y += (y - eye.y) * k;
       eye.z += (118 - eye.z) * k;
@@ -142,7 +167,7 @@ export function openHouse(canvas: HTMLCanvasElement, art: Art, deep: DeepArt, he
       return;
     }
     if (behind || g.phase === "send") {
-      const want = g.duel ? 215 : 180, cx = Math.cos(from), sy = Math.sin(from), room = blocked(p.x, p.y, p.x - cx * want, p.y - sy * want);
+      const want = g.duel ? 215 : 205, cx = Math.cos(from), sy = Math.sin(from), room = blocked(p.x, p.y, p.x - cx * want, p.y - sy * want);
       distance += (Math.max(24, want * Math.min(1, room) - 14) - distance) * Math.min(1, dt * 9);
       // Over the shoulder in the open, straight behind the head in a corner.
       const side = 30 * Math.min(1, distance / 180), ex = p.x - cx * distance - sy * side, ey = p.y - sy * distance + cx * side, free = Math.min(1, blocked(p.x, p.y, ex, ey) * 0.94);
@@ -196,9 +221,14 @@ export function openHouse(canvas: HTMLCanvasElement, art: Art, deep: DeepArt, he
     b.draw();
   }
 
+  const grass = tallGrass(gl);
+  /** Set while we look from above. */
+  let bird: Look | null = null;
   const flips = { none: [0, 0], floor: [1, 0], mirror: [0, MIRROR.y] } as const;
   function world(cam: Camera, flip: keyof typeof flips, g: Game, you: { atlas: number; flat: number } | null, soften: boolean, fog: readonly number[]) {
-    const [fx, fy] = flips[flip], late = Math.max(0, Math.min(1, (g.time - 12) / 170)), e = cam.eye, high = upstairs(g.player);
+    const [fx, fy] = flips[flip], late = Math.max(0, Math.min(1, (g.time - 12) / 170)), e = cam.eye, high = bird?.plan ? bird.plan.y > UP.y : upstairs(g.player), cutAt = bird ? CUT : 0;
+    // From above there is no storey underneath to look down at.
+    STREET[14] = bird ? -6 : BELOW[2];
     gl!.clear(gl!.DEPTH_BUFFER_BIT);
     gl!.disable(gl!.BLEND);
     gl!.depthMask(false);
@@ -232,33 +262,48 @@ export function openHouse(canvas: HTMLCanvasElement, art: Art, deep: DeepArt, he
     solid.t("uLamps", 4, lampTex.tex);
     solid.t("uBack", 3, flip === "none" ? back.tex : tex.white);
     solid.f("uCut", 0.1);
+    solid.f("uClear", bird ? 1 : 0);
+    solid.f("uTop", 0);
     const lay = (m: Mason, floors: boolean) => {
       for (const t of TILE) {
         if (!m.batches[t].n) continue;
         const { gloss, mirror: shiny, bump } = finishOf(t);
         solid.t("uTex", 0, tex.tiles[t]);
         solid.f("uGloss", gloss);
-        solid.f("uMirror", flip === "none" && floors ? shiny : 0);
+        solid.f("uMirror", flip === "none" && floors && !bird ? shiny : 0);
         solid.f("uBump", flip === "none" ? bump : 0.02);
         m.batches[t].draw();
       }
     };
     if (high) {
+      solid.f("uTop", cutAt);
       lay(loft.shell, true);
+      solid.f("uTop", 0);
+      if (!bird) lay(loft.roof, false);
       // Far below the balcony: the front yard and the street.
       solid.m("uModel", STREET);
       lay(house.ground, false);
       solid.m("uModel", SAME);
     } else {
       if (flip !== "floor") lay(house.ground, true);
+      solid.f("uTop", cutAt);
       lay(house.shell, false);
+      solid.f("uTop", 0);
+      if (!bird) lay(house.roof, false);
     }
     solid.f("uGloss", 0.3);
     solid.f("uMirror", 0);
     solid.f("uBump", 0);
     // Asleep they are furniture. Awake they are somebody.
     const swap = (id: string) => !g.lures.some((l) => l.id === id && l.awake > 0.35), set = high ? loft : house;
-    const layers: (readonly [WebGLTexture, Batch, number | undefined])[] = [[tex.map, set.map, undefined], [tex.kit, set.built, undefined]];
+    solid.f("uTop", cutAt);
+    solid.t("uTex", 0, tex.kit);
+    set.hung.draw();
+    solid.t("uTex", 0, tex.map);
+    set.map.draw();
+    solid.f("uTop", 0);
+    const layers: (readonly [WebGLTexture, Batch, number | undefined])[] = [[tex.kit, set.built, undefined], [tex.kit, bird ? set.cap : set.lid, undefined]];
+    if (!high) layers.push([tex.kit, grass(g), undefined]);
     const hidden = (id: string) => (id === "mow" && (g.task?.id === "mow" || g.choresDone.includes("mow"))) || (id === "vacuum" && g.task?.id === "vacuum");
     for (const id of high ? LOFT_SWAPS : SWAPS) if (swap(id) && !hidden(id)) layers.push([tex.kit, (set.swaps as Record<string, Batch>)[id], undefined]);
     for (const d of set.decor) if (!models.has(d.model)) layers.push([tex.kit, d.spare, undefined]);
@@ -274,6 +319,7 @@ export function openHouse(canvas: HTMLCanvasElement, art: Art, deep: DeepArt, he
     windowPane.f("uFlip", fx, fy);
     windowPane.f("uEye", ...eyeAt);
     windowPane.f("uLate", late);
+    windowPane.f("uTop", cutAt);
     windowPane.t("uTex", 0, tex.sky);
     set.panes.draw();
     solid.use();
@@ -286,10 +332,11 @@ export function openHouse(canvas: HTMLCanvasElement, art: Art, deep: DeepArt, he
       skin.f("uFlip", fx, fy);
       skin.f("uEye", ...eyeAt);
       skin.f("uAir", ...air);
+      skin.f("uClear", bird ? 1 : 0);
       skin.f("uFog", fog[0], fog[1], fog[2]);
       skin.t("uLight", 1, lit.tex);
       skin.t("uLamps", 4, lampTex.tex);
-      for (const d of set.decor) if (Math.hypot(d.x - e.x, d.y - e.y) < 2400) drawActor({ ...STILL, ...d });
+      for (const d of set.decor) if (bird || Math.hypot(d.x - e.x, d.y - e.y) < 2400) drawActor({ ...STILL, ...d });
       for (const q of crowd.actors) if (!(you && q.mine)) drawActor(q);
     }
     if (!soften) return;
@@ -325,19 +372,22 @@ export function openHouse(canvas: HTMLCanvasElement, art: Art, deep: DeepArt, he
         canvas.width = W;
         canvas.height = H;
       }
+      bird = look.kind === "top" ? look : null;
       aim(g, look, dt);
       want(...g.lures.map((l) => l.id));
       const cam = camera(eye, W / H), late = Math.max(0, Math.min(1, (g.time - 12) / 170)), fog = FOG.map((v, i) => DAWN[i] + (v - DAWN[i]) * late), eyes = look.kind === "eyes" && !inOpening(g) && g.phase !== "send";
       const who: Looker = { right: cam.r0, x: eye.x, y: eye.y, yaw: eye.yaw, heading: eyes ? eye.yaw : look.heading };
-      const near = !eyes && Math.hypot(eye.x - g.player.x, eye.y - g.player.y) < 62, you = gather(crowd, g, who, { w: art.hero.width, h: art.hero.height }, view.touch, eyes, (n) => models.has(n));
+      const near = !eyes && !bird && Math.hypot(eye.x - g.player.x, eye.y - g.player.y) < 62, you = gather(crowd, g, who, { w: art.hero.width, h: art.hero.height }, view.touch, eyes, (n) => models.has(n));
       light.paint(g, eye.yaw);
       if (lamps.mix(g)) lampTex.send(lamps.all);
       lit.paint(light.canvas);
       const k = view.touch ? 0.4 : 0.75;
       gl.enable(gl.DEPTH_TEST);
-      back.begin(W * k, H * k);
-      world(cam, "floor", g, eyes || near ? you : null, true, fog);
-      const vain = seesMirror(eye.x, eye.y, eye.yaw);
+      if (!bird) {
+        back.begin(W * k, H * k);
+        world(cam, "floor", g, eyes || near ? you : null, true, fog);
+      }
+      const vain = !bird && seesMirror(eye.x, eye.y, eye.yaw);
       if (vain) {
         mirror.begin(W * 0.75, H * 0.75);
         world(cam, "mirror", g, null, true, fog);

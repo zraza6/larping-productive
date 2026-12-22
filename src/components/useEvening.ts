@@ -82,7 +82,9 @@ export function useEvening(run: Run, plan: Plan, art: Art) {
       if (inside) houses.set(deep.current, inside);
       hands = d.hands;
     }).catch(() => undefined);
-    const later = setTimeout(open, look.current.kind === "top" ? 2500 : 0);
+    // The evening waits behind a closed curtain until the house is there. Without a graphics chip it is drawn flat.
+    let settled = false, lastFoot = 0;
+    void open().then(() => (settled = true));
     let frame = 0, last = performance.now(), hudAt = 0, ringing = false, lastPhase: Phase = "play", pad = [false, false, false, false, false, false, false];
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
@@ -110,6 +112,10 @@ export function useEvening(run: Run, plan: Plan, art: Art) {
         hold ||= b[0];
         pad = b;
       }
+      if (!walk && inside && Math.hypot(dx, dy) > 0.2) {
+        const to = Math.atan2(dy, dx);
+        l.heading += Math.atan2(Math.sin(to - l.heading), Math.cos(to - l.heading)) * Math.min(1, dt * 12);
+      }
       if (walk) {
         const f = -dy, s = dx, cos = Math.cos(l.yaw), sin = Math.sin(l.yaw);
         [dx, dy] = [cos * f - sin * s, sin * f + cos * s];
@@ -125,7 +131,7 @@ export function useEvening(run: Run, plan: Plan, art: Art) {
         }
       }
       const high = upstairs(g.player);
-      if (!pausedRef.current) update(g, dt, { dx, dy, act: hold });
+      if (!pausedRef.current && settled) update(g, dt, { dx, dy, act: hold });
       if (high !== upstairs(g.player)) {
         // Off the stairs, looking away from them.
         l.heading = STAIRS[Number(!high)].heading;
@@ -145,19 +151,24 @@ export function useEvening(run: Run, plan: Plan, art: Art) {
         if (change.t >= 1) swap.current = null;
       }
       if (w && h) {
-        if (l.kind !== "top" && inside && hands) over(ctx, art, hands, g, inside.draw(g, l, sight, moving), l, sight, moving);
+        if (!settled) waiting(ctx, sight, now);
+        else if (inside && hands) over(ctx, art, hands, g, inside.draw(g, l, sight, moving), l, sight, moving);
         else render(ctx, g, art, sight, moving);
         if (change) curtain(ctx, sight, Math.abs(change.t * 2 - 1));
         else if (g.climb > 0) curtain(ctx, sight, Math.abs((g.climb / CLIMB) * 2 - 1));
       }
       if (document.pointerLockElement && (g.phase !== "play" || pausedRef.current || l.kind !== "eyes")) document.exitPointerLock();
       for (const s of g.sounds.splice(0)) void audio.play(s);
+      // One soft step for every half swing of the legs.
+      const foot = Math.floor(g.player.step / Math.PI);
+      if (g.player.walking && foot !== lastFoot) void audio.play("step");
+      lastFoot = foot;
       if (g.ring > 0 && !ringing) prepareAnswers(factsOf(g));
       ringing = g.ring > 0;
       if (g.phase !== lastPhase) {
-        if (g.phase === "call") void audio.play(`call-${voice}`);
+        if (g.phase === "call") void audio.play("ring");
         if (g.phase === "over") void audio.play("boss-laugh");
-        if (g.phase === "send") void audio.play(`win-${voice}`);
+        if (g.phase === "send") void audio.play("good");
         if (g.phase !== "play") {
           keys.current.clear();
           stick.current = null;
@@ -176,7 +187,6 @@ export function useEvening(run: Run, plan: Plan, art: Art) {
     frame = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(frame);
-      clearTimeout(later);
       gone = true;
       game.current = null;
       audio.silence();
@@ -341,6 +351,19 @@ export function useEvening(run: Run, plan: Plan, art: Art) {
 /** React runs effects twice while developing, and a canvas can only be opened once. */
 const houses = new WeakMap<HTMLCanvasElement, Inside>();
 
+/** Three dots, while the furniture is carried in. */
+function waiting(c: CanvasRenderingContext2D, v: { width: number; height: number; dpr: number }, now: number) {
+  c.setTransform(v.dpr, 0, 0, v.dpr, 0, 0);
+  c.fillStyle = "#0C1514";
+  c.fillRect(0, 0, v.width, v.height);
+  for (let i = 0; i < 3; i++) {
+    c.fillStyle = `rgba(255,180,94,${0.35 + 0.65 * Math.max(0, Math.sin(now / 260 - i * 0.7))})`;
+    c.beginPath();
+    c.arc(v.width / 2 + (i - 1) * 26, v.height / 2, 7, 0, Math.PI * 2);
+    c.fill();
+  }
+}
+
 /** An iris closes over one view and opens on the other. */
 function curtain(c: CanvasRenderingContext2D, v: { width: number; height: number; dpr: number }, open: number) {
   c.setTransform(v.dpr, 0, 0, v.dpr, 0, 0);
@@ -353,9 +376,9 @@ function curtain(c: CanvasRenderingContext2D, v: { width: number; height: number
 
 function mix(g: Game, paused: boolean) {
   const live = g.phase !== "over" && !paused, hurry = (g.time > EVENING_MINUTES * 0.75 && g.mode !== "chill") || bossPhase(g) === 3, playing = live && g.phase === "play";
-  audio.loop("music", !live ? 0.08 : hurry ? 0 : playing ? 0.3 : 0.16);
-  audio.loop("hurry", live && hurry ? 0.32 : 0);
-  audio.loop("night", Math.min(0.35, g.time / 420));
-  audio.loop("mower", playing && g.task?.id === "mow" ? (g.player.walking ? 0.3 : 0.16) : 0);
-  audio.loop("vacuum", playing && g.task?.id === "vacuum" ? 0.22 : 0);
+  audio.loop("music", !live ? 0.08 : hurry ? 0 : playing ? 0.26 : 0.14);
+  audio.loop("hurry", live && hurry ? 0.28 : 0);
+  audio.loop("night", 0.1 + Math.min(0.12, g.time / 1800));
+  audio.loop("mower", playing && g.task?.id === "mow" ? (g.player.walking ? 0.26 : 0.16) : 0);
+  audio.loop("vacuum", playing && g.task?.id === "vacuum" ? 0.2 : 0);
 }

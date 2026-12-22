@@ -140,7 +140,7 @@ export function update(g: Game, dt: number, input: Input) {
   }
   runDuel(g, dt);
 
-  // Touching grass wipes the larp.
+  // Grass clears your head.
   const lawn = input.act && !p.walking && !still && !g.task && !g.grab && g.feels > 0 && g.grassCooldown <= 0 && onGrass(p.x, p.y);
   g.grass = lawn && !nearest(g) && !nearPet(g, g.dog) ? g.grass + dt / 1.2 : 0;
   if (g.grass >= 1) {
@@ -151,7 +151,7 @@ export function update(g: Game, dt: number, input: Input) {
     burst(g, p.x, p.y - 10, 26, ["#6E8B3A", "#A5B356", "#4F6A2B", "#E8C547"], 280);
     burst(g, p.x, p.y - 30, 5, ["#fff"], 170, "clover");
     puff(g, p.x, p.y - 50, 4);
-    float(g, "TOUCHED GRASS", true);
+    float(g, "Clear head", true);
     sound(g, "good");
   }
 

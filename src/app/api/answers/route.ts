@@ -6,6 +6,7 @@ const SYSTEM = `In a comedy game, Tomorrow You phones the player and asks: "What
 From the FACTS of their evening, write three answers the player can tap.
 Exactly one is LEGIT: honest and specific about what really happened, including avoiding things. Two are LARP: confident, funny, hollow excuses that sound productive, twisting the same facts.
 For each, write Tomorrow You's reply: tired, dry, funny, on their side. Tease the behaviour, never the person. The legit reply is warm and names the next real step.
+Never write the words "larp" or "legit" in what the player reads.
 Answer with JSON only: {"options": [{"text": "at most 9 words", "legit": true or false, "reply": "at most 16 words"}, three in total, in random order]}
 Plain English. Nothing cruel, sexual, medical or political.`;
 

@@ -19,7 +19,7 @@ void main() {
  * so every surface can turn towards it, shine, and have a dark side.
  */
 export const LIT = `
-uniform sampler2D uLight; uniform sampler2D uLamps; uniform vec3 uFog; uniform vec3 uEye; uniform vec3 uAir;
+uniform sampler2D uLight; uniform sampler2D uLamps; uniform vec3 uFog; uniform vec3 uEye; uniform vec3 uAir; uniform float uClear;
 /** Four soft looks instead of one, so the steps of the little picture do not show. */
 vec3 raw(vec2 xy) {
   vec2 size = vec2(340.0, 363.0), p = xy / 8.0 - 0.5, i = floor(p), f = p - i, w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0, w1 = 2.0 / 3.0 - 0.5 * f * f * (2.0 - f), w2 = 2.0 / 3.0 - 0.5 * (1.0 - f) * (1.0 - f) * (1.0 + f), w3 = f * f * f / 6.0;
@@ -34,29 +34,30 @@ vec3 shine(vec3 c, vec3 n, vec3 w, vec2 at, float gloss) {
   vec3 to = normalize(vec3(g * 3.8, 0.8)), v = normalize(uEye - w);
   float d = max(dot(n, to), 0.0);
   vec3 col = c * (light * (0.26 + 0.98 * d) + uAir * (0.55 + 0.45 * n.z));
-  float s = pow(max(dot(n, normalize(to + v)), 0.0), mix(10.0, 120.0, gloss)), f = pow(1.0 - max(dot(n, v), 0.0), 4.0);
-  return col + light * (s * gloss * 0.9 + f * gloss * 0.16);
+  float s = pow(max(dot(n, normalize(to + v)), 0.0), mix(10.0, 46.0, gloss)) * (uClear > 0.5 ? 0.12 : 0.5), f = pow(1.0 - max(dot(n, v), 0.0), 4.0);
+  return col + min(light, 1.4) * (s * gloss * 0.6 + f * gloss * 0.16);
 }
-vec3 fog(vec3 c, float d) { return mix(c, uFog, clamp((d - 620.0) / 3400.0, 0.0, 0.86)); }`;
+vec3 fog(vec3 c, float d) { return uClear > 0.5 ? c : mix(c, uFog, clamp((d - 620.0) / 3400.0, 0.0, 0.86)); }`;
 
 export const SOLID = {
   vertex: PLACE,
   fragment: `
-uniform sampler2D uTex; uniform sampler2D uBack; uniform vec2 uFlip; uniform vec2 uSize; uniform float uCut; uniform vec3 uTone; uniform float uGloss; uniform float uMirror; uniform float uBump; uniform float uTime;
+uniform sampler2D uTex; uniform sampler2D uBack; uniform vec2 uFlip; uniform vec2 uSize; uniform float uCut; uniform vec3 uTone; uniform float uGloss; uniform float uMirror; uniform float uBump; uniform float uTime; uniform float uTop;
 in vec2 vUv; in vec4 vTint; in vec2 vLit; in vec3 vWorld; out vec4 o; uniform vec3 uSpot; ${LIT}
 void main() {
   if ((uFlip.y > 0.5 && vWorld.y < uFlip.y + 2.0) || (uFlip.x > 0.5 && vWorld.z < -0.5)) discard;
+  if (uTop > 0.0 && vWorld.z > uTop) discard;
   vec4 t = texture(uTex, vUv);
   if (t.a < uCut) discard;
   vec3 c = pow(t.rgb / max(t.a, 0.01), vec3(2.2)), px = dFdx(vWorld), py = dFdy(vWorld), n = normalize(cross(px, py)), v = uEye - vWorld;
   if (dot(n, v) < 0.0) n = -n;
   vec3 flat_ = n;
   // Joints and grain catch the light.
-  float h = dot(t.rgb, vec3(0.333)), far = length(v);
+  float h = dot(texture(uTex, vUv, 1.6).rgb, vec3(0.333)), far = length(v);
   if (uBump > 0.0 && far < 900.0) {
     vec3 r1 = cross(py, n), r2 = cross(n, px); float det = dot(px, r1);
     vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
-    n = normalize(abs(det) * n - uBump * (1.0 - far / 900.0) * grad);
+    n = normalize(mix(flat_, normalize(abs(det) * n - uBump * (1.0 - far / 900.0) * grad), 0.62));
   }
   vec3 tint = vTint.rgb; float glow = max(max(tint.r, tint.g) - 1.28, 0.0) * step(uMirror, 0.0) * step(uBump, 0.01);
   tint = mix(vec3(1.0), tint, uBump > 0.0 ? 1.0 : 0.72);
@@ -80,9 +81,10 @@ void main() {
 export const PANE = {
   vertex: PLACE,
   fragment: `
-uniform sampler2D uTex; uniform float uLate; uniform vec2 uFlip; uniform vec3 uEye;
+uniform sampler2D uTex; uniform float uLate; uniform vec2 uFlip; uniform vec3 uEye; uniform float uTop;
 in vec2 vUv; in vec4 vTint; in vec2 vLit; in vec3 vWorld; out vec4 o;
 void main() {
+  if (uTop > 0.0 && vWorld.z > uTop) discard;
   if (uFlip.y > 0.5 && vWorld.y < uFlip.y + 2.0) discard;
   vec3 d = normalize(vWorld - uEye);
   float up = asin(clamp(d.z, -1.0, 1.0));
@@ -150,7 +152,7 @@ float far(vec2 s) { float z = texture(uZ, s).r * 2.0 - 1.0; return 62400.0 / (52
 vec3 at(vec2 s) { float z = far(s); return vec3((s * 2.0 - 1.0) / uLens * z, z); }
 void main() {
   vec3 p = at(vUv);
-  if (p.z > 1800.0) { o = vec4(1.0); return; }
+  if (p.z > 2600.0) { o = vec4(1.0); return; }
   vec3 dx = dFdx(p), dy = dFdy(p), n = normalize(cross(dx, dy));
   if (n.z > 0.0) n = -n;
   float R = 44.0, turn = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) * 6.2831, dark = 0.0;
