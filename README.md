@@ -4,6 +4,8 @@
 
 **Your procrastination is a boss fight, and your house is on his side.**
 
+**[Play it now in your browser](https://larping-productive.vercel.app)**. Nothing to install, no account.
+
 A 3D comedy you play in the browser, from behind, through your own eyes or from above. You come home from university at half past two, park the car, and have all day. Then the thing you are running from lands on your desk: the project, the exam, that one email. It is a monster with a health bar. Real work hurts him. Everything that only *feels* like work wakes up, smiles, and pulls you in.
 
 Built solo in one day for [Larpathon 2026](https://larpathon1.devpost.com/).
