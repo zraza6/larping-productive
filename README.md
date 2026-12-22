@@ -4,7 +4,7 @@
 
 **Your procrastination is a boss fight. LEGIT hurts him. LARP feeds him.**
 
-A pixel-art comedy you play in the browser. Pick the thing you are running from: the project, the exam, that one email. It lands on your desk as a monster with a health bar. Real work hurts him. Everything that only *feels* like work wakes up, smiles, and pulls you in.
+A comedy you play in the browser: pixel art from above, or full 3D from behind, from the front and through your own eyes. Pick the thing you are running from: the project, the exam, that one email. It lands on your desk as a monster with a health bar. Real work hurts him. Everything that only *feels* like work wakes up, smiles, and pulls you in.
 
 Built solo in one day for [Larpathon 2026](https://larpathon1.devpost.com/).
 
@@ -24,6 +24,16 @@ So the game never lets you wonder which is which:
 | What it is worth | your score | nothing. Vibes burn to zero at the end |
 
 ![At the desk: a dance of arrows, and a nervous monster](docs/images/duel.webp)
+
+## Four ways to look at your excuses
+
+![The same evening from above, from behind, from the front and through your own eyes](docs/images/views.webp)
+
+Press <kbd>V</kbd> at any moment. It is the same evening, the same rules and the same monster. From above you see everything coming. From inside, the monster is taller than you, the floors shine, and the television is right behind you.
+
+Press <kbd>M</kbd> for the map: both floors, tonight's chores, what wants to stop you, and one sentence that says what to do now.
+
+![The map: both floors with tonight's chores in green and living things in red](docs/images/map.webp)
 
 ## How a night goes
 
@@ -63,9 +73,9 @@ When the evening ends, the game hands you **the first real step of your real tas
 ## What is in the house
 
 - Six monsters, one for each thing you avoid, and four characters
-- Six rooms, a garage, a garden, a front yard and a street, from golden hour to midnight
-- Twelve chores, three of them real every night: eight hands-on mini-games and four you do on foot
-- Sixteen pieces of living furniture, up to seven awake on any night
+- Two floors with twelve rooms, a balcony, a garage, a garden, a front yard and a street, from golden hour to midnight
+- Fourteen chores, three of them real every night: ten hands-on mini-games and four you do on foot
+- Twenty-one pieces of living furniture, up to ten of them ready to wake up on any night
 - A power cut, dead Wi-Fi, a cat on the keyboard, an ice cream van, and Mom
 - Eleven stickers to earn, and hidden notes with true things about procrastination
 - **Tonight** (the same evening for everyone), **Endless** (what you leave undone makes him bigger tomorrow) and **No clock**
@@ -77,6 +87,9 @@ There is nothing to type. Keyboard, mouse, touch and gamepad all work.
 | | Keyboard | Touch | Gamepad |
 |---|---|---|---|
 | Walk | <kbd>WASD</kbd> or arrows | drag anywhere | left stick |
+| Look around (3D views) | mouse, or left and right arrow | drag on the right half | right stick |
+| Change the view | <kbd>V</kbd> | eye button | |
+| Open the map | <kbd>M</kbd> | map button | |
 | Do it, or start working | <kbd>E</kbd> | big button | A |
 | Hit the arrows at the desk | arrows or <kbd>WASD</kbd> | arrow pad | D-pad |
 | Not now | <kbd>Space</kbd> | Not now | B |
@@ -103,9 +116,9 @@ Vibes are worth exactly nothing. There is a test for that.
 
 ## How the puzzles are checked
 
-Every evening comes from a seed, so it can be replayed and tested. `npm test` runs 90 checks in a few seconds:
+Every evening comes from a seed, so it can be replayed and tested. `npm test` runs 109 checks in a few seconds:
 
-- **Nothing is out of reach.** A path finder walks from the hallway to every chore, helper, note and living thing on the real collision map.
+- **Nothing is out of reach.** A path finder walks from the hallway to every chore, helper, note and living thing on the real collision map, stairs included.
 - **You can always walk away.** For each piece of living furniture, a test proves you can escape its pull.
 - **A thousand evenings make sense.** Three different real chores each time, and nothing is ever green and red at once.
 - **The point of the game holds.** Robots play whole evenings through the real rules. Honest ones win. Larping never does. And everybody gets the phone call.
@@ -115,9 +128,9 @@ Every evening comes from a seed, so it can be replayed and tested. `npm test` ru
 $ npm run simulate
 night  player    wins   ends    larps
 1      honest    100%   20:30   0.2
-1      careless  100%   21:30   2.2
-1      larper      0%   24:00  13.5
-4      careless   71%   22:55   3.3
+1      careless  100%   21:35   2.7
+1      larper      0%   24:00  13.4
+4      careless   75%   22:35   3.0
 ```
 
 ## How it is built
@@ -126,7 +139,8 @@ night  player    wins   ends    larps
 flowchart LR
   Player -->|keys, touch, gamepad, voice| UI[React screens]
   UI --> Engine[Game rules<br/>plain TypeScript]
-  Engine --> Canvas[Canvas renderer<br/>light, grass, sprites]
+  Engine --> Canvas[View from above<br/>Canvas 2D]
+  Engine --> Deep[Views from inside<br/>WebGL 2]
   Engine --> Sound[Web Audio]
   UI -->|what happened tonight| API[Next.js API routes]
   API --> Gemini[Gemini and Gemma]
@@ -139,11 +153,12 @@ flowchart LR
 | `src/game/engine` | The rules: boss, duel, living things, messages. No React and no canvas, so robots can play too |
 | `src/game/content` | Every word and number: tasks, chores, lures, messages, stickers |
 | `src/game/render` | The night, 5,200 blades of grass, the beams, the stamps |
+| `src/game/first` | The 3D views: a small WebGL renderer, the house and its furniture built by code, the characters' bones |
 | `src/components` | Screens, health bar, phone calls and mini-games |
 | `src/server`, `src/app/api` | The AI, kept on the server together with its key |
 | `tools`, `tests` | Robots, balance simulator and tests |
 
-TypeScript, React 19, Next.js 16, Canvas 2D, Web Audio and Tailwind CSS. No game engine. More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md) and [docs/AI.md](docs/AI.md).
+TypeScript, React 19, Next.js 16, Canvas 2D, WebGL 2, Web Audio and Tailwind CSS. No game engine and no 3D library: the renderer is about two thousand lines, with reflections on the floor, a working mirror, and light that follows every lamp. More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md) and [docs/AI.md](docs/AI.md).
 
 ## Run it
 
@@ -158,6 +173,7 @@ Open http://localhost:3000. It works without a key. For the AI, copy `.env.examp
 
 - The free AI quota is shared by everyone who plays. When it runs out, the house rules take over until it resets.
 - The request limit is kept in memory for each server instance, so it slows abuse down rather than stopping it.
+- The 3D views need WebGL 2. Without it, the game stays in the view from above. On a slow graphics chip it lowers the resolution by itself.
 - Answering out loud needs a browser with speech recognition, and some browsers send the recording to their own speech service. Tapping an answer always works.
 - Scores, stickers and promises stay in your browser. There is no online leaderboard, and scores are not protected against cheating.
 - The recorded voices are in English.
@@ -165,6 +181,6 @@ Open http://localhost:3000. It works without a key. For the AI, copy `.env.examp
 
 ## Credits
 
-Designed and built by [zraza6](https://github.com/zraza6) with Claude Code as pair programmer. Pictures and films were generated for this game with Higgsfield (Nano Banana 3 and Seedance 2.6), and voices, sounds and music with ElevenLabs. Details in [docs/ART_AND_SOUND.md](docs/ART_AND_SOUND.md).
+Designed and built by [zraza6](https://github.com/zraza6) with Claude Code as pair programmer. Pictures and films were generated for this game with Higgsfield (Nano Banana 3, Seedream 5.5, Seedance 2.6 and Meshy for the 3D characters), and voices, sounds and music with ElevenLabs. The sparks and smoke come from three free CC0 packs by Kenney, para and Sinestesia. Details in [docs/ART_AND_SOUND.md](docs/ART_AND_SOUND.md).
 
 The advice on the hidden notes follows research on [procrastination and mood](https://pmc.ncbi.nlm.nih.gov/articles/PMC5608091), [how we weigh unpleasant tasks](https://www.psychologicalscience.org/news/releases/why-we-procrastinate-and-how-to-stop.html) and [if-then plans](https://www.psychologytoday.com/ca/blog/dont-delay/201001/implementation-intentions-facilitate-action-control).

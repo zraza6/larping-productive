@@ -45,11 +45,17 @@ A line of five to eight arrows with a timer that restarts on every right key. A 
 
 ## Living things
 
-Sixteen of them, up to seven a night, never next to a chore that is real tonight and never two in the same corner. They sleep, wake up when you come close, say one line and pull. The pull is always weaker than your legs, and a test proves it for each one.
+Twenty-one of them: seven a night downstairs and three upstairs, never next to a chore that is real tonight and never two in the same corner. They sleep, wake up when you come close, say one line and pull. The pull is always weaker than your legs, and a test proves it for each one.
 
 If you touch one: two and a half seconds of fake happiness, twelve minutes gone, a third of the costume, 500 vibes, and a snack for the boss.
 
 **Not now** pushes messages away, puts living things to sleep and knocks paper out of the air. It needs four and a half seconds to recharge.
+
+## Upstairs
+
+The upper floor is where the good excuses live: an arcade machine, a piano, a guitar, board games and a treadmill that runs nowhere. Next to the treadmill is a real chore, a two-minute workout, because the two feel the same and only one of them counts.
+
+The boss never goes up there and cannot throw through the ceiling. It is the safest place in the house, which is exactly what is wrong with it. The balcony is different: looking at the stars takes the costume off.
 
 ## The costume
 
@@ -63,13 +69,13 @@ The seriousness is the joke: the loudest one is never the important one. Memes d
 
 ## Chores
 
-Twelve of them, three real per night, with at most one long walk among them.
+Fourteen of them, three real per night, with at most one long walk among them.
 
 | How you play it | Chores |
 |---|---|
 | Rub | dishes, mirror |
-| Sort left and right | laundry, mail |
-| Stop in the green | burgers, plants, bike |
+| Sort left and right | laundry, mail, guest room |
+| Stop in the green | burgers, plants, bike, workout |
 | Throw three things in a pot | dinner, reviewed by AI |
 | Walk | trash before the truck at 22:00, the lawn, the dust bunnies, the dog |
 
@@ -85,4 +91,4 @@ The ice cream van and Mom are there on purpose. Ice cream clears your head, and 
 
 ## Look and sound
 
-Warm pixel art seen from above and slightly from the side, like a dollhouse without a roof. The night is a real light simulation: lamps cut holes in the dark, the television flickers, fireflies come out over the lawn. Every hit stops time for a few hundredths of a second, shakes the camera and lands with a stamp you can read from across the room.
+Warm pixel art seen from above and slightly from the side, like a dollhouse without a roof, or from inside the same house with the roof on. The night is a real light simulation: lamps cut holes in the dark, the television flickers, fireflies come out over the lawn. Every hit stops time for a few hundredths of a second, shakes the camera and lands with a stamp you can read from across the room.

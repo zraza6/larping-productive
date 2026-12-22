@@ -82,9 +82,9 @@ export function gather(c: Crowd, g: Game, look: Looker, sheet: { w: number; h: n
   const circle = (x: number, y: number, r: number, color: string, a: number) => lie(c.shade, cell("circle3"), x, y, 1.2, r * 1.12, r * 1.12, hex(color, a));
 
   // Lamps glow.
-  for (const [x, y, z, r] of [[914, 828, 128, 230], [1077, 365, 78, 120], [964, 1028, 78, 120], [1742, 364, 80, 110], [1090, 520, 176, 170], [1880, 560, 176, 170], [1090, 930, 176, 170], [1465, 760, 176, 170], [1840, 984, 176, 170], [1465, 480, 176, 150]]) if (g.power <= 0) halo(x, y, z, r, "#FFC27A", 0.1 + late * 0.2);
+  for (const [x, y, z, r] of [[914, 828, 128, 230], [1077, 365, 78, 120], [964, 1028, 78, 120], [1742, 364, 80, 110], [1090, 520, 191, 170], [1880, 560, 191, 170], [1090, 930, 191, 170], [1465, 760, 191, 170], [1840, 984, 191, 170], [1465, 480, 191, 150]]) if (g.power <= 0) halo(x, y, z, r, "#FFC27A", 0.1 + late * 0.2);
 
-  if (upstairs(p) && g.power <= 0) for (const l of LOFT_LAMPS) halo(l.x, l.y, 176, 170, "#FFC27A", 0.1 + late * 0.2);
+  if (upstairs(p) && g.power <= 0) for (const l of LOFT_LAMPS) halo(l.x, l.y, 191, 170, "#FFC27A", 0.1 + late * 0.2);
 
   // Light that falls through the windows: gold from the sun, then pale from the moon.
   if (g.power <= 0 || late > 0.2) {

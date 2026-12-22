@@ -31,7 +31,9 @@ The evening is always in one phase: `play`, `mini`, `call`, `mirror`, `mom`, `se
 
 ## One map, four users
 
-The house is one large picture. `world.ts` describes it as boxes you cannot walk through, rooms, lawns and lamps. `path.ts` turns those boxes into a grid and finds the way through it. The boss uses it to run away, the green footprints use it to lead you, the robots use it to play, and the tests use it to prove that nothing is out of reach.
+Each floor of the house is one large picture. `world.ts` describes it as boxes you cannot walk through, rooms, lawns and lamps. `path.ts` turns those boxes into a grid and finds the way through it. The boss uses it to run away, the green footprints use it to lead you, the robots use it to play, and the tests use it to prove that nothing is out of reach.
+
+The upper floor lies in the same plane, south of the street, where nobody can walk. So collisions, living things, messages and path finding work there without a single new rule. Only the stairs know the secret: both ends are neighbours in the path finder, and stepping on one moves you to the other behind a closing curtain.
 
 ## Drawing
 
@@ -39,12 +41,27 @@ The house is one large picture. `world.ts` describes it as boxes you cannot walk
 - **Camera:** follows you, and leans in for duels, messages and larps.
 - **Night** (`night.ts`): a sheet of darkness at a sixth of the resolution, with soft holes where there is light. Scaling it up blurs it for free.
 - **Grass** (`lawn.ts`): 5,200 blades painted once on their own canvas. The mower erases them.
-- **Sprites** (`art.ts`): one atlas for 140 pictures, plus a walking sheet and an action sheet per character. The same atlas is used by the HTML interface.
+- **Sprites** (`art.ts`): one atlas for 153 pictures, plus a walking sheet and an action sheet per character. The same atlas is used by the HTML interface.
 - Phones load a smaller version of the map.
+
+## Drawing from inside
+
+`src/game/first` draws the same evening in 3D, with WebGL 2 and no library.
+
+- **The house** (`house.ts`, `upstairs.ts`) is built once from the same coordinates as the collision map, so what you see is what you bump into. The furniture (`furniture.ts`) is made of boxes, tubes and balls with a small carpenter's kit (`kit.ts`).
+- **Light** (`light.ts`) is one small picture of the whole property, painted every frame: lamps, the television, the sunset in the west windows, a flashlight in a power cut. Every wall and object looks up its brightness there.
+- **Reflections:** the world is drawn upside down first and blended into polished floors, wet tiles and puddles. The bathroom mirror draws it back to front.
+- **People** (`model.ts`) are sculptures with bones. They walk with a recorded walk, and typing, throwing, cheering and struggling are added on top by turning a few bones. The boss has five moods and wobbles like dough.
+- **Living things** are furniture while they sleep. When they wake up they become a drawing blown up like a cushion (`puff.ts`), with a front, a back and sides.
+- **Slow graphics chips** get fewer pixels instead of fewer frames.
+
+## The map
+
+`engine/goal.ts` turns the evening into pins and one sentence. `HouseMap.tsx` puts them on both floors. It uses the same `objective()` as the green footprints, so they can never disagree.
 
 ## Mini-games
 
-Four small mechanics cover eight chores: `Scrub`, `Sort`, `Stop` and `Cook`. They are HTML with a canvas where needed, laid out on an 800-unit stage that scales to any screen.
+Four small mechanics cover ten chores: `Scrub`, `Sort`, `Stop` and `Cook`. They are HTML with a canvas where needed, laid out on an 800-unit stage that scales to any screen.
 
 ## Leaving the tab
 

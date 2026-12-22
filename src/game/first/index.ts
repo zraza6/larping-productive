@@ -111,8 +111,7 @@ export function openHouse(canvas: HTMLCanvasElement, art: Art, deep: DeepArt, he
     round += ((flip && g.trance ? Math.PI : 0) - round) * Math.min(1, dt * 5);
     if (opening) {
       // The first seconds belong to him: he lands on your desk.
-      Object.assign(eye, { x: 1765 + Math.sin(g.elapsed * 0.5) * 26, y: 742 - g.elapsed * 14, z: 150, yaw: -Math.PI / 2, pitch: g.elapsed < 1.2 ? 0.34 - g.elapsed * 0.2 : -0.03, roll: 0, fov: 1.2 });
-      eye.y = Math.min(eye.y, 612);
+      Object.assign(eye, { x: 1596 + g.elapsed * 6, y: 606, z: 116, yaw: Math.atan2(490 - 606, 1765 - 1600), pitch: g.elapsed < 1.2 ? 0.5 - g.elapsed * 0.4 : -0.02, roll: 0, fov: 1.12 });
       eye.z += jolt();
       return;
     }

@@ -82,7 +82,7 @@ export function buildUpstairs(gl: GL): Loft {
     k.face("paintCream", [a, c, HIGH], [b, c, HIGH], [b, d, HIGH], [a, d, HIGH], false, 0.8);
   }
   for (const v of [440, 478, 690]) k.box("woodDark", X(211), Y(v), HIGH - 9, X(1389), Y(v) + 9, HIGH);
-  for (const p of LOFT_LAMPS) k.at(p.x, p.y).bar("iron", [0, 0, HIGH], [0, 0, 186], 0.8).tube("shade", 0, 0, 170, 187, 17, 8, 12, { k: 1.7 });
+  for (const p of LOFT_LAMPS) k.at(p.x, p.y).bar("iron", [0, 0, HIGH], [0, 0, 200], 0.8).tube("shade", 0, 0, 185, 202, 17, 8, 12, { k: 1.7 });
   // The roof you see from the balcony.
   k.at(0, 0);
   for (let i = 0; i < 16; i++) {

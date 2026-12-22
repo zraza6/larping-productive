@@ -8,16 +8,18 @@ Generated with Higgsfield (Nano Banana 3), then cut, cleaned and packed by scrip
 
 - **The house** is one image of 5440 by 3060 pixels. The prompt described the floor plan room by room. A second pass added the garden gate, because the first garden had no way in.
 - **The boss** has twelve action poses, from smug to caught, and six costumes: a laptop, a graduation cap, a tie, a pillow, a broom and a headband.
-- **Living furniture** comes in pairs, asleep and awake, sixteen times.
+- **Living furniture** comes in pairs, asleep and awake, twenty-one times.
 - **Characters** have a walking sheet (three directions, four frames each) and an action sheet: typing, throwing, cheering, pulling free, hypnotised, sprinting. The third and fourth characters used the first two as references, so everyone has the same proportions.
 - **Portraits** come in three versions per character: Tomorrow You, the proud one, and the productivity guru.
 - **Small things** were cut out by shape instead of by grid, because the URGENT phone kept losing the tip of its wing.
 
-The result is one atlas with 140 sprites, eight mini-game scenes, twelve portraits, eight character sheets and the map in two sizes.
+The result is one atlas with 153 sprites, ten mini-game scenes, twelve portraits, eight character sheets and the map in two sizes.
 
 ## Films
 
 Three short films made with Higgsfield (Seedance 2.6) from the game's own pictures: the looping title, the morning after a win, and midnight.
+
+- **The upper floor** is a second picture of the same size, with an empty twin made by Seedream 5.5 for the walls and floors of the 3D views.
 
 ## The third dimension
 

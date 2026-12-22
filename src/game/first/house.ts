@@ -99,13 +99,13 @@ export function buildHouse(gl: GL): House {
       k.face(m, [a, c, z], [b, c, z], [b, d, z], [a, d, z], false, 0.8);
     }
   };
-  for (const [a, b, c, d] of [[878, 345, 2046, 622], [878, 795, 1306, 1056], [1408, 610, 1524, 1056], [1306, 930, 1408, 1056], [1524, 800, 2046, 1056]]) ceiling(a, b, c, d, CEILING);
+  for (const [a, b, c, d] of [[878, 345, 2046, 622], [878, 795, 1306, 1056], [1408, 610, 1524, 1056], [1306, 800, 1408, 1056], [1524, 800, 2046, 1056]]) ceiling(a, b, c, d, CEILING);
   ceiling(2062, 415, 2612, 1042, GARAGE, "creamDark");
   // Beams, and a lamp in every room.
   put(0, 0);
   for (const y of [470, 600]) k.box("woodDark", 878, y, CEILING - 9, 1286, y + 9, CEILING).box("woodDark", 1642, y, CEILING - 9, 2044, y + 9, CEILING);
   for (const y of [880, 980]) k.box("woodDark", 878, y, CEILING - 9, 1286, y + 9, CEILING).box("woodDark", 1642, y, CEILING - 9, 2044, y + 9, CEILING);
-  for (const [x, y] of [[1090, 520], [1465, 480], [1880, 560], [1090, 930], [1465, 760], [1840, 984]]) put(x, y).bar("iron", [0, 0, CEILING], [0, 0, 186], 0.8).tube("shade", 0, 0, 170, 187, 17, 8, 12, { k: 1.7 });
+  for (const [x, y] of [[1090, 520], [1465, 480], [1880, 560], [1090, 930], [1465, 760], [1840, 984]]) put(x, y).bar("iron", [0, 0, CEILING], [0, 0, 200], 0.8).tube("shade", 0, 0, 185, 202, 17, 8, 12, { k: 1.7 });
   for (const x of [2220, 2480]) put(x, 640).box("steel", -40, -6, GARAGE - 9, 40, 6, GARAGE - 4).box("shade", -36, -4, GARAGE - 13, 36, 4, GARAGE - 9, { k: 1.9 });
 
   // Bedroom.
@@ -191,7 +191,8 @@ export function buildHouse(gl: GL): House {
   // The stairs, in their own narrow shaft that ends in light.
   put(1357, 728);
   stairs(k);
-  put(0, 0).box("woodDark", 1318, 794, 160, 1396, 803, 170).box("woodDark", 1316, 794, 0, 1323, 803, 170).box("woodDark", 1391, 794, 0, 1398, 803, 170).box("cream", 1320, 790, 170, 1394, 800, CEILING, { k: 1.05 });
+  put(0, 0).box("woodDark", 1318, 794, 160, 1396, 803, 170).box("woodDark", 1316, 794, 0, 1323, 803, 170).box("woodDark", 1391, 794, 0, 1398, 803, 170);
+  clean.quad([[1318, 800, CEILING], [1396, 800, CEILING], [1396, 800, 168], [1318, 800, 168]], [900 / W, 650 / H, 978 / W, 650 / H, 978 / W, 694 / H, 900 / W, 694 / H], WHITE, [1318, 830, 1396, 830]);
   k.face("shade", [1320, 634, 372], [1394, 634, 372], [1394, 634, CEILING - 8], [1320, 634, CEILING - 8], false, 1.35).face("paintCream", [1320, 634, 372], [1394, 634, 372], [1394, 792, 372], [1320, 792, 372], false, 1.1);
   for (const x of [1320, 1394]) k.face("cream", [x, 634, 372], [x, 800, 372], [x, 800, CEILING - 6], [x, 634, CEILING - 6], false, 1);
   put(1574, 814);
