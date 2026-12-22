@@ -122,6 +122,11 @@ function takeHelp(g: Game, id: HelperId) {
     stamp(g, true, h.name);
     strike(g, 1);
   } else float(g, h.name, true);
+  if (id === "stars") {
+    g.feels = 0;
+    g.stats.bonus += 60;
+    burst(g, g.player.x, g.player.y - 90, 12, ["#fff"], 200, "fx-star");
+  }
 }
 
 /** Pushes everything away: messages, paper balls and charming furniture. */

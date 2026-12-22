@@ -5,13 +5,14 @@ import { prepareAnswers } from "@/game/ai";
 import * as audio from "@/game/audio";
 import type { Plan } from "@/game/content";
 import {
-  EVENING_MINUTES, act, bossPhase, cameBack, createGame, hash, notNow, pressDuel, shake, stopDuel, update, type Dir, type Game, type Phase,
+  CLIMB, EVENING_MINUTES, act, bossPhase, cameBack, createGame, hash, notNow, pressDuel, shake, stopDuel, update, type Dir, type Game, type Phase,
 } from "@/game/engine";
 import { loadDeepArt, newLook, openHouse, setView as turnTo, type Inside, type Look, type ViewKind } from "@/game/first";
 import { over, resetHands } from "@/game/first/overlay";
 import { render, resetCamera, type Art } from "@/game/render";
 import * as storage from "@/game/storage";
 import { factsOf, hudOf, type Hud } from "./hud";
+import { STAIRS, upstairs } from "@/game/world";
 import { voiceOf, type Run } from "./types";
 
 type Stick = { id?: number; x: number; y: number; dx: number; dy: number; mouse: boolean };
@@ -37,11 +38,24 @@ export function useEvening(run: Run, plan: Plan, art: Art) {
   const [hud, setHud] = useState<Hud | null>(null);
   const [touch, setTouch] = useState(false);
   const [paused, setPausedState] = useState(false);
+  const [map, setMapState] = useState<Game | null>(null);
+  const mapRef = useRef(false);
   const voice = voiceOf(run.hero);
 
   const setPaused = useCallback((v: boolean) => {
     pausedRef.current = v;
     setPausedState(v);
+  }, []);
+  /** The map stops the evening, like a pause. */
+  const openMap = useCallback((v: boolean) => {
+    const g = game.current;
+    if (!g || (v && (g.phase !== "play" || !!g.duel || !!g.grab || !!g.trance || pausedRef.current))) return;
+    mapRef.current = pausedRef.current = v;
+    keys.current.clear();
+    stick.current = null;
+    holding.current = false;
+    setMapState(v ? g : null);
+    void audio.play("click");
   }, []);
   const change = useCallback((f: (g: Game) => void) => {
     const g = game.current;
@@ -105,7 +119,13 @@ export function useEvening(run: Run, plan: Plan, art: Art) {
           l.heading += Math.atan2(Math.sin(to - l.heading), Math.cos(to - l.heading)) * Math.min(1, dt * 12);
         }
       }
+      const high = upstairs(g.player);
       if (!pausedRef.current) update(g, dt, { dx, dy, act: hold });
+      if (high !== upstairs(g.player)) {
+        // Off the stairs, looking away from them.
+        l.heading = STAIRS[Number(!high)].heading;
+        l.yaw = l.heading + (l.kind === "front" ? Math.PI : 0);
+      }
       const dpr = Math.min(2, window.devicePixelRatio || 1), w = el.clientWidth, h = el.clientHeight;
       if (el.width !== Math.round(w * dpr) || el.height !== Math.round(h * dpr)) {
         el.width = Math.round(w * dpr);
@@ -123,6 +143,7 @@ export function useEvening(run: Run, plan: Plan, art: Art) {
         if (l.kind !== "top" && inside && hands) over(ctx, art, hands, g, inside.draw(g, l, sight, moving), l, sight, moving);
         else render(ctx, g, art, sight, moving);
         if (change) curtain(ctx, sight, Math.abs(change.t * 2 - 1));
+        else if (g.climb > 0) curtain(ctx, sight, Math.abs((g.climb / CLIMB) * 2 - 1));
       }
       if (document.pointerLockElement && (g.phase !== "play" || pausedRef.current || l.kind === "top")) document.exitPointerLock();
       for (const s of g.sounds.splice(0)) void audio.play(s);
@@ -194,6 +215,10 @@ export function useEvening(run: Run, plan: Plan, art: Art) {
     const down = (e: KeyboardEvent) => {
       const g = game.current;
       if (!g || e.ctrlKey || e.metaKey || e.altKey || g.phase !== "play") return;
+      if (mapRef.current || e.code === "KeyM") {
+        if (e.repeat || !/^(KeyM|Escape|KeyP)$/.test(e.code)) return;
+        return openMap(!mapRef.current);
+      }
       if ((e.code === "Escape" || e.code === "KeyP") && !e.repeat) return g.duel ? change(stopDuel) : setPaused(!pausedRef.current);
       if (pausedRef.current) return;
       if (/^(Arrow|Space)/.test(e.code)) e.preventDefault();
@@ -224,7 +249,7 @@ export function useEvening(run: Run, plan: Plan, art: Art) {
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", clear);
     };
-  }, [change, cycle, setPaused]);
+  }, [change, cycle, openMap, setPaused]);
 
   // Leaving the tab is a real distraction, and this game takes those personally.
   useEffect(() => {
@@ -299,7 +324,7 @@ export function useEvening(run: Run, plan: Plan, art: Art) {
     onPointerCancel: release,
   };
   const hold = useCallback((v: boolean) => (holding.current = v), []);
-  return { canvas, deep, view, cycle, game, hud, touch, paused, setPaused, change, pointer, hold, voice };
+  return { canvas, deep, view, cycle, game, hud, touch, paused, setPaused, map, openMap, change, pointer, hold, voice };
 }
 
 /** React runs effects twice while developing, and a canvas can only be opened once. */

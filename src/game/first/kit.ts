@@ -125,7 +125,7 @@ export class Kit {
   /** A round-ish lump, for leaves, cushions and laundry. */
   ball(m: Material, x: number, y: number, z: number, r: number, flat = 1, n = 9, rings = 5) {
     const p = (i: number, j: number): V3 => {
-      const a = (i / n) * Math.PI * 2 + j * 0.35, b = (j / rings - 0.5) * Math.PI, bump = 1 + Math.sin(i * 5.1 + j * 3.7 + x) * 0.07;
+      const a = (i / n) * Math.PI * 2 + j * 0.35, b = (j / rings - 0.5) * Math.PI, bump = n > 11 ? 1 : 1 + Math.sin(i * 5.1 + j * 3.7 + x) * 0.07;
       return [x + Math.cos(a) * Math.cos(b) * r * bump, y + Math.sin(a) * Math.cos(b) * r * bump, z + Math.sin(b) * r * flat * bump];
     };
     for (let j = 0; j < rings; j++) for (let i = 0; i < n; i++) this.face(m, p(i, j + 1), p(i + 1, j + 1), p(i + 1, j), p(i, j), false, 0.62 + (j / rings) * 0.52);

@@ -173,6 +173,34 @@
   .costume-meter.is-hot { animation: jolt 0.4s linear infinite; }
   .view-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 9px; font-size: 0.72rem; font-weight: 800; line-height: 1.1; }
   .view-btn:hover { background: #2f2a24; }
+
+  .house-map { width: min(100%, 84rem); padding: 14px 16px !important; }
+  .now-line { display: flex; align-items: center; gap: 8px; border-radius: 10px; background: #3f6420; padding: 5px 14px 5px 8px; font-size: clamp(0.95rem, 1.7vw, 1.2rem); font-weight: 800; color: #faf4e6; }
+  .floors { display: flex; gap: 10px; margin: 10px 0; }
+  .floors figure { flex-basis: 0; min-width: 0; }
+  .floors figcaption { margin-top: 3px; text-align: center; font-weight: 800; font-size: 0.9rem; }
+  .floor { position: relative; border-radius: 8px; border: 3px solid #2f2a24; background-size: 100% 100%; }
+  .room-tag { position: absolute; translate: -50% -50%; white-space: nowrap; font-size: clamp(0.55rem, 0.85vw, 0.78rem); font-weight: 800; color: #faf4e6; text-shadow: 0 0 3px #1c1915, 0 0 3px #1c1915, 0 1px 2px #1c1915; pointer-events: none; }
+  .pin { position: absolute; translate: -50% -50%; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 3px solid #8fcb4f; background: #faf4e6; box-shadow: 0 2px 5px rgb(28 25 21 / 0.6); }
+  .pin-help { width: 28px; height: 28px; border-color: #7c9a4e; }
+  .pin-larp { border-color: #e5503c; background: #f7d9cf; }
+  .pin-boss { width: 48px; height: 48px; border-color: #b3382c; }
+  .pin-goal { width: 60px; height: 60px; border: 5px solid #f6d860; background: transparent; box-shadow: 0 0 0 3px #2f2a24, inset 0 0 0 3px #2f2a24; animation: throb 0.6s ease-in-out infinite alternate; }
+  .pin-you { width: 42px; height: 42px; border-color: #2f2a24; overflow: visible; z-index: 2; }
+  .pin-you img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: 50% 12%; }
+  .pin-you b { position: absolute; top: 100%; margin-top: 1px; border-radius: 5px; background: #2f2a24; padding: 0 6px; font-size: 0.72rem; color: #faf4e6; }
+  .pin.is-done, .pin.is-missed { opacity: 0.45; filter: grayscale(1); }
+  .list-head { font-size: 1.1rem; font-weight: 900; }
+  .map-row { display: flex; align-items: center; gap: 8px; padding: 2px 0; line-height: 1.2; }
+  @media (max-width: 700px) {
+    .floors { flex-direction: column; }
+    .pin { width: 26px; height: 26px; border-width: 2px; }
+    .pin > span { zoom: 0.72; }
+    .pin-boss { width: 36px; height: 36px; }
+    .pin-goal { width: 44px; height: 44px; border-width: 4px; }
+    .pin-you { width: 32px; height: 32px; }
+  }
+  @media (max-height: 520px) { .pin { scale: 0.75; } }
   .legit-chip { position: relative; display: grid; width: 42px; height: 42px; place-items: center; border-radius: 9px; border: 2px solid #8fcb4f; background: rgb(143 203 79 / 0.28); }
   .legit-chip.done { opacity: 0.6; }
   .legit-chip.missed { border-color: #e5503c; background: rgb(229 80 60 / 0.3); }

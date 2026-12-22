@@ -1,7 +1,7 @@
 /** The thing you avoid. Legit hurts it, larp feeds it, and in the end it is afraid of you. */
 
 import { direction, mapTo } from "../path";
-import { DESK } from "../world";
+import { DESK, upstairs } from "../world";
 import { bossPose, burst, confetti, float, pose, puff, say, show, sound } from "./effects";
 import { RING, checkChallenges } from "./progress";
 import { ANGRY_HP, BOSS_HP, CHASE_HP, bossPhase, legitLeft, type Game } from "./state";
@@ -67,6 +67,7 @@ function land(g: Game, damage: number) {
     burst(g, b.x, b.y - 90, 1, ["#fff"], 0, "fx-star", 130);
     show(g, "hit", b.x, b.y + 2, 100, 260, 0.5);
     float(g, `-${damage}`, true, b.x, b.y - 210);
+    if (upstairs(g.player)) float(g, `He felt that! -${damage}`, true);
   } else {
     b.hp = Math.min(BOSS_HP + 4, b.hp - damage);
     bossPose(g, "eat", 1.5);
@@ -175,7 +176,7 @@ export function runBoss(g: Game, dt: number) {
       b.wait = 2.5 + Math.random() * 2;
     }
     const reach = Math.hypot(p.x - b.x, p.y - b.y);
-    if (reach < 1050 && !g.trance && (b.throwIn -= dt) <= 0) {
+    if (reach < 1050 && !upstairs(p) && !g.trance && (b.throwIn -= dt) <= 0) {
       b.throwIn = Math.max(2.2, 3.5 - g.night * 0.2) + Math.random();
       b.facing = Math.sign(p.x - b.x) || 1;
       bossPose(g, "aim", 0.45);

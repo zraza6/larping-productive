@@ -1,10 +1,13 @@
 import type { ChoreId } from "./chores";
 
+import { up } from "../world";
+
 export type LureId =
   | "tv" | "nap" | "plan" | "read" | "outfit" | "screws" | "playlist" | "carrots"
-  | "mow" | "vacuum" | "dishes" | "laundry" | "mail" | "dinner" | "grill" | "plants";
+  | "mow" | "vacuum" | "dishes" | "laundry" | "mail" | "dinner" | "grill" | "plants"
+  | "arcade" | "piano" | "guitar" | "games" | "treadmill";
 
-/** Household objects that wake up, smile, and pull you in. Seven are alive every evening. */
+/** Household objects that wake up, smile, and pull you in. Seven are alive every evening, and three more upstairs. */
 export type Lure = {
   id: LureId;
   /** Where it catches you. */
@@ -19,6 +22,12 @@ export type Lure = {
   excuse: string;
   voice: string;
 };
+
+/** Upstairs: where it catches you, and where it stands. */
+function lie(u: number, v: number, bu: number, bv: number) {
+  const at = up(u, v), b = up(bu, bv);
+  return { ...at, bx: b.x, by: b.y };
+}
 
 export const LURES: Lure[] = [
   { id: "tv", x: 1095, y: 858, bx: 1094, by: 802, size: 142, says: "One episode!", excuse: "one episode", voice: "tv" },
@@ -37,6 +46,11 @@ export const LURES: Lure[] = [
   { id: "dinner", x: 1990, y: 880, bx: 2004, by: 850, size: 172, says: "Open me again.", excuse: "checking the fridge", voice: "fridge" },
   { id: "grill", x: 562, y: 494, bx: 562, by: 470, size: 158, says: "It's a party!", excuse: "grilling for nobody", voice: "lure-hello" },
   { id: "plants", x: 1238, y: 958, bx: 1246, by: 1050, size: 122, says: "Talk to me.", excuse: "talking to a plant", voice: "lure-hello" },
+  { id: "arcade", ...lie(316, 262, 254, 249), size: 186, says: "One more round!", excuse: "one more round", voice: "lure-arcade" },
+  { id: "piano", ...lie(1098, 262, 1098, 234), size: 206, says: "Play me, maestro!", excuse: "becoming a pianist", voice: "lure-piano" },
+  { id: "guitar", ...lie(1204, 262, 1194, 230), size: 146, says: "Learn one song!", excuse: "learning one song", voice: "lure-hello" },
+  { id: "games", ...lie(486, 258, 545, 228), size: 112, says: "Just one turn!", excuse: "a quick board game", voice: "lure-hello" },
+  { id: "treadmill", ...lie(1180, 690, 1088, 686), size: 196, says: "Run nowhere!", excuse: "running nowhere", voice: "lure-treadmill" },
 ];
 
 /** A lure never wakes up on top of a chore that is real tonight. */

@@ -1,5 +1,7 @@
+import { up } from "../world";
+
 export type ChoreId =
-  | "dishes" | "dinner" | "laundry" | "mail" | "grill" | "plants" | "mirror" | "bike" | "trash" | "mow" | "vacuum" | "dog";
+  | "dishes" | "dinner" | "laundry" | "mail" | "grill" | "plants" | "mirror" | "bike" | "trash" | "mow" | "vacuum" | "dog" | "closet" | "workout";
 
 export type Chore = {
   id: ChoreId;
@@ -28,6 +30,8 @@ export const CHORES: Chore[] = [
   { id: "mow", name: "Lawn", x: 700, y: 600, icon: "mower", play: "world", done: "The city can stop writing letters." },
   { id: "vacuum", name: "Floors", x: 1268, y: 915, icon: "vacuum", play: "world", done: "Grandma will find nothing." },
   { id: "dog", name: "Walk Biscuit", x: 760, y: 500, icon: "ball", play: "world", done: "Best part of his day." },
+  { id: "closet", name: "Guest room", ...up(538, 668), icon: "sweater", play: "sort", done: "A guest could sleep here now." },
+  { id: "workout", name: "Two-minute workout", ...up(1306, 676), icon: "dumbbell", play: "stop", done: "Two minutes. Your body noticed." },
 ];
 
 export const chore = (id: ChoreId) => CHORES.find((c) => c.id === id)!;

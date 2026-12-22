@@ -35,7 +35,7 @@ uniform sampler2D uTex; uniform sampler2D uLight; uniform vec3 uFog; uniform vec
 in vec2 vUv; in vec3 vWorld; in float vTone; out vec4 o;
 void main() {
   if (uFlip.y > 0.5 && vWorld.y < uFlip.y + 2.0) discard;
-  vec3 l = texture(uLight, uAt / vec2(2720.0, 1530.0)).rgb; l = l * (0.8 + 0.42 * l);
+  vec3 l = texture(uLight, uAt / vec2(2720.0, 2900.0)).rgb; l = l * (0.8 + 0.42 * l);
   vec3 c = texture(uTex, vUv).rgb * vTone * uTone * max(l, vec3(0.2));
   // A thin warm edge lifts them off the background.
   o = vec4(mix(c, uFog, clamp((distance(uEye, vWorld) - 500.0) / 2600.0, 0.0, 0.82)), 1.0);

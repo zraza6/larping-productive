@@ -9,12 +9,12 @@ import { Stop } from "./Stop";
 import type { Props } from "./types";
 
 const SCENE: Partial<Record<ChoreId, string>> = {
-  dishes: "sink", mirror: "mirror", laundry: "laundry", mail: "mail", grill: "grill", bike: "bike", plants: "plants", dinner: "fridge",
+  dishes: "sink", mirror: "mirror", laundry: "laundry", mail: "mail", grill: "grill", bike: "bike", plants: "plants", dinner: "fridge", closet: "closet", workout: "gym",
 };
 /** Three words or fewer. The picture does the rest. */
 const HELP: Partial<Record<ChoreId, string>> = {
   dishes: "RUB!", mirror: "WIPE!", laundry: "LEFT OR RIGHT?", mail: "KEEP OR JUNK?", grill: "FLIP IN GREEN!", bike: "TIGHTEN IN GREEN!",
-  plants: "POUR IN GREEN!", dinner: "THROW 3 IN!",
+  plants: "POUR IN GREEN!", dinner: "THROW 3 IN!", closet: "DRAWER OR HANGER?", workout: "LIFT IN GREEN!",
 };
 
 export default function MiniGame({ id, portrait, onDone, onQuit }: Props & { id: ChoreId; portrait: string; onQuit: () => void }) {
@@ -31,8 +31,8 @@ export default function MiniGame({ id, portrait, onDone, onQuit }: Props & { id:
           <div className="stage relative aspect-video w-full touch-none overflow-hidden rounded-md select-none" style={{ backgroundImage: `url(/art/bg-${SCENE[id]}.webp)` }}>
             <div className="stage-units absolute inset-0">
               {c.play === "scrub" && <Scrub kind={id as "dishes" | "mirror"} portrait={portrait} onDone={onDone} />}
-              {c.play === "sort" && <Sort kind={id as "laundry" | "mail"} onDone={onDone} />}
-              {c.play === "stop" && <Stop kind={id as "grill" | "bike" | "plants"} onDone={onDone} />}
+              {c.play === "sort" && <Sort kind={id as "laundry" | "mail" | "closet"} onDone={onDone} />}
+              {c.play === "stop" && <Stop kind={id as "grill" | "bike" | "plants" | "workout"} onDone={onDone} />}
               {c.play === "cook" && <Cook onDone={onDone} />}
             </div>
           </div>

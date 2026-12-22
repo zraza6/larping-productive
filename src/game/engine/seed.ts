@@ -1,6 +1,7 @@
 /** Seeded randomness: the reason tonight is the same for everyone. */
 
 import { CHALLENGES, CHORES, EVENTS, LURES, sameThing, type ChallengeId, type ChoreId, type EventId, type LureId } from "../content";
+import { upstairs } from "../world";
 
 export function hash(text: string): number {
   let h = 2166136261;
@@ -29,13 +30,16 @@ export function shuffle<T>(list: readonly T[], rand: () => number): T[] {
 
 export type Tonight = { legit: ChoreId[]; lures: LureId[]; challenges: ChallengeId[]; events: { id: EventId; at: number }[] };
 
-/** Three real chores, seven living objects, three challenges and three surprises. */
+/** Three real chores, ten living objects, three challenges and three surprises. */
 export function tonight(seed: number): Tonight {
   const rand = rng(seed ^ 0x5bd1e995);
   // At most one long walk around the property, so an evening stays short.
   const pool = shuffle(CHORES, rand);
   const legit = [...pool.filter((c) => c.play !== "world").slice(0, 2), pool.find((c) => c.play === "world" || c.play === "stop" || c.play === "sort")!]
     .map((c) => c.id);
+  // Most evenings send you up the stairs once.
+  const high = pool.filter(upstairs);
+  if (rand() < 0.7 && !high.some((c) => legit.includes(c.id))) legit[1] = high[0].id;
   while (new Set(legit).size < 3) legit[2] = CHORES[Math.floor(rand() * CHORES.length)].id;
   const near = (l: (typeof LURES)[number]) => legit.some((id) => {
     const c = CHORES.find((x) => x.id === id)!;
@@ -43,8 +47,13 @@ export function tonight(seed: number): Tonight {
   });
   // Two charming things never share a corner.
   const alive: (typeof LURES)[number][] = [];
+  // Seven downstairs, three upstairs.
+  const room = [7, 3];
   for (const l of shuffle(LURES.filter((x) => !near(x)), rand)) {
-    if (alive.length < 7 && alive.every((a) => Math.hypot(a.x - l.x, a.y - l.y) > 150)) alive.push(l);
+    if (room[Number(upstairs(l))] > 0 && alive.every((a) => Math.hypot(a.x - l.x, a.y - l.y) > 150)) {
+      alive.push(l);
+      room[Number(upstairs(l))]--;
+    }
   }
   const lures = alive.map((l) => l.id);
   const challenges = shuffle(Object.keys(CHALLENGES) as ChallengeId[], rand).slice(0, 3);

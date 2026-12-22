@@ -3,7 +3,7 @@
 import atlas from "../atlas.json";
 import type { HeroId } from "../content";
 
-export type Art = { map: HTMLImageElement; atlas: HTMLImageElement; hero: HTMLImageElement; act: HTMLImageElement; fx: HTMLImageElement };
+export type Art = { map: HTMLImageElement; atlas: HTMLImageElement; hero: HTMLImageElement; act: HTMLImageElement; fx: HTMLImageElement; up?: HTMLImageElement };
 export type View = { width: number; height: number; dpr: number; touch: boolean };
 export type Ctx = CanvasRenderingContext2D;
 export type Cam = { x: number; y: number; w: number; h: number; zoom: number };
@@ -34,7 +34,10 @@ export async function loadArt(hero: HeroId): Promise<Art> {
   const [map, sheet, walk, act, fx] = await Promise.all([
     once(small ? "/art/map-small.webp" : "/art/map.webp"), once("/art/atlas.webp"), once(`/art/hero-${hero}.webp`), once(`/art/act-${hero}.webp`), once("/art/effects.webp"),
   ]);
-  return { map, atlas: sheet, hero: walk, act, fx };
+  const art: Art = { map, atlas: sheet, hero: walk, act, fx };
+  // Nobody starts upstairs, so that picture may arrive a little later.
+  void once(small ? "/art/map-up-small.webp" : "/art/map-up.webp").then((up) => (art.up = up)).catch(() => undefined);
+  return art;
 }
 
 /** Some people get sick from shaking pictures and flashes. Their system says so. */

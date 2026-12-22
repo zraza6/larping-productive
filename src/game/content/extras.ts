@@ -1,8 +1,11 @@
+import { BALCONY, up } from "../world";
+
 /** Small things that quietly help. Always green. */
 export const HELPERS = [
   { id: "coffee", name: "One coffee", x: 1668, y: 886, icon: "coffee", done: "You move faster." },
   { id: "phone", name: "Phone in drawer", x: 1078, y: 398, icon: "key", done: "No messages for a while." },
   { id: "friend", name: "Tell a friend", x: 1572, y: 846, icon: "heart", done: "Said out loud, it got real." },
+  { id: "stars", name: "Look at the stars", ...BALCONY, icon: "fx-star", done: "Nothing up there is urgent." },
 ] as const;
 export type HelperId = (typeof HELPERS)[number]["id"];
 
@@ -22,6 +25,7 @@ export const NOTES = [
   { x: 1392, y: 415, text: "If it is seven o'clock, then I open the file." },
   { x: 2664, y: 1250, text: "Starting is what makes you feel ready." },
   { x: 2150, y: 660, text: "Forgive yesterday. Start today." },
+  { ...up(770, 284), text: "Reading about it is not doing it." },
 ];
 
 export type ChallengeId = "grass" | "nolarp" | "urgent" | "shake" | "pets" | "early" | "notes" | "perfect" | "mirror" | "combo" | "wall";

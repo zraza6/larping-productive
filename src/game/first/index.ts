@@ -8,14 +8,15 @@
 import { bossPhase, lure, type Game } from "../engine";
 import { calm, once, type Art, type View } from "../render/art";
 import type { HeroId } from "../content";
-import { DESK } from "../world";
+import { DESK, H as DOWN_H, W as DOWN_W, upstairs } from "../world";
 import { Batch, WHITE, camera, liveTexture, program, target, texture, type Camera, type Eye, type GL } from "./gl";
 import { MIRROR, SWAPS, blocked, buildHouse } from "./house";
 import { materialSheet } from "./kit";
-import { lightMap, shineMap } from "./light";
+import { lightMap, shineMap, shineUpstairs } from "./light";
 import { gather, makeCrowd, seesMirror, type Actor, type Looker, type Thing } from "./people";
 import { SKIN, loadModel, type Model } from "./model";
 import { body } from "./puff";
+import { BELOW, LOFT_RECT, LOFT_SWAPS, buildUpstairs } from "./upstairs";
 import { BLUR, FINISH, FLOOR, GLASS, SKY, SOFT, SOLID } from "./shaders";
 
 export type ViewKind = "top" | "behind" | "front" | "eyes";
@@ -28,18 +29,18 @@ export function setView(look: Look, kind: ViewKind) {
   look.kind = kind;
 }
 
-export type DeepArt = { floor: HTMLImageElement; sky: HTMLImageElement; facade: HTMLImageElement; hands: HTMLImageElement };
+export type DeepArt = { floor: HTMLImageElement; loft: HTMLImageElement; sky: HTMLImageElement; facade: HTMLImageElement; hands: HTMLImageElement };
 export async function loadDeepArt(hero: HeroId): Promise<DeepArt> {
   const small = matchMedia("(pointer: coarse)").matches;
-  const [floor, sky, facade, hands] = await Promise.all([
-    once(small ? "/art/3d/floor-small.webp" : "/art/3d/floor.webp"), once("/art/3d/sky.webp"), once("/art/3d/facade.webp"), once(`/art/3d/hands-${hero}.webp`),
+  const [floor, loft, sky, facade, hands] = await Promise.all([
+    once(small ? "/art/3d/floor-small.webp" : "/art/3d/floor.webp"), once("/art/3d/floor-up.webp"), once("/art/3d/sky.webp"), once("/art/3d/facade.webp"), once(`/art/3d/hands-${hero}.webp`),
   ]);
-  return { floor, sky, facade, hands };
+  return { floor, loft, sky, facade, hands };
 }
 
 const EYE = 104;
 /** The evening opens on the desk, unless you are faster than that. */
-export const inOpening = (g: Game) => g.elapsed < 1.9 && !g.duel;
+export const inOpening = (g: Game) => g.elapsed < 1.9 && !g.duel && !upstairs(g.player);
 const turn = (from: number, to: number, k: number) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * k;
 const FOG: [number, number, number] = [0.17, 0.1, 0.12];
 const DAWN: [number, number, number] = [0.62, 0.4, 0.27];
@@ -59,20 +60,24 @@ export function openHouse(canvas: HTMLCanvasElement, art: Art, deep: DeepArt, he
   const wc = white.getContext("2d")!;
   wc.fillStyle = "#fff";
   wc.fillRect(0, 0, 4, 4);
+  const black = document.createElement("canvas");
+  black.width = black.height = 4;
+  black.getContext("2d")!.fillRect(0, 0, 4, 4);
   const tex = {
-    map: texture(gl, art.map), atlas: texture(gl, art.atlas), walk: texture(gl, art.hero), act: texture(gl, art.act), fx: texture(gl, art.fx), floor: texture(gl, deep.floor),
-    sky: texture(gl, deep.sky, true), facade: texture(gl, deep.facade), kit: texture(gl, materialSheet()), white: texture(gl, white), shine: texture(gl, shineMap()),
+    map: texture(gl, art.map), atlas: texture(gl, art.atlas), walk: texture(gl, art.hero), act: texture(gl, art.act), fx: texture(gl, art.fx), floor: texture(gl, deep.floor), loft: texture(gl, deep.loft),
+    sky: texture(gl, deep.sky, true), facade: texture(gl, deep.facade), kit: texture(gl, materialSheet()), white: texture(gl, white), shine: texture(gl, shineMap()), shineUp: texture(gl, shineUpstairs()), black: texture(gl, black),
   };
-  const house = buildHouse(gl), crowd = makeCrowd(gl), light = lightMap(), lit = liveTexture(gl), empty = gl.createVertexArray();
+  const house = buildHouse(gl), loft = buildUpstairs(gl), crowd = makeCrowd(gl), light = lightMap(), lit = liveTexture(gl), empty = gl.createVertexArray();
   const ground = new Batch(gl, true), pane = new Batch(gl, true);
   ground.quad([[-3000, -2600, 0], [5700, -2600, 0], [5700, 4200, 0], [-3000, 4200, 0]], [0, 0, 1, 0, 1, 1, 0, 1], WHITE, [0, 0]);
   pane.quad([[MIRROR.x1, MIRROR.y, MIRROR.z2], [MIRROR.x2, MIRROR.y, MIRROR.z2], [MIRROR.x2, MIRROR.y, MIRROR.z1], [MIRROR.x1, MIRROR.y, MIRROR.z1]], [0, 0, 1, 0, 1, 1, 0, 1], WHITE, [1465, 380]);
   const back = target(gl, true), mirror = target(gl, true), scene = target(gl, true), glowA = target(gl, false), glowB = target(gl, false);
   const eye: Eye = { x: DESK.x, y: 700, z: EYE, yaw: -Math.PI / 2, pitch: 0, roll: 0, fov: 1.15 };
-  let quality = 1, slow = 1 / 60, bob = 0, ready = false, hurt = 0, wild = 0, kick = 0, lastHp = 0, distance = 175, lean = 0, round = 0;
+  let floorNow = false, quality = 1, slow = 1 / 60, bob = 0, ready = false, hurt = 0, wild = 0, kick = 0, lastHp = 0, distance = 175, lean = 0, round = 0;
 
   /** Decides where the camera is. In your own eyes most of the time, but it helps when it matters. */
   function aim(g: Game, look: Look, dt: number) {
+    if (floorNow !== upstairs(g.player)) [floorNow, ready] = [upstairs(g.player), false];
     const p = g.player, b = g.boss, behind = look.kind !== "eyes", flip = look.kind === "front" ? Math.PI : 0, opening = inOpening(g);
     const face = Math.atan2(b.y - 40 - p.y, b.x - p.x);
     let yaw = look.yaw, pitch = look.pitch, speed = 40, fov = 1.15, roll = 0;
@@ -137,6 +142,9 @@ export function openHouse(canvas: HTMLCanvasElement, art: Art, deep: DeepArt, he
       const side = 30 * Math.min(1, distance / 180), ex = p.x - cx * distance - sy * side, ey = p.y - sy * distance + cx * side, free = Math.min(1, blocked(p.x, p.y, ex, ey) * 0.94);
       Object.assign(eye, { x: p.x + (ex - p.x) * free, y: p.y + (ey - p.y) * free, z: 150 + (180 - distance) * 0.2 + Math.sin(bob) * step, pitch: eye.pitch - 0.13 });
       if (!ready) distance = want;
+      // Nobody wants to look through the back of his head.
+      const bx = b.x - p.x, by = b.y - p.y, along = -(bx * cx + by * sy), off = Math.abs(bx * sy - by * cx), big = b.hp > 0 && !upstairs(p) ? 74 : 0;
+      if (along > 20 && along < distance + big && off < big) distance = Math.max(30, along - big);
       lean = 0;
     } else {
       // At the desk you lean back, or all you would see is his belly.
@@ -151,7 +159,7 @@ export function openHouse(canvas: HTMLCanvasElement, art: Art, deep: DeepArt, he
     eye.z += jolt() * 0.7;
   }
 
-  const SAME = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]), place = new Float32Array(16), bodies = new Map<string, Batch>();
+  const SAME = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]), STREET = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ...BELOW, 1]), place = new Float32Array(16), bodies = new Map<string, Batch>();
   const sheets = { atlas: art.atlas, walk: art.hero, act: art.act };
   const put = (q: { x: number; y: number; z: number; h: number; turn: number; spin: number; sx: number; sy: number }) => {
     const cs = Math.cos(q.spin), sn = Math.sin(q.spin), rx = Math.sin(q.turn), ry = -Math.cos(q.turn), a = q.h * q.sx, u = q.h * q.sy;
@@ -181,7 +189,7 @@ export function openHouse(canvas: HTMLCanvasElement, art: Art, deep: DeepArt, he
 
   const flips = { none: [0, 0], floor: [1, 0], mirror: [0, MIRROR.y] } as const;
   function world(cam: Camera, flip: keyof typeof flips, g: Game, you: { atlas: number; flat: number } | null, soften: boolean, fog: readonly number[]) {
-    const [fx, fy] = flips[flip], late = Math.max(0, Math.min(1, (g.time - 12) / 170)), e = cam.eye;
+    const [fx, fy] = flips[flip], late = Math.max(0, Math.min(1, (g.time - 12) / 170)), e = cam.eye, high = upstairs(g.player);
     gl!.clear(gl!.DEPTH_BUFFER_BIT);
     gl!.disable(gl!.BLEND);
     gl!.depthMask(false);
@@ -209,11 +217,20 @@ export function openHouse(canvas: HTMLCanvasElement, art: Art, deep: DeepArt, he
       floor.f("uTime", g.elapsed);
       const [w, h] = scene.size();
       floor.f("uSize", w, h);
-      floor.t("uTex", 0, tex.floor);
+      floor.t("uTex", 0, high ? tex.loft : tex.floor);
       floor.t("uLight", 1, lit.tex);
-      floor.t("uShine", 2, flip === "none" ? tex.shine : tex.sky);
+      floor.t("uShine", 2, flip !== "none" ? tex.black : high ? tex.shineUp : tex.shine);
       floor.t("uBack", 3, flip === "none" ? back.tex : tex.white);
-      ground.draw();
+      floor.f("uRect", ...(high ? LOFT_RECT : ([0, 0, DOWN_W, DOWN_H] as const)));
+      (high ? loft.floor : ground).draw();
+      if (high) {
+        // Far below the balcony: the front yard and the street.
+        floor.t("uTex", 0, tex.floor);
+        floor.t("uShine", 2, tex.black);
+        floor.m("uModel", STREET);
+        floor.f("uRect", BELOW[0], BELOW[1], DOWN_W, DOWN_H);
+        ground.draw();
+      }
     }
     solid.use();
     solid.m("uCam", cam.m);
@@ -225,9 +242,13 @@ export function openHouse(canvas: HTMLCanvasElement, art: Art, deep: DeepArt, he
     solid.f("uFog", fog[0], fog[1], fog[2]);
     solid.t("uLight", 1, lit.tex);
     solid.f("uCut", 0.1);
+    // Asleep they are furniture. Awake they are somebody.
+    const swap = (id: string) => !g.lures.some((l) => l.id === id && l.awake > 0.35);
     for (const [t, b, n] of [
+      ...(high ? [[tex.loft, loft.clean, undefined], [tex.map, loft.map, undefined], [tex.facade, loft.facade, undefined], [tex.kit, loft.built, undefined], ...LOFT_SWAPS.filter(swap).map((id) => [tex.kit, loft.swaps[id], undefined] as const)] as const : [
       [tex.floor, house.clean, undefined], [tex.map, house.map, undefined], [tex.facade, house.facade, undefined], [tex.kit, house.built, undefined],
-      ...SWAPS.filter((id) => !g.lures.some((l) => l.id === id) && !(id === "mow" && (g.task?.id === "mow" || g.choresDone.includes("mow"))) && !(id === "vacuum" && g.task?.id === "vacuum")).map((id) => [tex.kit, house.swaps[id], undefined] as const),
+      ...SWAPS.filter((id) => swap(id) && !(id === "mow" && (g.task?.id === "mow" || g.choresDone.includes("mow"))) && !(id === "vacuum" && g.task?.id === "vacuum")).map((id) => [tex.kit, house.swaps[id], undefined] as const),
+      ] as const),
       [tex.white, crowd.flat, you?.flat], [tex.atlas, crowd.atlas, you?.atlas],
     ] as const) {
       solid.t("uTex", 0, t);

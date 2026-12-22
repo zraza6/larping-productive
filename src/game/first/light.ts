@@ -2,14 +2,14 @@
 
 import { lure, stations, type Game } from "../engine";
 import type { Ctx } from "../render/art";
-import { H, LIGHTS, W } from "../world";
+import { ALL_H, H, LIGHTS, UP, W, up } from "../world";
 
 const SCALE = 8;
 
 export function lightMap() {
   const canvas = document.createElement("canvas");
   canvas.width = W / SCALE;
-  canvas.height = Math.ceil(H / SCALE);
+  canvas.height = Math.ceil(ALL_H / SCALE);
   const c = canvas.getContext("2d")!;
   const glow = (x: number, y: number, r: number, color: string, a: number) => {
     if (a < 0.01) return;
@@ -102,6 +102,24 @@ export function shineMap(): HTMLCanvasElement {
     c.fillStyle = g;
     c.fillRect(x - rx, y - rx, rx * 2, rx * 2);
     c.restore();
+  }
+  return canvas;
+}
+
+/** Upstairs it is all polished boards, apart from the rugs. */
+export function shineUpstairs(): HTMLCanvasElement {
+  const canvas = document.createElement("canvas");
+  canvas.width = UP.w / 4;
+  canvas.height = UP.h / 4;
+  const c = canvas.getContext("2d") as Ctx;
+  c.fillStyle = "rgb(118,118,118)";
+  c.fillRect(0, 0, canvas.width, canvas.height);
+  c.fillStyle = "#000";
+  for (const [a, b, d, e] of [[338, 236, 498, 296], [612, 233, 860, 338], [665, 431, 936, 482], [592, 762, 1010, 812]]) c.fillRect((up(a, b).x - UP.x) / 4, (up(a, b).y - UP.y) / 4, ((d - a) * 1.496) / 4, ((e - b) * 1.496) / 4);
+  for (const [u, v, rx, ry] of [[352, 687, 78, 47], [1284, 267, 50, 29]]) {
+    c.beginPath();
+    c.ellipse((up(u, v).x - UP.x) / 4, (up(u, v).y - UP.y) / 4, (rx * 1.496) / 4, (ry * 1.496) / 4, 0.12, 0, Math.PI * 2);
+    c.fill();
   }
   return canvas;
 }

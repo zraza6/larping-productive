@@ -2,12 +2,13 @@
 
 import { NOTES } from "../content";
 import { lure, type Game } from "../engine";
-import { LIGHTS } from "../world";
+import { LIGHTS, up } from "../world";
 import { bossHeight, bossName } from "./actors";
 import { RECTS, type Art, type Ctx } from "./art";
 
 /** Boxes that shine, and how much. */
-const FLOORS: [number, number, number, number, number][] = [[878, 345, 1290, 622, 0.2], [1290, 552, 1640, 1056, 0.22], [1306, 380, 1624, 545, 0.3], [1642, 380, 2046, 622, 0.2], [878, 796, 1290, 1056, 0.18], [1640, 846, 2046, 1056, 0.26], [0, 1424, 2720, 1530, 0.34]];
+const FLOORS: [number, number, number, number, number][] = [[878, 345, 1290, 622, 0.2], [1290, 552, 1640, 1056, 0.22], [1306, 380, 1624, 545, 0.3], [1642, 380, 2046, 622, 0.2], [878, 796, 1290, 1056, 0.18], [1640, 846, 2046, 1056, 0.26], [0, 1424, 2720, 1530, 0.34],
+  ...([[211, 202, 586, 310], [598, 202, 1003, 310], [1015, 202, 1389, 310], [211, 422, 1389, 493], [842, 493, 1003, 750], [211, 613, 586, 750], [1015, 613, 1389, 750]] as const).map(([a, b, c, d]): [number, number, number, number, number] => [up(a, b).x, up(a, b).y, up(c, d).x, up(c, d).y, 0.18])];
 const PUDDLES: [number, number, number, number][] = [[2330, 1210, 90, 34], [2250, 1330, 60, 18], [300, 1385, 120, 16], [980, 1392, 90, 14], [1750, 1386, 140, 16], [2350, 640, 70, 30]];
 
 export function shine(c: Ctx, art: Art, g: Game) {

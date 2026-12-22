@@ -5,7 +5,7 @@ import atlas from "../src/game/atlas.json" with { type: "json" };
 import { CHORES, FOODS, HELPERS, LURES, NOTES, TASKS } from "../src/game/content";
 import { DOG_STOPS } from "../src/game/engine";
 import { distancesTo, mapTo, steps, trail } from "../src/game/path";
-import { BINS, BREAKER, DESK } from "../src/game/world";
+import { BALCONY, BINS, BREAKER, DESK, STAIRS, upstairs } from "../src/game/world";
 
 const START = { x: 1465, y: 890 };
 const rects = atlas.rects as Record<string, number[]>;
@@ -38,4 +38,14 @@ test("every picture the game asks for exists in the atlas", () => {
     ...[0, 1, 2, 3].flatMap((t) => [`ping${t}a`, `ping${t}b`]), "proj-smug", "proj-look", "proj-worry", "proj-angry", "proj-cry",
   ];
   for (const n of names) assert.ok(rects[n], `missing picture: ${n}`);
+});
+
+test("the stairs connect both floors, and nothing else does", () => {
+  const [foot, top] = STAIRS;
+  assert.ok(!upstairs(foot) && upstairs(top));
+  for (const s of STAIRS) assert.ok(canReach(s, 24));
+  // Where you come out you can stand, and you are not on the stairs again.
+  for (const s of STAIRS) assert.ok(steps(mapTo(START.x, START.y), s.out.x, s.out.y) >= 0 && Math.hypot(s.out.x - s.x, s.out.y - s.y) > 40);
+  // The way from the hallway to the balcony is long, so it did not go through a ceiling.
+  assert.ok(steps(mapTo(BALCONY.x, BALCONY.y), START.x, START.y) > 20);
 });

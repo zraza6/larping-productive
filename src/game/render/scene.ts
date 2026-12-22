@@ -2,7 +2,8 @@
 
 import { NOTES, PINGS } from "../content";
 import { EVENING_MINUTES, PULSE_RADIUS, bossPhase, lure, type Game } from "../engine";
-import { CROWN, CROWN_BASE, H, LAWN, W } from "../world";
+import { LURES } from "../content";
+import { CROWN, CROWN_BASE, H, LAWN, UP, W, upstairs } from "../world";
 import { bossHeight, drawBoss, drawHero, drawLure, petSprite } from "./actors";
 import { CREAM, INK, calm, shadow, shout, sprite, tag, type Art, type Cam, type Ctx, type View } from "./art";
 import { fire, shows } from "./films";
@@ -11,9 +12,9 @@ import { shine } from "./shine";
 import { night } from "./night";
 import { airSigns, edges, floorSigns, stampOver } from "./signs";
 
-let camera = { x: 1465, y: 800, focus: 1, ready: false };
+let camera = { x: 1465, y: 800, focus: 1, ready: false, high: false };
 export function resetCamera() {
-  camera = { x: 1465, y: 800, focus: 1, ready: false };
+  camera = { x: 1465, y: 800, focus: 1, ready: false, high: false };
 }
 
 /** Follows the player, and leans in when it matters. */
@@ -26,13 +27,14 @@ function look(g: Game, view: View, dt: number): Cam {
   // The evening opens on the desk, where the boss lands.
   const tx = opening ? b.x : g.duel ? (p.x + b.x) / 2 : p.x + (p.walking && p.dir === "side" ? p.facing * 60 : 0);
   const ty = opening ? b.y - 90 : p.y - (g.duel ? 110 : 46) - (view.height > view.width ? 45 : 0);
-  if (!camera.ready) Object.assign(camera, { x: tx, y: ty, ready: true });
+  const high = upstairs(p), room = high ? UP : { x: 0, y: 0, w: W, h: H };
+  if (!camera.ready || camera.high !== high) Object.assign(camera, { x: tx, y: ty, ready: true, high });
   const ease = 1 - Math.exp(-dt * 5);
   camera.x += (tx - camera.x) * ease;
   camera.y += (ty - camera.y) * ease;
-  const clamp = (v: number, size: number, max: number) => (size >= max ? (max - size) / 2 : Math.max(0, Math.min(max - size, v - size / 2)));
+  const clamp = (v: number, size: number, from: number, max: number) => from + (size >= max ? (max - size) / 2 : Math.max(0, Math.min(max - size, v - from - size / 2)));
   const shake = calm() ? 0 : g.shake * 18;
-  return { x: clamp(camera.x, w, W) + (Math.random() - 0.5) * shake, y: clamp(camera.y, h, H) + (Math.random() - 0.5) * shake, w, h, zoom };
+  return { x: clamp(camera.x, w, room.x, room.w) + (Math.random() - 0.5) * shake, y: clamp(camera.y, h, room.y, room.h) + (Math.random() - 0.5) * shake, w, h, zoom };
 }
 
 export function render(c: Ctx, g: Game, art: Art, view: View, dt: number) {
@@ -43,8 +45,12 @@ export function render(c: Ctx, g: Game, art: Art, view: View, dt: number) {
   c.setTransform(scale, 0, 0, scale, -cam.x * scale, -cam.y * scale);
   c.imageSmoothingEnabled = true;
   c.imageSmoothingQuality = "medium";
-  c.drawImage(art.map, 0, 0, W, H);
-  c.drawImage(lawn(g), LAWN.x, LAWN.y);
+  if (upstairs(p)) {
+    if (art.up) c.drawImage(art.up, UP.x, UP.y, UP.w, UP.h);
+  } else {
+    c.drawImage(art.map, 0, 0, W, H);
+    c.drawImage(lawn(g), LAWN.x, LAWN.y);
+  }
   shine(c, art, g);
   floorSigns(c, g);
   shows(c, art, g, true);
@@ -102,6 +108,8 @@ function actors(c: Ctx, art: Art, g: Game) {
   ];
   for (const l of g.lures) things.push({ y: lure(l.id).by - 2, draw: () => drawLure(c, art, g, l) });
   const alive = (id: string) => g.lures.some((l) => l.id === id);
+  // Upstairs the picture has no arcade and no piano in it, because they may walk up to you.
+  for (const l of LURES) if (upstairs({ y: l.y }) && !alive(l.id)) things.push({ y: l.by - 2, draw: () => sprite(c, art, `${l.id}0`, l.bx, l.by, l.size) });
   if (g.catOnDesk) things.push({ y: 340, draw: () => sprite(c, art, "cat-nap", 1812, 338, 78, { sy: 1 + Math.sin(t * 2) * 0.03 }) });
   else things.push({ y: g.cat.y, draw: () => petSprite(c, art, "cat", g.cat, t, 76) });
   if (g.task?.id === "mow") {

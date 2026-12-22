@@ -3,6 +3,7 @@ export * from "./actions";
 export { runBoss, strike } from "./boss";
 export * from "./duel";
 export { say } from "./effects";
+export * from "./goal";
 export * from "./lures";
 export { actionLabel, atBins, nearDesk, nearest, objective, stations, type Station } from "./movement";
 export { finishChore } from "./progress";

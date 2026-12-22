@@ -1,8 +1,8 @@
 /** Path finding over the collision map: the boss, the green trail, the tests and the robots all use it. */
-import { BLOCKS, H, W } from "./world";
+import { ALL_H, BLOCKS, H, STAIRS, UP, W, upstairs } from "./world";
 
 const STEP = 20;
-const COLS = Math.floor(W / STEP), ROWS = Math.floor(H / STEP);
+const COLS = Math.floor(W / STEP), ROWS = Math.floor(ALL_H / STEP);
 const RADIUS = 16;
 
 const free = new Uint8Array(COLS * ROWS);
@@ -10,7 +10,8 @@ for (let j = 0; j < ROWS; j++) {
   for (let i = 0; i < COLS; i++) {
     const x = (i + 0.5) * STEP, y = (j + 0.5) * STEP;
     const hit = BLOCKS.some(([x1, y1, x2, y2]) => Math.hypot(x - Math.max(x1, Math.min(x, x2)), y - Math.max(y1, Math.min(y, y2))) < RADIUS);
-    free[j * COLS + i] = !hit && x > 24 && y > 150 && x < W - 24 && y < H - 110 ? 1 : 0;
+    const inside = upstairs({ y }) ? x > UP.x && x < UP.x + UP.w && y > UP.y && y < UP.y + UP.h : x > 24 && y > 150 && x < W - 24 && y < H - 110;
+    free[j * COLS + i] = !hit && inside ? 1 : 0;
   }
 }
 
@@ -18,6 +19,9 @@ const cell = (x: number, y: number) => {
   const i = Math.min(COLS - 1, Math.max(0, Math.floor(x / STEP))), j = Math.min(ROWS - 1, Math.max(0, Math.floor(y / STEP)));
   return j * COLS + i;
 };
+
+/** The two ends of the stairs are neighbours. */
+const [FOOT, TOP] = STAIRS.map((s) => cell(s.x, s.y));
 
 /** Steps from every reachable cell to the target. Following smaller numbers leads there. */
 export function distancesTo(x: number, y: number, reach = 60): Int32Array {
@@ -31,7 +35,7 @@ export function distancesTo(x: number, y: number, reach = 60): Int32Array {
   }
   for (let q = 0; q < queue.length; q++) {
     const k = queue[q], i = k % COLS;
-    for (const n of [i > 0 ? k - 1 : -1, i < COLS - 1 ? k + 1 : -1, k - COLS, k + COLS]) {
+    for (const n of [i > 0 ? k - 1 : -1, i < COLS - 1 ? k + 1 : -1, k - COLS, k + COLS, k === FOOT ? TOP : k === TOP ? FOOT : -1]) {
       if (n < 0 || n >= free.length || !free[n] || dist[n] >= 0) continue;
       dist[n] = dist[k] + 1;
       queue.push(n);

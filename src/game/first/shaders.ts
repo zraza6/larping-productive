@@ -16,7 +16,7 @@ void main() {
 
 const LIGHT = `
 uniform sampler2D uLight; uniform vec3 uFog; uniform vec3 uEye;
-vec3 lightAt(vec2 xy) { vec3 l = texture(uLight, xy / vec2(2720.0, 1530.0)).rgb; return l * (0.8 + 0.42 * l); }
+vec3 lightAt(vec2 xy) { vec3 l = texture(uLight, xy / vec2(2720.0, 2900.0)).rgb; return l * (0.8 + 0.42 * l); }
 vec3 fog(vec3 c, float d) { return mix(c, uFog, clamp((d - 500.0) / 2600.0, 0.0, 0.82)); }`;
 
 export const SOLID = {
@@ -25,26 +25,32 @@ export const SOLID = {
 uniform sampler2D uTex; uniform vec2 uFlip; uniform float uCut; uniform vec3 uTone;
 in vec2 vUv; in vec4 vTint; in vec2 vLit; in vec3 vWorld; out vec4 o; ${LIGHT}
 void main() {
-  if (uFlip.y > 0.5 && vWorld.y < uFlip.y + 2.0) discard;
+  if ((uFlip.y > 0.5 && vWorld.y < uFlip.y + 2.0) || (uFlip.x > 0.5 && vWorld.z < -0.5)) discard;
   vec4 t = texture(uTex, vUv);
   if (t.a < uCut) discard;
   vec3 c = (t.rgb / max(t.a, 0.01)) * vTint.rgb * uTone * lightAt(vLit);
   // Corners near the floor are a little darker, which is what makes a room feel like a room.
-  c *= 0.72 + 0.28 * smoothstep(0.0, 34.0, vWorld.z);
+  c *= 0.72 + 0.28 * smoothstep(0.0, 34.0, abs(vWorld.z));
   o = vec4(fog(c, distance(uEye, vWorld)), 1.0);
 }` };
 
 export const FLOOR = {
   vertex: PLACE,
   fragment: `
-uniform sampler2D uTex; uniform sampler2D uShine; uniform sampler2D uBack; uniform vec2 uSize; uniform float uTime;
+uniform sampler2D uTex; uniform sampler2D uShine; uniform sampler2D uBack; uniform vec2 uSize; uniform float uTime; uniform vec4 uRect;
 in vec2 vUv; in vec4 vTint; in vec2 vLit; in vec3 vWorld; out vec4 o; ${LIGHT}
 void main() {
-  vec2 at = vWorld.xy / vec2(2720.0, 1530.0);
+  vec2 w = vWorld.xy - uRect.xy, at = w / uRect.zw;
+  // Outside the picture the street goes on, there is another sidewalk across it, and then lawns.
+  if (uRect.w > 1400.0) {
+    float y = w.y > 1530.0 ? 3060.0 - w.y : w.y;
+    bool lawn = w.y < 0.0 || (y < 1345.0 && (w.y > 1530.0 || w.x < 0.0 || w.x > 2720.0));
+    at = lawn ? (vec2(110.0, 600.0) + abs(fract(w / 1130.0) * 2.0 - 1.0) * vec2(560.0, 400.0)) / vec2(2720.0, 1530.0) : vec2(clamp(w.x, 4.0, 2716.0), y) / vec2(2720.0, 1530.0);
+  }
   vec3 t = texture(uTex, at).rgb;
   float d = distance(uEye, vWorld), shine = texture(uShine, at).r;
   vec3 c = t * lightAt(vWorld.xy);
-  if (shine > 0.02 && at.x > 0.0 && at.x < 1.0) {
+  if (shine > 0.02 && w.x > 0.0 && w.x < uRect.z && w.y > 0.0 && w.y < uRect.w) {
     vec3 look = normalize(vWorld - uEye);
     float graze = pow(1.0 - abs(look.z), 2.2);
     vec2 s = gl_FragCoord.xy / uSize;

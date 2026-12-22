@@ -1,21 +1,26 @@
 /** Everything that moves, as cut-outs that turn towards you, plus the glows and shadows around them. */
 
+import atlas from "../atlas.json";
 import effects from "../effects.json";
 import { NOTES, PINGS } from "../content";
 import { DOG_STOPS, PULL, bossPhase, lure, objective, stations, type Game } from "../engine";
 import { mapTo, trail } from "../path";
 import { POSES, bossHeight, bossName, heroPose } from "../render/actors";
 import { RECTS } from "../render/art";
-import { BINS } from "../world";
+import { BINS, upstairs } from "../world";
 import { Batch, type GL, type RGBA, type V3 } from "./gl";
-import { MIRROR, STAND, WINDOWS, blocked } from "./house";
+import { MIRROR, STAND, SWAPS, WINDOWS, blocked } from "./house";
 import { gesture, moodOf, type Pose } from "./model";
+import { LOFT_LAMPS, LOFT_SWAPS } from "./upstairs";
 import type { Rect, Shape } from "./puff";
 
 type UV = [number, number, number, number, number, number, number, number];
 const hex = (s: string, a = 1): RGBA => [parseInt(s.slice(1, 3), 16) / 255, parseInt(s.slice(3, 5), 16) / 255, parseInt(s.slice(5, 7), 16) / 255, a];
 const GREEN = "#7ED04A", RED = "#FF4A34";
 const NOTE = ["#F2D24B", "#E88BB0", "#8FCB4F", "#F0924A", "#C9A6E4"];
+
+/** These have real furniture to be while they sleep. */
+const BUILT = new Set<string>([...SWAPS, ...LOFT_SWAPS]);
 
 /** Something with a body: a picture blown up like a cushion or cut from a plank, standing somewhere and looking somewhere. */
 export type Thing = { from: "atlas" | "walk" | "act"; name: string; rect: Rect; x: number; y: number; z: number; h: number; turn: number; spin: number; sx: number; sy: number; shape: Shape; thick: number; tone: number; mine: boolean };
@@ -53,7 +58,7 @@ export function gather(c: Crowd, g: Game, look: Looker, sheet: { w: number; h: n
     const r = RECTS[name];
     if (!r) return;
     const s = size / (o.tall ? r[3] : Math.max(r[2], r[3]));
-    up(c.atlas, box(r as unknown as number[], 4096, 1593), r[2] * s, r[3] * s, x, y, z, o);
+    up(c.atlas, box(r as unknown as number[], atlas.w, atlas.h), r[2] * s, r[3] * s, x, y, z, o);
   };
   type Body = { tall?: boolean; spin?: number; sx?: number; sy?: number; turn?: number; shape?: Shape; thick?: number; tone?: number; mine?: boolean; flip?: boolean };
   /** The same, with a body. Without a `turn` it looks at whoever is watching. */
@@ -78,6 +83,8 @@ export function gather(c: Crowd, g: Game, look: Looker, sheet: { w: number; h: n
 
   // Lamps glow.
   for (const [x, y, z, r] of [[914, 828, 128, 230], [1077, 365, 78, 120], [964, 1028, 78, 120], [1742, 364, 80, 110], [1090, 520, 176, 170], [1880, 560, 176, 170], [1090, 930, 176, 170], [1465, 760, 176, 170], [1840, 984, 176, 170], [1465, 480, 176, 150]]) if (g.power <= 0) halo(x, y, z, r, "#FFC27A", 0.1 + late * 0.2);
+
+  if (upstairs(p) && g.power <= 0) for (const l of LOFT_LAMPS) halo(l.x, l.y, 176, 170, "#FFC27A", 0.1 + late * 0.2);
 
   // Light that falls through the windows: gold from the sun, then pale from the moon.
   if (g.power <= 0 || late > 0.2) {
@@ -108,7 +115,7 @@ export function gather(c: Crowd, g: Game, look: Looker, sheet: { w: number; h: n
 
   // The boss.
   const b = g.boss;
-  if (b.hp > 0) {
+  if (b.hp > 0 && !upstairs(p)) {
     // Even he has to fit under the ceiling.
     const name = bossName(g), size = bossHeight(g) * 0.8, fall = b.drop > 0 ? Math.pow(b.drop / 1.2, 0.7) * 900 : 0;
     const jump = name === "boss-jump" && !fall ? Math.abs(Math.sin(t * 12)) * 30 : name === "boss-laugh" ? Math.abs(Math.sin(t * 14)) * 10 : 0;
@@ -160,7 +167,7 @@ export function gather(c: Crowd, g: Game, look: Looker, sheet: { w: number; h: n
     const s = STAND[l.id] ?? { x: at.bx, y: at.by, z: 0, size: at.size, shape: "puff" as const, thick: 0.24, turn: 0 }, z = s.z, base = ((90 + s.turn) * Math.PI) / 180, to = Math.atan2(p.y - s.y, p.x - s.x);
     // Asleep it minds its own business. Awake it turns towards you.
     const turn = base + Math.atan2(Math.sin(to - base), Math.cos(to - base)) * Math.min(1, k * 1.2) * 0.85;
-    stand(`${l.id}${on ? 1 : 0}`, s.x, s.y, z + (on ? Math.abs(Math.sin(tt * 4.5)) * 7 * k : 0), s.size * (1 + k * 0.14) * pop, { sx: 1 - w, sy: 1 + w, spin: on ? Math.sin(tt * 4.5) * 0.09 : 0, turn, shape: on ? "puff" : s.shape, thick: s.thick });
+    if (on || !BUILT.has(l.id)) stand(`${l.id}${on ? 1 : 0}`, s.x, s.y, z + (on ? Math.abs(Math.sin(tt * 4.5)) * 7 * k : 0), s.size * (1 + k * 0.14) * pop, { sx: 1 - w, sy: 1 + w, spin: on ? Math.sin(tt * 4.5) * 0.09 : 0, turn, shape: on ? "puff" : s.shape, thick: s.thick });
     if (k <= 0.02) continue;
     halo(s.x, s.y, z + at.size * 0.5, at.size * 2.3, RED, 0.2 * k);
     circle(at.x, at.y, PULL * k * (0.96 + Math.sin(t * 5) * 0.03), RED, 0.5 * k);
@@ -178,7 +185,7 @@ export function gather(c: Crowd, g: Game, look: Looker, sheet: { w: number; h: n
 
   // Green places, and the way there.
   for (const s of stations(g)) {
-    if (s.kind === "mirror") continue;
+    if (s.kind === "mirror" || upstairs(s) !== upstairs(p)) continue;
     const big = s.kind === "chore" ? 46 : 30, pulse = (t * 0.9 + s.x) % 1;
     circle(s.x, s.y, big, GREEN, 0.95);
     circle(s.x, s.y, big + pulse * 44, GREEN, 0.8 * (1 - pulse));

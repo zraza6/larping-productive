@@ -12,6 +12,7 @@ export const CHASE_HP = 3;
 /** From here on he is angry, and throws things. */
 export const ANGRY_HP = 10;
 export const MAX_LEFT = 9;
+export const CLIMB = 0.7;
 const CELL = 23;
 export const LAWN_CELL = CELL;
 export const LAWN_COLS = Math.floor(LAWN.w / CELL);
@@ -49,6 +50,8 @@ export type Game = {
   /** Tomorrow You phones at least once every evening. `ring` counts down to picking up. */
   called: boolean; ring: number;
   dog: Pet; cat: Pet;
+  /** Counts down while you are on the stairs. Halfway there you are on the other floor. */
+  climb: number; climbed: number;
   legit: ChoreId[]; choresDone: ChoreId[]; missed: ChoreId[]; helpers: HelperId[];
   /** Real steps finished: every hit on the boss that came from work. */
   steps: number; damage: number;
@@ -86,7 +89,7 @@ export function createGame(o: { mode: Mode; night: number; left?: number; seed: 
       ...DESK, hp: BOSS_HP + Math.min(4, Math.ceil((o.left ?? 0) / 2)), facing: 1, moving: false, pose: "", poseFor: 0, goal: { ...DESK }, wait: 0,
       throwIn: 4, caught: 0, drop: 1.2,
     },
-    duel: null, streak: 0, typed: 0, rounds: 0, blocked: 0, knock: null, called: false, ring: 0, dog: pet(690, 560), cat: pet(1345, 585),
+    duel: null, streak: 0, typed: 0, rounds: 0, blocked: 0, knock: null, called: false, ring: 0, climb: 0, climbed: 0, dog: pet(690, 560), cat: pet(1345, 585),
     legit: night.legit, choresDone: [], missed: [], helpers: [], steps: 0, damage: 0, feels: 0, vibes: 0, larps: [],
     lures: night.lures.map((id) => ({ id, awake: 0, asleep: 0, pulling: false, spoke: false })), trance: null,
     pings: [], spawnIn: 11, quiet: 0, grab: null, pulse: 0, pulseCooldown: 0, grass: 0, grassCooldown: 0, mirrorCooldown: 0,

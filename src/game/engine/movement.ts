@@ -1,7 +1,7 @@
 /** Walls, furniture, and what is close enough to use. */
 
 import { HELPERS, chore, type ChoreId } from "../content";
-import { BINS, BLOCKS, BREAKER, DESK, onGrass } from "../world";
+import { BINS, BLOCKS, BREAKER, DESK, STAIRS, onGrass, upstairs } from "../world";
 import { DOG_STOPS } from "./tasks";
 import { bossPhase, legitLeft, type Game, type Pet } from "./state";
 
@@ -89,7 +89,9 @@ export function objective(g: Game): { x: number; y: number; icon: string } | nul
 }
 
 function closest<T extends { x: number; y: number }>(list: T[], p: { x: number; y: number }): T {
-  const d = (q: T) => Math.hypot(q.x - p.x, q.y - p.y);
+  // The other floor starts at the other end of the stairs.
+  const here = STAIRS[Number(upstairs(p))], there = STAIRS[Number(!upstairs(p))];
+  const d = (q: T) => (upstairs(q) === upstairs(p) ? Math.hypot(q.x - p.x, q.y - p.y) : Math.hypot(here.x - p.x, here.y - p.y) + Math.hypot(q.x - there.x, q.y - there.y));
   return list.reduce((a, b) => (d(a) <= d(b) ? a : b));
 }
 

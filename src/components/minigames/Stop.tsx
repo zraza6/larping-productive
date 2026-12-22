@@ -9,12 +9,13 @@ const LOOK = {
   grill: { raw: "patty-raw", good: "patty", bad: "patty-burnt", tool: "", sound: "sizzle" },
   bike: { raw: "bolt", good: "bolt", bad: "bolt", tool: "wrench", sound: "click" },
   plants: { raw: "", good: "clover", bad: "", tool: "can", sound: "scrub" },
+  workout: { raw: "dumbbell", good: "dumbbell", bad: "dumbbell", tool: "", sound: "hit" },
 };
 const SPOTS_AT = {
-  grill: [[34, 48], [50, 60], [66, 48]], bike: [[56, 24], [56, 57], [84, 66]], plants: [[24, 25], [50, 25], [76, 25]],
+  grill: [[34, 48], [50, 60], [66, 48]], bike: [[56, 24], [56, 57], [84, 66]], plants: [[24, 25], [50, 25], [76, 25]], workout: [[32, 66], [50, 66], [68, 66]],
 };
 
-export function Stop({ kind, onDone }: Props & { kind: "grill" | "bike" | "plants" }) {
+export function Stop({ kind, onDone }: Props & { kind: keyof typeof LOOK }) {
   const look = LOOK[kind];
   const [zones] = useState(() => [0.2, 0.16, 0.12].map((w) => ({ w, at: 0.22 + Math.random() * 0.56 })));
   const [results, setResults] = useState<boolean[]>([]);
@@ -64,10 +65,10 @@ export function Stop({ kind, onDone }: Props & { kind: "grill" | "bike" | "plant
         const done = i < round, name = done ? (results[i] ? look.good : look.bad) : look.raw;
         return (
           <span key={i} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${x}%`, top: `${y}%` }}>
-            {name && <Sprite key={name + done} name={name} size={kind === "grill" ? 118 : 54} className={done ? "flip" : ""} />}
+            {name && <Sprite key={name + done} name={name} size={kind === "grill" || kind === "workout" ? 118 : 54} className={done ? "flip" : ""} />}
             {done && kind !== "grill" && <Sprite name={results[i] ? "heart" : "bolt-z"} size={36} className="flip -ml-3" />}
             {!done && i === round && look.tool && <Sprite name={look.tool} size={92} className="wiggle absolute -top-10 left-4" />}
-            {!done && i === round && kind === "grill" && <span className="ringed" />}
+            {!done && i === round && !look.tool && <span className="ringed" />}
           </span>
         );
       })}

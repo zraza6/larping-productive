@@ -6,6 +6,7 @@ import { bossHeight, bossName } from "../render/actors";
 import { CREAM, GREEN, INK, RED, shout, sprite, tag, type Art, type Ctx, type View } from "../render/art";
 import { midnight, trance } from "../render/scene";
 import { duel, stampOver } from "../render/signs";
+import { toward, upstairs } from "../world";
 import type { Camera } from "./gl";
 import { blocked } from "./house";
 import { inOpening, type Look } from "./index";
@@ -31,6 +32,7 @@ export function over(c: Ctx, art: Art, hands: HTMLImageElement, g: Game, cam: Ca
   if (play && !g.trance) {
     // Red things talk.
     for (const l of g.lures) {
+      if (upstairs(lure(l.id)) !== upstairs(p)) continue;
       const o = lure(l.id), on = l.awake > 0.35, q = at(o.bx, o.by + 8, o.size * 1.15 + (o.by < 400 || o.by > 780 && o.by < 806 ? 50 : 0));
       if (!q.ok || q.w > 1500 || !seen(o.bx, o.by + 24)) continue;
       const k = near(q.w, 0.7, 1.5);
@@ -43,6 +45,7 @@ export function over(c: Ctx, art: Art, hands: HTMLImageElement, g: Game, cam: Ca
     }
     const close = nearest(g);
     if (!busy) for (const s of stations(g)) {
+      if (upstairs(s) !== upstairs(p)) continue;
       const q = at(s.x, s.y, 138 + Math.sin(t * 3.4 + s.x) * 5), clear = seen(s.x, s.y);
       if (!q.ok || (s.kind === "mirror" && (q.w > 420 || !clear)) || (!clear && s.kind === "helper")) continue;
       const k = near(q.w, 0.5, 1.35) * (s.kind === "chore" ? 1 : 0.78), r = 34 * k * (close?.id === s.id ? 1.15 : 1);
@@ -75,7 +78,7 @@ export function over(c: Ctx, art: Art, hands: HTMLImageElement, g: Game, cam: Ca
     }
   }
   const b = g.boss, head = at(b.x, b.y, bossHeight(g) + 26);
-  if (b.hp > 0 && b.drop <= 0 && head.ok && !g.duel && !g.trance && seen(b.x, b.y)) {
+  if (b.hp > 0 && b.drop <= 0 && head.ok && !upstairs(p) && !g.duel && !g.trance && seen(b.x, b.y)) {
     tag(c, g.plan.name, head.x, Math.max(vw < 640 ? 170 : 108, head.y), "#7A3B2E", CREAM, 18 * near(head.w, 0.7, 1.2), INK);
     if (g.blocked > 0 && bossPhase(g) < 3) sprite(c, art, "fx-no", head.x, Math.max(200, head.y) - 14, 66);
   }
@@ -89,7 +92,7 @@ export function over(c: Ctx, art: Art, hands: HTMLImageElement, g: Game, cam: Ca
 
   if (eyes) myHands(c, art, hands, g, look, vw, vh, dt);
   // Where to go, when it is not in front of you.
-  const goal = play && !busy ? objective(g) : null;
+  const far = play && !busy ? objective(g) : null, goal = far && toward(p, far);
   if (goal) {
     const rel = Math.atan2(Math.sin(Math.atan2(goal.y - p.y, goal.x - p.x) - look.yaw), Math.cos(Math.atan2(goal.y - p.y, goal.x - p.x) - look.yaw)), q = at(goal.x, goal.y, 70);
     if (!q.ok || Math.abs(rel) > 1) {

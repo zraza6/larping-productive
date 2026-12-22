@@ -1,7 +1,7 @@
 /** One tick of the evening. */
 
 import { NOTES } from "../content";
-import { H, W, onGrass, roomAt } from "../world";
+import { H, STAIRS, UP, W, onGrass, roomAt, upstairs } from "../world";
 import { runBoss } from "./boss";
 import { runDuel } from "./duel";
 import { burst, float, puff, say, sound } from "./effects";
@@ -10,7 +10,7 @@ import { runLures } from "./lures";
 import { movePings } from "./messages";
 import { collide, movePet, nearPet, nearest } from "./movement";
 import { checkChallenges, runPhone, settle } from "./progress";
-import { bossPhase, type Game, type Input } from "./state";
+import { CLIMB, bossPhase, type Game, type Input } from "./state";
 import { runTask } from "./tasks";
 
 const MINUTES_PER_SECOND = 1.5;
@@ -31,6 +31,29 @@ function fade(g: Game, dt: number) {
   g.messageFor = Math.max(0, g.messageFor - dt);
   g.roomFor = Math.max(0, g.roomFor - dt);
   g.player.poseFor = Math.max(0, g.player.poseFor - dt);
+}
+
+/** Up or down, with a short walk in between. Nothing that flies knows how to use stairs. */
+function climb(g: Game, dt: number) {
+  const p = g.player;
+  if (g.climb <= 0) {
+    if (g.trance || g.grab || g.knock || !STAIRS.some((s) => Math.hypot(p.x - s.x, p.y - s.y) < 24)) return;
+    g.climb = CLIMB;
+    sound(g, "stairs");
+  }
+  const before = g.climb;
+  g.climb = Math.max(0, g.climb - dt);
+  if (before <= CLIMB / 2 || g.climb > CLIMB / 2) return;
+  const to = STAIRS[Number(!upstairs(p))];
+  p.x = to.out.x;
+  p.y = to.out.y;
+  p.dir = to.heading ? "down" : "side";
+  p.facing = 1;
+  g.pings = [];
+  g.balls = [];
+  g.particles = [];
+  if (g.task?.id === "dog") Object.assign(g.dog, { x: p.x, y: p.y });
+  if (!g.climbed++) say(g, "Upstairs: more rooms, more excuses.", 4);
 }
 
 export function update(g: Game, dt: number, input: Input) {
@@ -55,7 +78,7 @@ export function update(g: Game, dt: number, input: Input) {
   g.mirrorCooldown = Math.max(0, g.mirrorCooldown - dt);
   g.blocked = Math.max(0, g.blocked - dt);
 
-  const p = g.player, still = !!g.duel || !!g.trance || p.stun > 0;
+  const p = g.player, still = !!g.duel || !!g.trance || p.stun > 0 || g.climb > 0;
   p.boost = Math.max(0, p.boost - dt);
   p.stun = Math.max(0, p.stun - dt);
   const len = Math.hypot(input.dx, input.dy);
@@ -95,7 +118,8 @@ export function update(g: Game, dt: number, input: Input) {
   collide(p, 15);
   collide(p, 15);
   p.x = Math.max(24, Math.min(W - 24, p.x));
-  p.y = Math.max(150, Math.min(H - 110, p.y));
+  p.y = upstairs(p) ? Math.max(UP.y, Math.min(UP.y + UP.h, p.y)) : Math.max(150, Math.min(H - 110, p.y));
+  climb(g, dt);
 
   const room = roomAt(p.x, p.y);
   if (room && room !== g.room) {

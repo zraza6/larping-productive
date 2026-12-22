@@ -10,9 +10,10 @@ import type { Props } from "./types";
 const PILES = {
   laundry: { left: ["tshirt", "socks", "towel", "shirt", "briefs", "pillow"], right: ["tshirt-d", "trousers", "sweater", "hoodie", "socks-d", "cap"], names: ["Lights", "Darks"] },
   mail: { left: ["letter", "bill", "postcard", "parcel"], right: ["flyer", "brochure"], names: ["Keep", "Junk"] },
+  closet: { left: ["socks", "tshirt", "briefs", "towel", "socks-d"], right: ["shirt", "trousers", "hoodie", "sweater"], names: ["Drawer", "Hanger"] },
 };
 
-export function Sort({ kind, onDone }: Props & { kind: "laundry" | "mail" }) {
+export function Sort({ kind, onDone }: Props & { kind: keyof typeof PILES }) {
   const pile = PILES[kind];
   const [items] = useState(() => {
     const pick = (list: string[], n: number) => shuffle([...list, ...list], Math.random).slice(0, n);

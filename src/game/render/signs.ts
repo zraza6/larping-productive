@@ -3,7 +3,7 @@
 import { PINGS } from "../content";
 import { DOG_STOPS, PULL, actionLabel, bossPhase, lure, nearDesk, nearest, objective, stations, type Dir, type Game } from "../engine";
 import { mapTo, trail } from "../path";
-import { BINS } from "../world";
+import { BINS, toward, upstairs } from "../world";
 import { CREAM, GREEN, INK, RED, calm, shadow, shout, sprite, tag, type Art, type Cam, type Ctx, type View } from "./art";
 
 export function ring(c: Ctx, x: number, y: number, t: number, color: string, r = 44) {
@@ -280,9 +280,9 @@ export function edges(c: Ctx, art: Art, g: Game, view: View, cam: Cam) {
     sprite(c, art, icon, x, y + size * 0.7, size * 1.4);
   };
   if (g.phase !== "play" || g.duel || g.trance) return;
-  const goal = objective(g);
+  const far = objective(g), goal = far && toward(g.player, far);
   if (goal) point(goal.x, goal.y - 40, GREEN, goal.icon, 26);
-  if (g.van && !g.van.served && g.van.stay > 0) point(1465, 1400, CREAM, "car-ice", 23);
+  if (g.van && !g.van.served && g.van.stay > 0 && !upstairs(g.player)) point(1465, 1400, CREAM, "car-ice", 23);
   for (const q of g.pings) if (q.warn > 0 && Math.sin(g.elapsed * 22) > -0.3) point(q.x, q.y, RED, "ping3a", 30, true);
 }
 

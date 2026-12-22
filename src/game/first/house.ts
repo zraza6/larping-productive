@@ -1,9 +1,10 @@
 /** The building itself: walls with a face for every room, ceilings, a second storey, a roof, and where the furniture stands. */
 
-import { H, W } from "../world";
+import { H, W, up } from "../world";
 import * as f from "./furniture";
 import { Batch, WHITE, type GL, type RGBA, type V3 } from "./gl";
 import { Kit, type Material } from "./kit";
+import { LOFT_WALLS } from "./upstairs";
 
 /** Clean pieces of wall in the picture of the empty house, in world pixels. */
 const STYLES = {
@@ -26,7 +27,7 @@ const WALLS: Wall[] = [
   { x1: 2044, y1: 300, x2: 2062, y2: 545, west: "office", east: "garage", front: "office" }, { x1: 2044, y1: 612, x2: 2062, y2: 1085, west: "kitchen", east: "garage", back: "office", front: "siding" },
   { x1: 1306, y1: 438, x2: 1418, y2: 552, front: "living", back: "bath", east: "bath", west: "bath" }, { x1: 1508, y1: 438, x2: 1624, y2: 552, front: "living", back: "bath", east: "bath", west: "bath" },
   { x1: 878, y1: 622, x2: 1290, y2: 795, front: [643, 792], back: "bedroom" }, { x1: 1286, y1: 610, x2: 1306, y2: 855, west: "living", east: "living", front: "living", back: "bedroom" },
-  { x1: 1306, y1: 622, x2: 1408, y2: 800, front: [643, 792], back: "living", east: "living" }, { x1: 1524, y1: 622, x2: 1628, y2: 800, front: [643, 792], back: "living", west: "living" },
+  { x1: 1306, y1: 622, x2: 1408, y2: 634, front: "living", back: "living" }, { x1: 1306, y1: 634, x2: 1320, y2: 800, east: "living", front: "living" }, { x1: 1394, y1: 622, x2: 1408, y2: 800, east: "living", west: "living", front: "living" }, { x1: 1524, y1: 622, x2: 1628, y2: 800, front: [643, 792], back: "living", west: "living" },
   { x1: 1620, y1: 610, x2: 1640, y2: 855, west: "living", east: "kitchen", front: "living", back: "office" }, { x1: 1640, y1: 622, x2: 2062, y2: 800, front: [643, 792], back: "office" },
   { x1: 1288, y1: 930, x2: 1418, y2: 1055, back: "living", west: "living", east: "living" }, { x1: 1508, y1: 930, x2: 1640, y2: 1055, back: "living", west: "living", east: "living" },
   { x1: 856, y1: 1055, x2: 1290, y2: 1085, back: "living" }, { x1: 1640, y1: 1055, x2: 2062, y2: 1085, back: "kitchen" },
@@ -46,6 +47,8 @@ export const STAND: Record<string, { x: number; y: number; z: number; size: numb
   vacuum: { x: 1268, y: 886, z: 0, size: 104, shape: "puff", thick: 0.16, turn: 0 }, dishes: { x: 1762, y: 822, z: 61, size: 62, shape: "puff", thick: 0.42, turn: 0 }, laundry: { x: 2584, y: 634, z: 0, size: 82, shape: "puff", thick: 0.36, turn: 90 },
   mail: { x: 1601, y: 1312, z: 0, size: 114, shape: "slab", thick: 0.12, turn: 0 }, dinner: { x: 2006, y: 824, z: 0, size: 162, shape: "slab", thick: 0.13, turn: 0 }, grill: { x: 562, y: 422, z: 0, size: 138, shape: "slab", thick: 0.2, turn: 0 },
   plants: { x: 1246, y: 1020, z: 0, size: 100, shape: "puff", thick: 0.26, turn: 180 },
+  arcade: { ...up(254, 224), z: 0, size: 152, shape: "puff", thick: 0.3, turn: 0 }, piano: { ...up(1098, 224), z: 0, size: 156, shape: "slab", thick: 0.24, turn: 0 }, guitar: { ...up(1194, 218), z: 0, size: 122, shape: "slab", thick: 0.12, turn: 0 },
+  games: { ...up(545, 216), z: 0, size: 78, shape: "puff", thick: 0.5, turn: 0 }, treadmill: { ...up(1088, 640), z: 0, size: 134, shape: "slab", thick: 0.4, turn: 0 },
 };
 
 export type House = { clean: Batch; map: Batch; facade: Batch; built: Batch; swaps: Record<Swap, Batch> };
@@ -96,7 +99,7 @@ export function buildHouse(gl: GL): House {
       k.face(m, [a, c, z], [b, c, z], [b, d, z], [a, d, z], false, 0.8);
     }
   };
-  for (const [a, b, c, d] of [[878, 345, 2046, 622], [878, 795, 1306, 1056], [1408, 610, 1524, 1056], [1306, 930, 1408, 1056], [1524, 800, 2046, 1056], [1300, 610, 1408, 800]]) ceiling(a, b, c, d, CEILING);
+  for (const [a, b, c, d] of [[878, 345, 2046, 622], [878, 795, 1306, 1056], [1408, 610, 1524, 1056], [1306, 930, 1408, 1056], [1524, 800, 2046, 1056]]) ceiling(a, b, c, d, CEILING);
   ceiling(2062, 415, 2612, 1042, GARAGE, "creamDark");
   // Beams, and a lamp in every room.
   put(0, 0);
@@ -114,7 +117,7 @@ export function buildHouse(gl: GL): House {
   wardrobe.box("wood", -52, -14, 6, 52, 14, 164).box("woodDark", -54, -15, 0, 54, 14, 6).box("woodDark", -56, -15, 164, 56, 17, 174);
   for (const s of [-1, 1]) wardrobe.box("woodLight", s > 0 ? 2 : -49, 13.5, 14, s > 0 ? 49 : -2, 16, 158).ball("brass", s * 6, 18, 84, 2.6, 1, 6, 3);
   put(1266, 500, 90);
-  dresser(k, 34, 18, 66);
+  f.dresser(k, 34, 18, 66);
   put(1047, 610);
   f.table(k, 62, 10, 26, "woodLight", 3);
   put(908, 594);
@@ -142,10 +145,10 @@ export function buildHouse(gl: GL): House {
   put(1764, 374, 0, 52).box("paper", -9, -7, 0, 9, 7, 1.4);
   put(1852, 432, 200);
   f.officeChair(k);
-  bookcase(1979, 360, 57, 14, 186, 5);
+  f.bookcase(k, 1979, 360, 57, 14, 186, 5);
   f.sofa(swap("read", 1986, 436, 30), 1);
   put(1664, 466, 270);
-  dresser(k, 62, 18, 64);
+  f.dresser(k, 62, 18, 64);
   put(1664, 436, 270, 64);
   f.vase(k);
   put(1676, 384);
@@ -156,7 +159,7 @@ export function buildHouse(gl: GL): House {
   k.box("wood", -76, -14, 6, 76, 15, 46).box("woodDark", -74, -12, 0, 74, 12, 6).box("woodLight", -78, -16, 46, 78, 17, 50).box("black", -26, 14.5, 12, 26, 15.4, 40);
   for (const s of [-1, 1]) k.box("woodLight", s > 0 ? 30 : -72, 14.5, 10, s > 0 ? 72 : -30, 16.5, 42).ball("brass", s * 36, 18, 27, 2, 1, 6, 3);
   f.television(swap("tv", 1088, 812, 0, 50));
-  bookcase(1226, 814, 50, 14, 44, 1);
+  f.bookcase(k, 1226, 814, 50, 14, 44, 1);
   f.radio(swap("playlist", 1212, 814, 0, 48));
   put(1256, 814, 0, 48);
   f.snake(k, 0.42);
@@ -185,9 +188,12 @@ export function buildHouse(gl: GL): House {
   f.palm(k, 0.6);
   f.palm(swap("plants", 1246, 1020), 0.68);
 
-  // Hallway: the stairs go up over the old coat corner.
-  put(1356, 866);
+  // The stairs, in their own narrow shaft that ends in light.
+  put(1357, 728);
   stairs(k);
+  put(0, 0).box("woodDark", 1318, 794, 160, 1396, 803, 170).box("woodDark", 1316, 794, 0, 1323, 803, 170).box("woodDark", 1391, 794, 0, 1398, 803, 170).box("cream", 1320, 790, 170, 1394, 800, CEILING, { k: 1.05 });
+  k.face("shade", [1320, 634, 372], [1394, 634, 372], [1394, 634, CEILING - 8], [1320, 634, CEILING - 8], false, 1.35).face("paintCream", [1320, 634, 372], [1394, 634, 372], [1394, 792, 372], [1320, 792, 372], false, 1.1);
+  for (const x of [1320, 1394]) k.face("cream", [x, 634, 372], [x, 800, 372], [x, 800, CEILING - 6], [x, 634, CEILING - 6], false, 1);
   put(1574, 814);
   f.table(k, 44, 12, 60, "woodLight", 3);
   put(1590, 814, 0, 60);
@@ -221,7 +227,7 @@ export function buildHouse(gl: GL): House {
     f.chair(k);
   }
   put(2023, 1002, 90);
-  dresser(k, 50, 18, 60);
+  f.dresser(k, 50, 18, 60);
   put(2023, 980, 90, 60).tube("steel", 0, 0, 0, 24, 8, 8, 10, { lid: "wood" }).tube("steel", 20, 0, 0, 17, 7, 7, 10, { lid: "wood" });
   put(1664, 1026);
   f.snake(k, 0.8);
@@ -373,26 +379,9 @@ export function buildHouse(gl: GL): House {
     const r = { 964: [930, 196, 1000, 246], 1206: [1177, 672, 1238, 718], 1572: [1541, 682, 1570, 716] }[x]!;
     map.quad([[x - w + 5, y + 4.6, z + h - 5], [x + w - 5, y + 4.6, z + h - 5], [x + w - 5, y + 4.6, z - h + 5], [x - w + 5, y + 4.6, z - h + 5]], [r[0] / W, r[1] / H, r[2] / W, r[1] / H, r[2] / W, r[3] / H, r[0] / W, r[3] / H], WHITE, [x, y + 30]);
   }
-  function bookcase(x: number, y: number, w: number, d: number, h: number, rows: number) {
-    put(x, y).box("woodDark", -w, -d, 0, w, -d + 3, h).box("wood", -w, -d, 0, -w + 4, d, h).box("wood", w - 4, -d, 0, w, d, h).box("woodLight", -w - 2, -d - 1, h, w + 2, d + 2, h + 4).box("wood", -w, -d, 0, w, d, 6);
-    for (let i = 0; i < rows; i++) {
-      const z = 6 + ((h - 6) * i) / rows;
-      if (i) put(x, y).box("wood", -w + 4, -d + 2, z - 3, w - 4, d, z);
-      put(x - w + 8, y, 0, z);
-      f.books(k, Math.floor((2 * w - 18) / 5));
-    }
-  }
   return { clean, map, facade, built, swaps };
 }
 
-function dresser(k: Kit, w: number, d: number, h: number) {
-  k.box("wood", -w, -d, 4, w, d - 2, h - 4).box("woodDark", -w + 3, -d + 2, 0, w - 3, d - 5, 4).box("woodLight", -w - 2, -d - 1, h - 4, w + 2, d + 1, h);
-  const rows = 3, cols = w > 40 ? 2 : 1;
-  for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) {
-    const a = -w + 4 + (j * (2 * w - 8)) / cols, b = -w + 4 + ((j + 1) * (2 * w - 8)) / cols, z = 7 + (i * (h - 13)) / rows;
-    k.box("woodLight", a + 1, d - 2.5, z, b - 1, d, z + (h - 13) / rows - 2.5).ball("brass", (a + b) / 2, d + 1.4, z + (h - 13) / rows / 2 - 1, 1.9, 1, 6, 3);
-  }
-}
 
 /** Steep, wooden, and the reason nobody carries a piano upstairs. */
 function stairs(k: Kit) {
@@ -414,7 +403,7 @@ export const MIRROR = { x1: 1430, x2: 1498, z1: 68, z2: 156, y: 346.2 };
 /** What the camera and the speech bubbles cannot see through. */
 export function blocked(x1: number, y1: number, x2: number, y2: number): number {
   let best = 1;
-  for (const b of WALLS) {
+  for (const b of y1 > 1580 ? LOFT_WALLS : WALLS) {
     let t0 = 0, t1 = 1, hit = true;
     for (const [o, d, lo, hi] of [[x1, x2 - x1, b.x1 - 6, b.x2 + 6], [y1, y2 - y1, b.y1 - 6, b.y2 + 6]]) {
       if (Math.abs(d) < 1e-6) {

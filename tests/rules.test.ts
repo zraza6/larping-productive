@@ -1,13 +1,13 @@
 /** The rules of one evening, checked without a screen. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CHORES, LURES, sameThing } from "../src/game/content";
+import { CHORES, LURES, chore, sameThing } from "../src/game/content";
 import {
-  ANGRY_HP, BOSS_HP, CHASE_HP, act, bossPhase, cameBack, createGame, finishChore, hash, leaveMirror, lure, notNow, pressDuel, reflection, resolveCall, score,
+  ANGRY_HP, BOSS_HP, CHASE_HP, act, bossPhase, cameBack, createGame, finishChore, goalText, hash, leaveMirror, lure, marks, notNow, pressDuel, reflection, resolveCall, score,
   shake, strike, tonight, update, type Game,
 } from "../src/game/engine";
 import { planLocally } from "../src/game/house-rules";
-import { DESK } from "../src/game/world";
+import { DESK, STAIRS, upstairs } from "../src/game/world";
 
 const game = (seed = 7) => createGame({ mode: "daily", night: 1, seed, hero: "a", plan: planLocally("exam") });
 const run = (g: Game, seconds: number, input = { dx: 0, dy: 0, act: false }) => {
@@ -254,4 +254,50 @@ test("midnight ends the evening, except without a clock", () => {
   const chill = createGame({ mode: "chill", night: 1, seed: 3, hero: "b", plan: planLocally("job") });
   run(chill, 5);
   assert.equal(chill.time, 0);
+});
+
+test("walking onto the stairs takes you to the other floor and back, and messages stay behind", () => {
+  const g = calm();
+  Object.assign(g.player, { x: STAIRS[0].x, y: STAIRS[0].y });
+  g.pings.push({ x: 1300, y: 900, vx: 0, vy: 0, tier: 0, text: "lol", age: 0, warn: 0 });
+  for (let i = 0; i < 40; i++) update(g, 1 / 30, { dx: 0, dy: 0, act: false });
+  assert.ok(upstairs(g.player));
+  assert.equal(g.pings.length, 0);
+  assert.equal(g.climb, 0);
+  Object.assign(g.player, { x: STAIRS[1].x, y: STAIRS[1].y });
+  for (let i = 0; i < 40; i++) update(g, 1 / 30, { dx: 0, dy: 0, act: false });
+  assert.ok(!upstairs(g.player));
+});
+
+test("he cannot throw paper through the ceiling", () => {
+  const g = calm();
+  g.boss.hp = ANGRY_HP;
+  g.boss.drop = 0;
+  Object.assign(g.player, STAIRS[1].out);
+  for (let i = 0; i < 400; i++) update(g, 1 / 30, { dx: 0, dy: 0, act: false });
+  assert.equal(g.stats.bonked, 0);
+  assert.equal(g.balls.length, 0);
+});
+
+test("the map always knows one thing to do, and shows you, him and tonight's chores", () => {
+  const g = calm();
+  assert.match(goalText(g), /desk/);
+  const pins = marks(g);
+  for (const kind of ["you", "boss", "goal"]) assert.equal(pins.filter((m) => m.kind === kind).length, 1);
+  assert.equal(pins.filter((m) => m.kind === "chore").length, 3);
+  g.blocked = 9;
+  assert.match(goalText(g), /real/);
+  g.boss.hp = 2;
+  assert.match(goalText(g), /Catch/);
+});
+
+test("every evening keeps three living things upstairs, and the stairs are worth it most nights", () => {
+  let high = 0;
+  for (let i = 0; i < 200; i++) {
+    const t = tonight(hash(`night-${i}`));
+    assert.equal(t.lures.filter((id) => upstairs(lure(id))).length, 3);
+    assert.equal(new Set(t.legit).size, 3);
+    if (t.legit.some((id) => upstairs(chore(id)))) high++;
+  }
+  assert.ok(high > 120, `only ${high} of 200`);
 });

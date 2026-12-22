@@ -8,6 +8,7 @@ import {
 import type { Art } from "@/game/render";
 import * as storage from "@/game/storage";
 import Call from "./Call";
+import HouseMap from "./HouseMap";
 import { Ending, Send, type Outcome } from "./Ending";
 import { factsOf, type Hud } from "./hud";
 import MiniGame from "./minigames/MiniGame";
@@ -24,7 +25,7 @@ const MIRROR = {
 export default function Evening({ run, plan, art, save, onNext, onMenu, onTimer }: {
   run: Run; plan: Plan; art: Art; save: storage.Save; onNext: (run: Run) => void; onMenu: () => void; onTimer: (step: string) => void;
 }) {
-  const { canvas, deep, view, cycle, game, hud, touch, paused, setPaused, change, pointer, hold, voice } = useEvening(run, plan, art);
+  const { canvas, deep, view, cycle, game, hud, touch, paused, setPaused, map, openMap, change, pointer, hold, voice } = useEvening(run, plan, art);
   const [facts, setFacts] = useState<Outcome["facts"] | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const phase = hud?.phase, grabbed = hud?.grabbed ?? 0;
@@ -46,7 +47,7 @@ export default function Evening({ run, plan, art, save, onNext, onMenu, onTimer 
     <main className="fixed inset-0 overflow-hidden bg-night select-none">
       <canvas ref={deep} aria-hidden className={`absolute inset-0 h-full w-full ${view === "top" ? "invisible" : ""}`} />
       <canvas ref={canvas} className="absolute inset-0 h-full w-full touch-none" aria-label="A house at night, a boss at your desk" onContextMenu={(e) => e.preventDefault()} {...pointer} />
-      {hud && phase !== "over" && phase !== "send" && <TopBar hud={hud} plan={plan} run={run} view={view} touch={touch} onView={() => cycle()} onPause={() => setPaused(true)} />}
+      {hud && phase !== "over" && phase !== "send" && <TopBar hud={hud} plan={plan} run={run} view={view} touch={touch} onView={() => cycle()} onMap={() => openMap(true)} onPause={() => setPaused(true)} />}
       {hud?.room && phase === "play" && !hud.dueling && <p key={hud.room} className="room-name">{hud.room}</p>}
       {hud && phase === "play" && (
         <>
@@ -100,6 +101,7 @@ export default function Evening({ run, plan, art, save, onNext, onMenu, onTimer 
       {phase === "call" && facts && <Call hero={run.hero} facts={facts} onDone={(legit) => change((g) => resolveCall(g, legit))} />}
       {phase === "send" && <Send onSent={finish} />}
       {phase === "over" && outcome && <Ending run={run} plan={plan} outcome={outcome} touch={touch} onNext={onNext} onMenu={onMenu} onTimer={onTimer} />}
+      {map && <HouseMap g={map} hero={run.hero} touch={touch} onClose={() => openMap(false)} />}
       {paused && (
         <Dialog label="Paused">
           <div className="grid gap-2 text-lg font-semibold">
@@ -133,8 +135,8 @@ function queueFacts(set: (f: Outcome["facts"]) => void, game: GameRef) {
 }
 
 const VIEWS = { top: "Above", behind: "Behind", front: "Front", eyes: "Eyes" };
-function TopBar({ hud, plan, run, view, touch, onView, onPause }: {
-  hud: Hud; plan: Plan; run: Run; view: keyof typeof VIEWS; touch: boolean; onView: () => void; onPause: () => void;
+function TopBar({ hud, plan, run, view, touch, onView, onMap, onPause }: {
+  hud: Hud; plan: Plan; run: Run; view: keyof typeof VIEWS; touch: boolean; onView: () => void; onMap: () => void; onPause: () => void;
 }) {
   const max = Math.max(BOSS_HP, hud.hp);
   return (
@@ -158,6 +160,10 @@ function TopBar({ hud, plan, run, view, touch, onView, onPause }: {
             <li key={c.id} title={c.id} className={`legit-chip ${c.state}`}><Sprite name={c.icon} size={30} />{c.state && <Sprite name={c.state === "done" ? "fx-yes" : "fx-no"} size={22} className="chip-mark" />}</li>
           ))}
         </ul>
+        <button className="hud view-btn" onClick={onMap} aria-label="Open the map">
+          <svg viewBox="0 0 24 16" width="24" height="16" aria-hidden><path d="M2 3 8 1 16 4 22 2V13L16 15 8 12 2 14ZM8 1V12M16 4V15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /></svg>
+          <span>Map{!touch && " (M)"}</span>
+        </button>
         <button className="hud view-btn" onClick={onView} aria-label={`Change the view. Now: ${VIEWS[view]}`}>
           <svg viewBox="0 0 24 16" width="24" height="16" aria-hidden><path d="M1 8C5 2 19 2 23 8 19 14 5 14 1 8Z" fill="none" stroke="currentColor" strokeWidth="2" /><circle cx="12" cy="8" r="3.4" fill="currentColor" /></svg>
           <span>{VIEWS[view]}{!touch && " (V)"}</span>

@@ -79,7 +79,7 @@ export function snake(k: Kit, size = 1) {
   k.tube("pot", 0, 0, 0, 25 * size, 11 * size, 14 * size, 12, { lid: "soil" });
   for (let i = 0; i < 11; i++) {
     const a = i * 2.4, r = 2 + (i % 4) * 2, h = (44 + ((i * 17) % 26)) * size, x = Math.cos(a) * r * size, y = Math.sin(a) * r * size, w = 3.6 * size, lx = Math.cos(a) * 7 * size, ly = Math.sin(a) * 7 * size, c = Math.cos(a + 1.5) * w, s = Math.sin(a + 1.5) * w;
-    k.face(i % 2 ? "leaf" : "leafDark", [x + lx, y + ly, 24 + h], [x + lx, y + ly, 24 + h], [x + c, y + s, 24], [x - c, y - s, 24], false).face("leafOlive", [x + lx * 0.6 - c, y + ly * 0.6 - s, 24 + h * 0.55], [x + lx * 0.6 + c, y + ly * 0.6 + s, 24 + h * 0.55], [x + c, y + s, 24], [x - c, y - s, 24], false);
+    k.face(i % 2 ? "leaf" : "leafDark", [x + lx, y + ly, 24 * size + h], [x + lx, y + ly, 24 * size + h], [x + c, y + s, 24 * size], [x - c, y - s, 24 * size], false).face("leafOlive", [x + lx * 0.6 - c, y + ly * 0.6 - s, 24 * size + h * 0.55], [x + lx * 0.6 + c, y + ly * 0.6 + s, 24 * size + h * 0.55], [x + c, y + s, 24 * size], [x - c, y - s, 24 * size], false);
   }
 }
 export function bush(k: Kit, r: number, flowers = false) {
@@ -261,5 +261,26 @@ export function vegetables(k: Kit) {
       if (i % 2) k.ball("paintRed", x + 3, y + 3, 30, 5, 1, 7, 4).ball("paintRed", x - 4, y + 2, 42, 4.4, 1, 7, 4);
       k.frond("leaf", x, y, 26, i * 77, 13, 4, 10, 14).frond("leafDark", x, y, 38, i * 77 + 170, 13, 4, 10, 14);
     } else k.ball("leaf", x, y, 15, 10, 0.75, 8, 4).ball("leafOlive", x, y, 19, 6, 0.7, 7, 3);
+  }
+}
+
+/** Drawers with brass knobs. */
+export function dresser(k: Kit, w: number, d: number, h: number) {
+  k.box("wood", -w, -d, 4, w, d - 2, h - 4).box("woodDark", -w + 3, -d + 2, 0, w - 3, d - 5, 4).box("woodLight", -w - 2, -d - 1, h - 4, w + 2, d + 1, h);
+  const rows = 3, cols = w > 40 ? 2 : 1;
+  for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) {
+    const a = -w + 4 + (j * (2 * w - 8)) / cols, b = -w + 4 + ((j + 1) * (2 * w - 8)) / cols, z = 7 + (i * (h - 13)) / rows;
+    k.box("woodLight", a + 1, d - 2.5, z, b - 1, d, z + (h - 13) / rows - 2.5).ball("brass", (a + b) / 2, d + 1.4, z + (h - 13) / rows / 2 - 1, 1.9, 1, 6, 3);
+  }
+}
+
+/** A bookcase full of books. This one takes its own place, because every shelf does. */
+export function bookcase(k: Kit, x: number, y: number, w: number, d: number, h: number, rows: number) {
+  k.at(x, y).box("woodDark", -w, -d, 0, w, -d + 3, h).box("wood", -w, -d, 0, -w + 4, d, h).box("wood", w - 4, -d, 0, w, d, h).box("woodLight", -w - 2, -d - 1, h, w + 2, d + 2, h + 4).box("wood", -w, -d, 0, w, d, 6);
+  for (let i = 0; i < rows; i++) {
+    const z = 6 + ((h - 6) * i) / rows;
+    if (i) k.at(x, y).box("wood", -w + 4, -d + 2, z - 3, w - 4, d, z);
+    k.at(x - w + 8, y, 0, z);
+    books(k, Math.floor((2 * w - 18) / 5));
   }
 }
