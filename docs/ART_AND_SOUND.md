@@ -24,7 +24,7 @@ Three short films made with Higgsfield (Seedance 2.6) from the key picture: the 
 ## The third dimension
 
 - **The house** is built by code: walls, ceilings, stairs, a second storey, roofs, windows and curtains, covered with twelve surface pictures made with Nano Banana 3.
-- **Furniture, four vehicles, the parked car, the pets, the messages and all twenty-one living objects** were first painted as concept pictures (Seedream 5.5 and Nano Banana 3) and then sculpted by Meshy.
+- **Three neighbour houses, the street trees, furniture, four vehicles, your car, the pets, the messages and all twenty-one living objects** were first painted as concept pictures (Seedream 5.5 and Nano Banana 3) and then sculpted by Meshy.
 - **The boss and the four characters** are sculptures. Higgsfield (Meshy) turned the drawn characters into 3D models. The characters came with a skeleton and a walk. `tools/pack-model.mjs` packs each one from three megabytes into about two hundred kilobytes.
 - **Everything else that lives** is a drawing blown up like a cushion, so it has a front, a back and sides.
 
@@ -37,9 +37,10 @@ The house is painted in daylight. Dusk, lamps, television flicker, fireflies, th
 Effects and music generated with ElevenLabs. Nobody shouts at you: everything sounds like the thing it is.
 
 - A phone buzzes on wood, a fridge opens with a pop, a wardrobe creaks, somebody plays four notes on the piano upstairs.
-- Real work is a pencil tick and two quiet piano notes. The wrong thing gets the shiny bells. That is on purpose.
+- Real work is a burst of typing and one pencil tick. The wrong thing gets the shiny bells. That is on purpose.
 - The boss chuckles with his mouth closed, grunts and, in the end, gulps.
-- You hear your own steps.
+- You hear your own steps, and what is under them: wood, tiles, grass or stone.
+- Sounds have a place. The television, the kitchen, the grill, a passing car and the boss breathing get louder when you come closer, and come from the left or the right.
 - Every recording is measured when it loads: silence at the start is skipped and all of them are brought to one level. Loops fade into their own beginning, so you never hear where they start again.
 - What the AI writes is not read aloud. It types itself with a small murmur, made from one oscillator.
 

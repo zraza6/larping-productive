@@ -4,7 +4,7 @@
 
 **Your procrastination is a boss fight, and your house is on his side.**
 
-A 3D comedy you play in the browser, from behind, through your own eyes or from above. Pick the thing you are running from: the project, the exam, that one email. It lands on your desk as a monster with a health bar. Real work hurts him. Everything that only *feels* like work wakes up, smiles, and pulls you in.
+A 3D comedy you play in the browser, from behind, through your own eyes or from above. You come home from university at half past two, park the car, and have all day. Then the thing you are running from lands on your desk: the project, the exam, that one email. It is a monster with a health bar. Real work hurts him. Everything that only *feels* like work wakes up, smiles, and pulls you in.
 
 Built solo in one day for [Larpathon 2026](https://larpathon1.devpost.com/).
 
@@ -19,7 +19,7 @@ So the game does what my evenings do. It never tells you that you are doing it. 
 | | A step of the real task | Anything else |
 |---|---|---|
 | What you see | a pencil tick | golden light, confetti, *Achievement unlocked: One episode* |
-| What you hear | two quiet piano notes | bells |
+| What you hear | a pencil stroke | bells |
 | What the meter says | nothing | **Feeling productive: 68%** |
 | What happens behind your back | he loses a heart | he gains one, and it gets later |
 
@@ -31,6 +31,10 @@ Nobody explains this. You find out from the health bar, from the mirror in the b
 
 ![The same evening from behind, through your own eyes and from above](docs/images/views.webp)
 
+![Driving home at half past two, and the same street under the moon](docs/images/day.webp)
+
+The day runs from 14:30 to midnight in about eight minutes. The sun really goes down, the street lamps come on, and the moon comes up over the garage.
+
 Press <kbd>V</kbd> at any moment. It is the same evening, the same rules and the same monster. From above the roof and the ceilings are gone and you look into the house like into a doll's house: the same furniture, the same lamps. From inside, the monster is taller than you, the floors shine, and the television is right behind you. The camera behind your head follows by itself, so one hand on the keyboard is enough.
 
 Press <kbd>M</kbd> for the map: both floors, tonight's chores, what else would be fun, and one sentence that says what to do now.
@@ -39,12 +43,13 @@ Press <kbd>M</kbd> for the map: both floors, tonight's chores, what else would b
 
 ## How a night goes
 
-1. **Work.** Stand at the desk and hit the arrows. A full line is one real step of your real task, and one real hit.
-2. **He throws you out.** After three steps he has had enough and sits on your keyboard. Do one of the three chores on tonight's list to get him off. The first time it happens, the phone rings: it is Tomorrow You, and they have a question.
-3. **Everything else wants you.** The television, the bed, the planner and the unwashed plates come alive when you walk past. Push them away with **Not now**, or fall into two and a half seconds of pure happiness.
-4. **He gets angry.** Dodge the paper. Shake off the messages.
-5. **He gets small.** Almost done, he shrinks, panics and runs through the house. Catch him three times. The last hit never comes from paper, only from you.
-6. **Send it.** One big red button.
+1. **Come home.** Drive down your street and park in the garage. Other cars stop for you, and tell you what they think.
+2. **Work.** Stand at the desk and hit the arrows. A full line is one real step of your real task, and one real hit.
+3. **He throws you out.** After three steps he has had enough and sits on your keyboard. Do one of the three chores on tonight's list to get him off. The first time it happens, the phone rings: it is Tomorrow You, and they have a question.
+4. **Everything else wants you.** The television, the bed, the planner and the unwashed plates come alive when you walk past. Push them away with **Not now**, or fall into two and a half seconds of pure happiness.
+5. **He gets angry.** Dodge the paper. Shake off the messages.
+6. **He gets small.** Almost done, he shrinks, panics and runs through the house. Catch him three times. The last hit never comes from paper, only from you.
+7. **Send it.** One big red button.
 
 | | |
 |---|---|
@@ -74,7 +79,9 @@ When the evening ends, the game hands you **the first real step of your real tas
 
 ## What is in the house
 
-- Six monsters, one for each thing you avoid, and four characters
+- Six monsters, one for each thing you avoid, each with its own clay, hat and place: the exam wears a graduation cap in the study, the messy room sits in your bedroom, the workout is in the garage. And four characters
+- A list that always has exactly one next step, and green footprints that lead there
+- A neighbourhood with traffic in both directions, and a flashlight in the kitchen for the power cut
 - Two floors with twelve rooms, a balcony, a garage, a garden, a front yard and a street, from golden hour to midnight
 - Fourteen chores, three of them real every night: ten hands-on mini-games and four you do on foot
 - Twenty-one pieces of living furniture, up to ten of them ready to wake up on any night
@@ -96,6 +103,7 @@ There is nothing to type. Keyboard, mouse, touch and gamepad all work.
 | Hit the arrows at the desk | arrows or <kbd>WASD</kbd> | arrow pad | D-pad |
 | Not now | <kbd>Space</kbd> | Not now | B |
 | Shake off a message | <kbd>R</kbd> | Tap the button | X |
+| Flashlight, once you have it | <kbd>F</kbd> | Light button | |
 | Pause | <kbd>Esc</kbd> | top right | |
 
 ## The AI
@@ -103,7 +111,7 @@ There is nothing to type. Keyboard, mouse, touch and gamepad all work.
 The AI never decides whether you win. It decides what your evening is about, and whether you get away with your excuses:
 
 1. **It plans your night.** The monster you pick becomes eight real steps for that kind of task, plus the messages that would tempt you away from it.
-2. **It writes your excuses.** Tomorrow You calls in the first minute of every evening, and again whenever you feel 100% productive, and asks what you did. From what really happened in the game, the AI writes three answers: one honest, two gloriously hollow. Tap the honest one and you win back twenty minutes.
+2. **It writes your excuses.** Tomorrow You calls early in every evening, and again whenever you feel 100% productive, and asks what you did. From what really happened in the game, the AI writes three answers: one honest, two gloriously hollow. Tap the honest one and you win back twenty minutes.
 3. **It listens.** Say the answer in your own words instead, and it compares them with the facts and tells you which it was: honest, or very convincing.
 4. **It has the last word.** The morning after, Tomorrow You comments on one specific thing you did.
 5. **It reviews your dinner.** Three things from the fridge, one pot, one dramatic food critic.
@@ -112,13 +120,13 @@ It uses free models from Google: `gemini-3.5-flash-lite` and `gemma-4-31b-it`, a
 
 ## Scoring
 
-100 for every real hit, 800 for finishing, 6 per minute left before midnight, 150 per sticker, and small bonuses for good chores, notes and shaking off messages. You lose 60 for every detour, 15 for every message that got you, 10 for every paper ball in the face and 40 for really leaving the tab.
+100 for every real hit, 800 for finishing, 3 per minute left before midnight, 150 per sticker, and small bonuses for good chores, notes and shaking off messages. You lose 60 for every detour, 15 for every message that got you, 10 for every paper ball in the face and 40 for really leaving the tab.
 
 Feeling productive is worth exactly nothing. There is a test for that.
 
 ## How the puzzles are checked
 
-Every evening comes from a seed, so it can be replayed and tested. `npm test` runs 109 checks in a few seconds:
+Every evening comes from a seed, so it can be replayed and tested. `npm test` runs 112 checks in a few seconds:
 
 - **Nothing is out of reach.** A path finder walks from the hallway to every chore, helper, note and living thing on the real collision map, stairs included.
 - **You can always walk away.** For each piece of living furniture, a test proves you can escape its pull.

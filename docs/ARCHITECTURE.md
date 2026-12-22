@@ -29,9 +29,9 @@ The most important decision: **the rules know nothing about the screen.** `src/g
 
 The evening is always in one phase: `play`, `mini`, `call`, `mirror`, `mom`, `send` or `over`. Time runs only in `play` and `mini`.
 
-## One map, four users
+## One map, five users
 
-`world.ts` describes each floor as boxes you cannot walk through, rooms, lawns and lamps. `path.ts` turns those boxes into a grid and finds the way through it. The boss uses it to run away, the green footprints use it to lead you, the robots use it to play, and the tests use it to prove that nothing is out of reach.
+`world.ts` describes each floor as boxes you cannot walk through, rooms, lawns and lamps. `path.ts` turns those boxes into a grid and finds the way through it. The boss uses it to run away, the green footprints use it to lead you, the robots use it to play, your car bumps into it, and the tests use it to prove that nothing is out of reach.
 
 The upper floor lies in the same plane, south of the street, where nobody can walk. So collisions, living things, messages and path finding work there without a single new rule. Only the stairs know the secret: both ends are neighbours in the path finder, and stepping on one moves you to the other behind a closing curtain.
 
@@ -50,6 +50,8 @@ This flat version is only used when a device has no WebGL 2.
 
 `src/game/first` draws the evening in 3D, with WebGL 2 and no library, for all three views.
 
+- **The sky** is written, not painted: clouds, stars, woods, a sun and a moon that follow the clock. The sun lights every surface that faces it, and the shader checks for each spot whether the house, the garage, the porch or the oak stands in the way.
+- **The street** (`street.ts`) puts three house models and one tree model on both sides.
 - **From above** nothing is rebuilt. Ceilings, lamps and roofs are kept in their own batches and simply not drawn, and one number in the shader cuts every wall at the height of a table. The map in the game is a photograph taken straight down with the same camera.
 
 - **The house** (`house.ts`, `upstairs.ts`) is built once from the same coordinates as the collision map, so what you see is what you bump into. The furniture (`furniture.ts`) is made of boxes, tubes and balls with a small carpenter's kit (`kit.ts`).

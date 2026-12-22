@@ -27,7 +27,7 @@ work at the desk -> three hits -> he throws you out and sits on the keyboard
       +------ do one green chore (two hits) <- walk past everything warm
 ```
 
-The clock runs from 19:00 to 00:00 in a little over three real minutes. Mini-games slow it down, and during the final chase it almost holds its breath.
+The clock runs from 14:30 to 00:00 in a little over eight real minutes, with a sunset at six and a moon after that. You arrive by car, which is the last moment of the day when everything still seems possible. Mini-games slow it down, and during the final chase it almost holds its breath.
 
 ## The boss
 
@@ -50,6 +50,14 @@ Twenty-one of them: seven a night downstairs and three upstairs, never next to a
 If you touch one: two and a half seconds of pure happiness, an achievement, twelve minutes gone, 34% more productive in your own eyes, and a heart for the boss. They only call from the room you are in, never through a wall.
 
 **Not now** pushes messages away, puts living things to sleep and knocks paper out of the air. It needs four and a half seconds to recharge.
+
+## One next step
+
+A list on the screen shows the whole day with exactly one line that is next, and only that place glows. Everything else on the list is there to calm you down, not to choose from. A test proves that there is always one next step.
+
+## Six monsters
+
+They share one body and one temper, so what you learn on one works on all. The clay, the hat and the place change: the study for the project, the exam, the application and the email, the bedroom for the room, the garage for the workout.
 
 ## Upstairs
 

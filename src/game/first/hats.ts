@@ -5,7 +5,7 @@ import { Kit } from "./kit";
 
 /** Clay in other colours. The numbers are light, not paint: they can go above one. */
 export const HUES: Record<string, [number, number, number] | undefined> = {
-  exam: [0.14, 0.27, 1.2], job: [0.72, 0.17, 0.92], email: [2.3, 1.2, 0.07], room: [0.34, 0.86, 0.14], gym: [2.5, 0.52, 0.05],
+  exam: [0.14, 0.27, 1.2], job: [0.72, 0.17, 0.92], email: [2.3, 1.2, 0.07], room: [0.34, 0.86, 0.14], gym: [3.5, 0.98, 0.08],
 };
 
 /** Built for somebody one hundred high, standing at zero and looking to the front. */

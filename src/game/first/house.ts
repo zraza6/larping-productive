@@ -19,7 +19,7 @@ export const WALLS: Wall[] = [
   { x1: 856, y1: 300, x2: 878, y2: 622, east: "bedroom", west: "siding", back: "siding" }, { x1: 856, y1: 622, x2: 878, y2: 1085, east: "living", west: "siding", front: "siding" },
   { x1: 1286, y1: 300, x2: 1306, y2: 518, west: "bedroom", east: "bath", front: "bedroom" }, { x1: 1620, y1: 300, x2: 1642, y2: 518, west: "bath", east: "office", front: "office" },
   { x1: 2044, y1: 300, x2: 2062, y2: 520, west: "office", east: "garage", front: "office" }, { x1: 2044, y1: 624, x2: 2062, y2: 747, west: "office", east: "garage", back: "office" }, { x1: 2044, y1: 747, x2: 2062, y2: 1085, west: "kitchen", east: "garage", front: "siding" },
-  { x1: 1306, y1: 500, x2: 1418, y2: 516, front: "living", back: "bath", east: "bath" }, { x1: 1508, y1: 500, x2: 1622, y2: 516, front: "living", back: "bath", west: "bath" },
+  { x1: 1306, y1: 500, x2: 1418, y2: 518, front: "living", back: "bath", east: "bath" }, { x1: 1508, y1: 500, x2: 1622, y2: 518, front: "living", back: "bath", west: "bath" },
   { x1: 878, y1: 738, x2: 1288, y2: 756, front: "living", back: "bedroom" }, { x1: 1640, y1: 738, x2: 2046, y2: 756, front: "kitchen", back: "office" },
   { x1: 1286, y1: 610, x2: 1306, y2: 747, west: "bedroom", east: "living", back: "bedroom" }, { x1: 1286, y1: 747, x2: 1306, y2: 845, west: "living", east: "living", front: "living" },
   { x1: 1306, y1: 622, x2: 1408, y2: 634, front: "living", back: "living" }, { x1: 1306, y1: 634, x2: 1320, y2: 800, east: "living", front: "living" }, { x1: 1394, y1: 622, x2: 1408, y2: 800, east: "living", west: "living", front: "living" },
@@ -32,7 +32,7 @@ export const WALLS: Wall[] = [
 
 /** Doorways: where they are, what the wall above them looks like on each side, and how high they are. */
 const OPENINGS: [number, number, number, number, Room, Room, number][] = [
-  [1286, 518, 1306, 610, "bedroom", "living", 164], [1620, 518, 1642, 610, "living", "office", 164], [2044, 520, 2062, 624, "office", "garage", 164], [1418, 500, 1508, 516, "living", "bath", 164],
+  [1286, 512, 1306, 610, "bedroom", "living", 164], [1620, 512, 1642, 610, "living", "office", 164], [2044, 520, 2062, 624, "office", "garage", 164], [1418, 500, 1508, 518, "living", "bath", 164],
   [1286, 845, 1306, 1055, "living", "living", 178], [1620, 845, 1642, 1055, "living", "kitchen", 178],
 ];
 /** The wall above a doorway and the wood around it. `a` is the side to the west or south, `b` the one to the east or north. */
@@ -40,7 +40,7 @@ export function opening(shell: Mason, k: Kit, x1: number, y1: number, x2: number
   if (x2 - x1 < y2 - y1) {
     raise(shell, a, x1, y1, x1, y2, top, ceiling);
     raise(shell, b, x2, y2, x2, y1, top, ceiling);
-    k.box("woodDark", x1 - 4, y1 - 3, 0, x2 + 4, y1 + 5, top + 8).box("woodDark", x1 - 4, y2 - 5, 0, x2 + 4, y2 + 3, top + 8).box("woodDark", x1 - 4, y1 - 3, top - 2, x2 + 4, y2 + 3, top + 8);
+    k.box("woodDark", x1 - 4, y1 - 3, 0, x2 + 4, y1 + 9, top + 8).box("woodDark", x1 - 4, y2 - 5, 0, x2 + 4, y2 + 3, top + 8).box("woodDark", x1 - 4, y1 - 3, top - 2, x2 + 4, y2 + 3, top + 8);
   } else {
     raise(shell, a, x1, y2, x2, y2, top, ceiling);
     raise(shell, b, x2, y1, x1, y1, top, ceiling);

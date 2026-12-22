@@ -40,7 +40,7 @@ export function Send({ onSent }: { onSent: () => void }) {
     <div className="send">
       <p className="font-display text-4xl font-black text-cream sm:text-7xl">{hits >= need ? "SENT!" : "SEND IT!"}</p>
       <button className="send-btn mt-auto" style={{ scale: `${1 + hits * 0.09}` }} onPointerDown={() => hit.current()} aria-label="Send it">
-        <Sprite key={hits} name={hits % 2 || hits >= need ? "fx-pressed" : "fx-button"} size={230} className="slam" />
+        <span key={hits} className={`big-red ${hits >= need ? "is-down" : ""}`} aria-hidden><i /></span>
       </button>
       <div className="flex gap-2">{Array.from({ length: need }, (_, i) => <span key={i} className={`size-5 rounded-full border-4 border-ink ${i < hits ? "bg-legit-bright" : "bg-cream"}`} />)}</div>
     </div>

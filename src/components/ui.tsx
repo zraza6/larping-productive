@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import atlas from "@/game/atlas.json";
 import { blip } from "@/game/audio";
-import type { HeroId, TaskId } from "@/game/content";
+import { TASKS, type HeroId, type TaskId } from "@/game/content";
 
 const RECTS = atlas.rects as unknown as Record<string, [number, number, number, number]>;
 
@@ -103,14 +103,21 @@ export function Film({ name }: { name: "morning" | `midnight-${HeroId}` }) {
 
 /** Whoever you picked, standing in front of what they avoid tonight. The picture is there at once; the project also has a film. */
 export function Title({ hero, task }: { hero: HeroId; task: TaskId }) {
-  const [moving, setMoving] = useState(""), film = task === "project";
+  const src = `/art/key-${hero}-${task}.webp`;
+  /** The last picture stays until the next one has really arrived. */
+  const [shown, setShown] = useState(src), [here, setHere] = useState(src), [moving, setMoving] = useState("");
+  useEffect(() => {
+    for (const t of TASKS) new Image().src = `/art/key-${hero}-${t.id}.webp`;
+  }, [hero]);
   return (
     <>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img key={hero + task} className="film title-picture" src={`/art/key-${hero}-${task}.webp`} alt="" aria-hidden />
-      {film && (
+      <img className="film" src={shown} alt="" aria-hidden />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img key={src} className={`film title-picture ${here === src ? "" : "is-off"}`} src={src} alt="" aria-hidden onLoad={() => setHere(src)} onTransitionEnd={() => setShown(src)} />
+      {task === "project" && (
         <video
-          key={hero} className={`film ${moving === hero ? "" : "is-off"}`} src={`/video/title-${hero}.mp4`} autoPlay muted playsInline loop preload="auto" aria-hidden tabIndex={-1}
+          key={hero} className={`film title-picture ${moving === hero ? "" : "is-off"}`} src={`/video/title-${hero}.mp4`} autoPlay muted playsInline loop preload="auto" aria-hidden tabIndex={-1}
           onPlaying={() => setMoving(hero)}
         />
       )}

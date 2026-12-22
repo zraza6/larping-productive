@@ -263,13 +263,13 @@ export function gather(c: Crowd, g: Game, look: Looker, sheet: { w: number; h: n
   // Sparks and short films.
   for (const q of g.particles) {
     const k = 1 - q.age / q.life, y = q.y0 + 62, z = Math.max(1, 62 + q.y0 - q.y);
-    if (q.sprite === "fx-puff") up(c.shade, cell("circle5"), q.size * (1 + q.age * 2.2), q.size * (1 + q.age * 2.2), q.x, y, z - q.size / 2, { tint: [0.92, 0.8, 0.62, 0.5 * k] });
+    if (q.sprite === "fx-puff") up(c.shade, cell("circle5"), q.size * (1 + q.age * 2.2), q.size * (1 + q.age * 2.2), q.x, y, z - q.size / 2, { tint: [0.92, 0.8, 0.62, 0.42 * k * Math.max(0, Math.min(1, (Math.hypot(q.x - look.x, y - look.y) - 130) / 170))] });
     else if (q.sprite) cast(q.sprite, q.x, y, z - q.size / 2, q.size * (q.sprite === "fx-puff" ? 0.6 + q.age * 1.4 : Math.min(1, k * 2)), { spin: q.sprite === "fx-star" ? 0 : q.spin * q.age });
     else up(c.flat, [0, 0, 1, 0, 1, 1, 0, 1], q.size * 0.6, q.size * 0.42, q.x, y, z, { spin: q.spin * q.age, tint: hex(q.color.length === 7 ? q.color : "#FFFFFF"), sx: Math.min(1, k * 2.2) });
   }
   for (const s of g.shows) {
     // A blast on your own nose would only blind you.
-    if (!s.flat && Math.hypot(s.x - look.x, s.y - look.y) < 130) continue;
+    if (!s.flat && Math.hypot(s.x - look.x, s.y - look.y) < (look.top ? 0 : 230)) continue;
     const f = Math.min(15, Math.floor((s.age / s.life) * 16)), uv = cellUv(f, effects.rows[s.name]), dust = s.name === "dust";
     if (s.flat) lie(dust ? c.shade : c.glow, uv, s.x, s.y, 3, s.size / 2, s.size * 0.72, hex(s.color, dust ? 0.9 : 1));
     else up(c.glow, uv, s.size, s.size, s.x, s.y + 2, s.z - s.size / 2, { tint: hex(s.color) });
@@ -309,7 +309,9 @@ export function gather(c: Crowd, g: Game, look: Looker, sheet: { w: number; h: n
     up(c.flat, [0, 0, 1, 0, 1, 1, 0, 1], 15, 15, p.x + Math.cos(a) * 42, p.y + Math.sin(a) * 30, 58 + Math.sin(t * 3 + i) * 9, { spin: Math.sin(t * 2 + i) * 0.4, tint: hex(NOTE[i % 5]) });
   }
   if (g.task?.id === "trash") stand("trash", p.x + look.right[0] * 30, p.y + look.right[1] * 30, 8, 50, { mine: true, thick: 0.4 });
-  if (g.phase === "send") stand("boss-caught", p.x, p.y, 118 + hop, 70, { spin: Math.sin(t * 9) * 0.12, mine: true, thick: 0.34 });
+  if (g.phase === "send" && sculpt("boss-cry", p.x, p.y, 122 + hop, 58, look.heading + Math.sin(t * 5) * 0.4, { spin: Math.sin(t * 9) * 0.12, hue: HUES[g.plan.task], tone: 0.94, gloss: 0.08, jelly: [t * 9, 0.05, 0.03, 0.01] })) {
+    // Held up high, for everybody to see.
+  } else if (g.phase === "send") stand("boss-caught", p.x, p.y, 118 + hop, 70, { spin: Math.sin(t * 9) * 0.12, mine: true, thick: 0.34 });
   if (g.trance) stand("fx-trophy", p.x, p.y, 132 + hop, 54, { spin: Math.sin(t * 6) * 0.3, mine: true, thick: 0.2 });
   shadow(p.x, p.y, 26);
   return you;
