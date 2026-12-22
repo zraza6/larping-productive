@@ -1,26 +1,76 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-parchment: #f2e6c9;
+  --color-cream: #faf4e6;
+  --color-ink: #2f2a24;
+  --color-leather: #8b7355;
+  --color-gold: #b08d57;
+  --color-larp: #7a3b2e;
+  --color-legit: #3a4b2a;
+  --color-night: #1c1915;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-cinzel), Georgia, serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: #1c1915;
+  color: #f2e6c9;
+  font-family: var(--font-inter), system-ui, sans-serif;
+}
+
+kbd {
+  border: 1px solid #8b7355;
+  border-radius: 4px;
+  padding: 1px 6px;
+  font: inherit;
+  font-weight: 600;
+  color: #faf4e6;
+}
+
+:focus-visible {
+  outline: 3px solid #b08d57;
+  outline-offset: 2px;
+}
+
+@layer components {
+  .btn {
+    border-radius: 6px;
+    border: 2px solid transparent;
+    padding: 10px 18px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .btn-gold { background: #b08d57; color: #1c1915; }
+  .btn-gold:hover { background: #c39f68; }
+  .btn-line { border-color: #8b7355; color: #faf4e6; }
+  .btn-line:hover:not(:disabled) { background: #2f2a24; }
+  .btn-ink { background: #2f2a24; color: #faf4e6; }
+  .btn-ink:hover:not(:disabled) { background: #1c1915; }
+  .btn-paper { border-color: #8b7355; color: #2f2a24; }
+  .btn-paper:hover { background: #f2e6c9; }
+  .stamp {
+    display: inline-block;
+    border: 4px solid currentColor;
+    border-radius: 6px;
+    padding: 0 14px;
+    font-family: var(--font-cinzel), Georgia, serif;
+    font-size: 2rem;
+    font-weight: 800;
+    transform: rotate(-3deg);
+    animation: stamp 0.22s ease-out;
+  }
+}
+
+@keyframes stamp {
+  from { transform: rotate(-3deg) scale(1.7); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stamp { animation: none; }
 }
