@@ -149,7 +149,8 @@ function TopBar({ hud, plan, run, view, touch, onView, onMap, onPause }: {
         {run.mode === "endless" && <span className="text-xs font-bold">Night {run.night}</span>}
       </div>
       <div className={`bossbar ${hud.bossHurt ? "is-hurt" : ""} ${hud.bossFed ? "is-fed" : ""}`}>
-        <Sprite name={hud.bossFed ? "boss-eat" : hud.bossHurt ? "boss-hurt" : hud.bossPhase === 3 ? "boss-run0" : `task-${plan.task}`} size={64} className="bossface" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={`/art/him-${hud.bossFed ? "laugh" : hud.bossHurt ? "worry" : hud.bossPhase === 3 ? "cry" : hud.bossPhase === 2 ? "angry" : "smug"}.webp`} alt="" className="bossface" />
         <div className="min-w-0 flex-1">
           <p className="flex justify-between text-xs font-black tracking-wide uppercase sm:text-base"><span className="truncate">{plan.name}</span><span>{hud.bossPhase === 3 ? "CATCH HIM!" : ""}</span></p>
           <div className="hearts" role="img" aria-label={`Boss health ${hud.hp} of ${max}`}>

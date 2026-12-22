@@ -49,10 +49,12 @@ The upper floor lies in the same plane, south of the street, where nobody can wa
 `src/game/first` draws the same evening in 3D, with WebGL 2 and no library.
 
 - **The house** (`house.ts`, `upstairs.ts`) is built once from the same coordinates as the collision map, so what you see is what you bump into. The furniture (`furniture.ts`) is made of boxes, tubes and balls with a small carpenter's kit (`kit.ts`).
-- **Light** (`light.ts`) is one small picture of the whole property, painted every frame: lamps, the television, the sunset in the west windows, a flashlight in a power cut. Every wall and object looks up its brightness there.
+- **Surfaces** (`tiles.ts`) are twelve sharp repeating pictures: oak, plaster, wallpaper, panels, tiles, grass, asphalt. Their joints and grain catch the light.
+- **Light** (`light.ts`) is one small map of the whole property. Every lamp adds its pool, with a shadow behind every wall. How the brightness changes from one step to the next tells a surface where the light comes from, so everything has a bright and a dark side, and shines.
+- **Film:** the picture is kept in real light until the very end. Then come dark corners (`NOOKS`), a glow around lamps, exposure, cool shadows and warm lights.
 - **Reflections:** the world is drawn upside down first and blended into polished floors, wet tiles and puddles. The bathroom mirror draws it back to front.
 - **People** (`model.ts`) are sculptures with bones. They walk with a recorded walk, and typing, throwing, cheering and struggling are added on top by turning a few bones. The boss has five moods and wobbles like dough.
-- **Living things** are furniture while they sleep. When they wake up they become a drawing blown up like a cushion (`puff.ts`), with a front, a back and sides.
+- **Furniture, cars, pets and living things** are sculptures too, 43 of them. They load in the background, and until each one arrives a simpler version built from boxes stands in its place. Small objects without a model are drawings blown up like a cushion (`puff.ts`).
 - **Slow graphics chips** get fewer pixels instead of fewer frames.
 
 ## The map

@@ -131,7 +131,7 @@ export function gather(c: Crowd, g: Game, look: Looker, sheet: { w: number; h: n
     const shiver = g.duel || bossPhase(g) === 3 ? 1 : 0;
     if (model) c.actors.push({
       model, x: b.x + (shiver ? Math.sin(t * 40) * 1.4 : 0), y: b.y, z: fall + jump, h: size * 0.96, spin: b.moving ? Math.sin(t * (bossPhase(g) === 3 ? 15 : 8)) * 0.1 : 0, sx: 1 - beat + squash + landed, sy: 1 + beat - squash - landed, walk: 0, walking: false, pose: {},
-      turn: b.moving ? Math.atan2(b.goal.y - b.y, b.goal.x - b.x) : g.duel && !eyes ? Math.atan2((p.y - b.y) / 60 + (look.y - b.y) / 160, (p.x - b.x) / 60 + (look.x - b.x) / 160) : Math.atan2(p.y - b.y, p.x - b.x) + Math.sin(t * 1.1) * 0.08, jelly: [t * (b.moving ? 9 : 2.6), b.moving ? 0.05 : 0.022, 0.018, name === "boss-laugh" ? 0.02 : 0.004], tone: 1.05, mine: false, gloss: 0.14,
+      turn: b.moving ? Math.atan2(b.goal.y - b.y, b.goal.x - b.x) : g.duel && !eyes ? Math.atan2((p.y - b.y) / 60 + (look.y - b.y) / 160, (p.x - b.x) / 60 + (look.x - b.x) / 160) : Math.atan2(p.y - b.y, p.x - b.x) + Math.sin(t * 1.1) * 0.08, jelly: [t * (b.moving ? 9 : 2.6), b.moving ? 0.05 : 0.022, 0.018, name === "boss-laugh" ? 0.02 : 0.004], tone: 0.94, mine: false, gloss: 0.08,
     });
     else stand(name, b.x, b.y, fall + jump, size, { tall: true, flip: runs && !toRight, sx: 1 - beat + squash + landed, sy: 1 + beat - squash - landed, thick: 0.34, turn: runs ? undefined : Math.atan2(p.y - b.y, p.x - b.x) + Math.sin(t * 1.3) * 0.1 });
     shadow(b.x, b.y, size * 0.44 * (1 - fall / 1400), 0.62);

@@ -17,13 +17,14 @@ The result is one atlas with 153 sprites, ten mini-game scenes, twelve portraits
 
 ## Films
 
-Three short films made with Higgsfield (Seedance 2.6) from the game's own pictures: the looping title, the morning after a win, and midnight.
+Three short films made with Higgsfield (Seedance 2.6) from the key picture: the looping title, the morning after a win, and midnight.
 
 - **The upper floor** is a second picture of the same size, with an empty twin made by Seedream 5.5 for the walls and floors of the 3D views.
 
 ## The third dimension
 
-- **The house** is built by code: walls, ceilings, stairs, a second storey, roofs, and about forty pieces of furniture made of boxes, tubes and balls. Their wood, cloth and paint come from one small sheet that is also painted by code.
+- **The house** is built by code: walls, ceilings, stairs, a second storey, roofs, windows and curtains, covered with twelve surface pictures made with Nano Banana 3.
+- **Furniture, four vehicles, the parked car, the pets, the messages and all twenty-one living objects** were first painted as concept pictures (Seedream 5.5 and Nano Banana 3) and then sculpted by Meshy.
 - **The boss and the four characters** are sculptures. Higgsfield (Meshy) turned the drawn characters into 3D models. The characters came with a skeleton and a walk. `tools/pack-model.mjs` packs each one from three megabytes into about two hundred kilobytes.
 - **Everything else that lives** is a drawing blown up like a cushion, so it has a front, a back and sides.
 

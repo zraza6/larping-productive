@@ -87,6 +87,19 @@ export function liveTexture(gl: GL) {
   };
 }
 
+/** Numbers instead of a picture, for light that must not show its steps. */
+export function fineTexture(gl: GL, w: number, h: number) {
+  const t = liveTexture(gl).tex;
+  return {
+    tex: t,
+    send: (data: Float32Array) => {
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.FLOAT, data);
+    },
+  };
+}
+
 /**
  * A picture we draw into: the reflection in the floor, the mirror, the scene before it glows.
  * "deep" keeps brightness far above white, `samples` smooths the edges, and the distance of everything can be read afterwards.

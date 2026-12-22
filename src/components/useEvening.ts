@@ -119,7 +119,7 @@ export function useEvening(run: Run, plan: Plan, art: Art) {
           if (l.kind === "behind" && !finger.current && !g.duel && !g.trance) {
             // The camera stays behind your head by itself. Walking towards it does not spin the room.
             const rel = Math.atan2(Math.sin(to - l.yaw), Math.cos(to - l.yaw));
-            if (Math.abs(rel) < 2.2) l.yaw += rel * Math.min(1, dt * 1.75);
+            if (Math.abs(rel) < 2.2) l.yaw += rel * Math.min(1, dt * 1.3);
             l.pitch += (-0.04 - l.pitch) * Math.min(1, dt * 2.5);
           }
         }

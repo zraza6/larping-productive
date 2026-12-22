@@ -26,11 +26,12 @@ export default function Versus({ run, ready, onGo }: { run: Run; ready: boolean;
     <main className="versus" onPointerDown={() => ready && onGo()}>
       <div className="vs-side vs-left">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`/art/proud-${run.hero}.webp`} alt="" />
+        <img src={`/art/face-${run.hero}.webp`} alt="" />
         <p>{hero.name}</p>
       </div>
       <div className="vs-side vs-right">
-        <Sprite name={`task-${run.task}`} size={330} className="vs-boss" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/art/him-angry.webp" alt="" className="vs-boss" />
         <p>{task(run.task).name}</p>
       </div>
       <p className="vs-word">VS</p>

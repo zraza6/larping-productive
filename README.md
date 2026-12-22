@@ -1,10 +1,10 @@
-![LARPing Productive: a student mows the lawn at night while a giant paper monster waits behind them](docs/images/thumbnail.jpg)
+![LARPing Productive: a giant red paper monster sits on a small desk while a student looks up at it](docs/images/thumbnail.jpg)
 
 # LARPing Productive
 
 **Your procrastination is a boss fight. LEGIT hurts him. LARP feeds him.**
 
-A comedy you play in the browser: pixel art from above, or full 3D from behind, from the front and through your own eyes. Pick the thing you are running from: the project, the exam, that one email. It lands on your desk as a monster with a health bar. Real work hurts him. Everything that only *feels* like work wakes up, smiles, and pulls you in.
+A comedy you play in the browser: full 3D from behind or through your own eyes, or pixel art from above. Pick the thing you are running from: the project, the exam, that one email. It lands on your desk as a monster with a health bar. Real work hurts him. Everything that only *feels* like work wakes up, smiles, and pulls you in.
 
 Built solo in one day for [Larpathon 2026](https://larpathon1.devpost.com/).
 
@@ -25,11 +25,11 @@ So the game never lets you wonder which is which:
 
 ![At the desk: a dance of arrows, and a nervous monster](docs/images/duel.webp)
 
-## Four ways to look at your excuses
+## Three ways to look at your excuses
 
-![The same evening from above, from behind, from the front and through your own eyes](docs/images/views.webp)
+![The same evening from behind, through your own eyes and from above](docs/images/views.webp)
 
-Press <kbd>V</kbd> at any moment. It is the same evening, the same rules and the same monster. From above you see everything coming. From inside, the monster is taller than you, the floors shine, and the television is right behind you.
+Press <kbd>V</kbd> at any moment. It is the same evening, the same rules and the same monster. From above you see everything coming. From inside, the monster is taller than you, the floors shine, and the television is right behind you. The camera behind your head follows by itself, so one hand on the keyboard is enough.
 
 Press <kbd>M</kbd> for the map: both floors, tonight's chores, what wants to stop you, and one sentence that says what to do now.
 
@@ -87,7 +87,7 @@ There is nothing to type. Keyboard, mouse, touch and gamepad all work.
 | | Keyboard | Touch | Gamepad |
 |---|---|---|---|
 | Walk | <kbd>WASD</kbd> or arrows | drag anywhere | left stick |
-| Look around (3D views) | mouse, or left and right arrow | drag on the right half | right stick |
+| Look around (3D views) | mouse, or left and right arrow. From behind it is automatic | drag on the right half | right stick |
 | Change the view | <kbd>V</kbd> | eye button | |
 | Open the map | <kbd>M</kbd> | map button | |
 | Do it, or start working | <kbd>E</kbd> | big button | A |
@@ -158,7 +158,7 @@ flowchart LR
 | `src/server`, `src/app/api` | The AI, kept on the server together with its key |
 | `tools`, `tests` | Robots, balance simulator and tests |
 
-TypeScript, React 19, Next.js 16, Canvas 2D, WebGL 2, Web Audio and Tailwind CSS. No game engine and no 3D library: the renderer is about two thousand lines, with reflections on the floor, a working mirror, and light that follows every lamp. More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md) and [docs/AI.md](docs/AI.md).
+TypeScript, React 19, Next.js 16, Canvas 2D, WebGL 2, Web Audio and Tailwind CSS. No game engine and no 3D library: the renderer is a few thousand lines, with lamps that throw shadows behind walls, wet reflections on the floor, a working mirror, darkness in the corners and the colours of a film. More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md) and [docs/AI.md](docs/AI.md).
 
 ## Run it
 
@@ -181,6 +181,6 @@ Open http://localhost:3000. It works without a key. For the AI, copy `.env.examp
 
 ## Credits
 
-Designed and built by [zraza6](https://github.com/zraza6) with Claude Code as pair programmer. Pictures and films were generated for this game with Higgsfield (Nano Banana 3, Seedream 5.5, Seedance 2.6 and Meshy for the 3D characters), and voices, sounds and music with ElevenLabs. The sparks and smoke come from three free CC0 packs by Kenney, para and Sinestesia. Details in [docs/ART_AND_SOUND.md](docs/ART_AND_SOUND.md).
+Designed and built by [zraza6](https://github.com/zraza6) with Claude Code as pair programmer. Pictures and films were generated for this game with Higgsfield (Nano Banana 3, Seedream 5.5, Seedance 2.6 and Meshy for the 3D models), and voices, sounds and music with ElevenLabs. The sparks and smoke come from three free CC0 packs by Kenney, para and Sinestesia. Details in [docs/ART_AND_SOUND.md](docs/ART_AND_SOUND.md).
 
 The advice on the hidden notes follows research on [procrastination and mood](https://pmc.ncbi.nlm.nih.gov/articles/PMC5608091), [how we weigh unpleasant tasks](https://www.psychologicalscience.org/news/releases/why-we-procrastinate-and-how-to-stop.html) and [if-then plans](https://www.psychologytoday.com/ca/blog/dont-delay/201001/implementation-intentions-facilitate-action-control).

@@ -17,7 +17,7 @@ export type Save = {
 
 const KEY = "larping-productive-3";
 const EMPTY: Save = {
-  best: {}, badges: [], hero: "b", task: "project", muted: false, view: "top", plays: { day: "", count: 0 }, promise: null, kept: 0,
+  best: {}, badges: [], hero: "b", task: "project", muted: false, view: "behind", plays: { day: "", count: 0 }, promise: null, kept: 0,
 };
 let cache: Save | null = null;
 const listeners = new Set<() => void>();
@@ -28,6 +28,8 @@ export function load(): Save {
   if (cache) return cache;
   let save = EMPTY;
   try {
+    // A phone starts with the light view. Everybody can change it.
+    if (matchMedia("(pointer: coarse)").matches) save = { ...EMPTY, view: "top" };
     const raw = JSON.parse(localStorage.getItem(KEY) ?? "null");
     if (raw && typeof raw === "object") {
       save = { ...EMPTY, ...raw };

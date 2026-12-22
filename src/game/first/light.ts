@@ -8,6 +8,7 @@ import { LOFT_LAMPS, LOFT_WALLS } from "./upstairs";
 const SCALE = 8;
 type Lamp = { x: number; y: number; r: number; power: number; color: string };
 const WARM = "255,176,96", GOLD = "255,200,130", COOL = "168,204,255";
+const EMBER = 171;
 const LAMPS: Lamp[] = [
   // Ceilings
   { x: 1090, y: 520, r: 300, power: 0.7, color: GOLD }, { x: 1465, y: 480, r: 250, power: 0.86, color: "230,244,255" }, { x: 1880, y: 560, r: 320, power: 0.72, color: WARM }, { x: 1090, y: 930, r: 300, power: 0.72, color: WARM },
@@ -15,48 +16,71 @@ const LAMPS: Lamp[] = [
   // Tables, corners, the television, the computer
   { x: 1077, y: 402, r: 210, power: 0.42, color: WARM }, { x: 924, y: 862, r: 250, power: 0.42, color: WARM }, { x: 984, y: 1000, r: 190, power: 0.36, color: WARM }, { x: 1762, y: 420, r: 200, power: 0.45, color: WARM }, { x: 1812, y: 430, r: 190, power: 0.36, color: "150,225,200" },
   // Outside: the porch, the drive, street lamps, embers
-  { x: 1465, y: 1140, r: 340, power: 0.56, color: WARM }, { x: 2340, y: 1110, r: 280, power: 0.5, color: COOL }, { x: 562, y: 440, r: 170, power: 0.6, color: "255,120,50" },
+  { x: 1465, y: 1140, r: 340, power: 0.56, color: WARM }, { x: 2340, y: 1110, r: 280, power: 0.5, color: COOL }, { x: 562, y: 440, r: EMBER, power: 0.6, color: "255,120,50" },
   ...[300, 1120, 1940, 2690].map((x) => ({ x, y: 1364, r: 460, power: 0.56, color: "255,190,120" })), ...[710, 1530, 2350].map((x) => ({ x, y: 1580, r: 460, power: 0.46, color: "255,190,120" })),
   // Upstairs
   ...LOFT_LAMPS.map((l) => ({ ...l, r: 310, power: 0.76, color: GOLD })), { ...up(975, 222), r: 180, power: 0.7, color: WARM }, { ...up(350, 640), r: 200, power: 0.75, color: WARM }, { ...up(418, 232), r: 190, power: 0.5, color: "150,190,255" }, { ...up(314, 436), r: 200, power: 0.6, color: WARM }, { ...up(1285, 436), r: 200, power: 0.6, color: WARM },
 ];
-const TV: Lamp = { x: 1092, y: 850, r: 250, power: 0.6, color: "150,196,255" };
 const INSIDE = [[868, 312, 2054, 1078], [2062, 380, 2624, 1036], [UP.x + 14, UP.y + 40, UP.x + UP.w - 14, up(0, 756).y]];
 
-/** The pool of light of one lamp, with a shadow behind every wall. */
-function pool(l: Lamp): HTMLCanvasElement {
-  const canvas = document.createElement("canvas"), n = Math.ceil((l.r * 2) / SCALE);
+const COLS = W / SCALE, ROWS = Math.ceil(ALL_H / SCALE);
+
+/** Adds the pool of light of one lamp, with a shadow behind every wall. In fine numbers: 256 steps would show as stripes on a wall. */
+function shineOn(sum: Float32Array, l: Lamp) {
+  const canvas = document.createElement("canvas"), x0 = Math.floor((l.x - l.r) / SCALE), y0 = Math.floor((l.y - l.r) / SCALE), n = Math.ceil((l.r * 2) / SCALE) + 1;
   canvas.width = canvas.height = n;
-  const c = canvas.getContext("2d")!;
+  const c = canvas.getContext("2d", { willReadFrequently: true })!;
   c.scale(1 / SCALE, 1 / SCALE);
-  c.translate(l.r - l.x, l.r - l.y);
-  const g = c.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r);
-  for (const [at, a] of [[0, 1], [0.22, 0.86], [0.5, 0.46], [0.78, 0.13], [1, 0]]) g.addColorStop(at, `rgba(${l.color},${a * l.power})`);
-  c.fillStyle = g;
-  c.fillRect(l.x - l.r, l.y - l.r, l.r * 2, l.r * 2);
-  c.globalCompositeOperation = "destination-out";
+  c.translate(-x0 * SCALE, -y0 * SCALE);
+  c.fillStyle = "#fff";
+  c.fillRect(x0 * SCALE, y0 * SCALE, n * SCALE, n * SCALE);
   c.fillStyle = "#000";
   for (const { x1, y1, x2, y2 } of upstairs(l) ? LOFT_WALLS : WALLS) {
     if (x2 < l.x - l.r || x1 > l.x + l.r || y2 < l.y - l.r || y1 > l.y + l.r || (l.x > x1 && l.x < x2 && l.y > y1 && l.y < y2)) continue;
     const corner = [[x1, y1], [x2, y1], [x2, y2], [x1, y2]], away = ([x, y]: number[]) => [l.x + (x - l.x) * 30, l.y + (y - l.y) * 30];
-    corner.forEach((a, i) => {
-      const b = corner[(i + 1) % 4], a2 = away(a), b2 = away(b);
+    corner.forEach((p, i) => {
+      const q = corner[(i + 1) % 4], p2 = away(p), q2 = away(q);
       c.beginPath();
-      c.moveTo(a[0], a[1]);
-      c.lineTo(b[0], b[1]);
-      c.lineTo(b2[0], b2[1]);
-      c.lineTo(a2[0], a2[1]);
+      c.moveTo(p[0], p[1]);
+      c.lineTo(q[0], q[1]);
+      c.lineTo(q2[0], q2[1]);
+      c.lineTo(p2[0], p2[1]);
       c.fill();
     });
   }
-  return canvas;
+  const seen = c.getImageData(0, 0, n, n).data, color = l.color.split(",").map((v) => Number(v) / 255);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const x = x0 + i, y = y0 + j, d = Math.hypot((x + 0.5) * SCALE - l.x, (y + 0.5) * SCALE - l.y) / l.r;
+    if (d >= 1 || x < 0 || y < 0 || x >= COLS || y >= ROWS) continue;
+    const s = 1 - d * d, k = l.power * s * s * (1 - d * 0.45) * (seen[(j * n + i) * 4] / 255);
+    for (let q = 0; q < 3; q++) sum[(y * COLS + x) * 4 + q] += color[q] * k;
+  }
+}
+
+/** All the lamps together. They hardly ever change, so they are only added up again when the evening gets darker. */
+export function lampMap() {
+  const inside = new Float32Array(COLS * ROWS * 4), outside = new Float32Array(COLS * ROWS * 4), ember = new Float32Array(COLS * ROWS * 4), all = new Float32Array(COLS * ROWS * 4);
+  for (const l of LAMPS) shineOn(l.r === EMBER ? ember : l.y > 1100 && !upstairs(l) ? outside : inside, l);
+  let last = -1;
+  return {
+    w: COLS, h: ROWS, all,
+    /** Returns true when the picture changed. */
+    mix(g: Game) {
+      const late = Math.max(0, Math.min(1, (g.time - 12) / 170)), now = g.power > 0 ? -2 : Math.round(late * 60);
+      if (now === last) return false;
+      last = now;
+      const a = now < 0 ? 0 : 0.72 + 0.28 * late, b = now < 0 ? 0 : 0.25 + 0.75 * late;
+      for (let i = 0; i < all.length; i++) all[i] = inside[i] * a + outside[i] * b + ember[i];
+      return true;
+    },
+  };
 }
 
 export function lightMap() {
   const canvas = document.createElement("canvas");
-  canvas.width = W / SCALE;
-  canvas.height = Math.ceil(ALL_H / SCALE);
-  const c = canvas.getContext("2d")!, pools = LAMPS.map((l) => [l, pool(l)] as const), tv = pool(TV);
+  canvas.width = COLS;
+  canvas.height = ROWS;
+  const c = canvas.getContext("2d")!;
   const glow = (x: number, y: number, r: number, color: string, a: number) => {
     if (a < 0.01) return;
     const g = c.createRadialGradient(x, y, 0, x, y, r);
@@ -79,17 +103,7 @@ export function lightMap() {
       c.fillStyle = out ? "rgb(9,10,16)" : `rgb(${mix(74, 40)},${mix(62, 41)},${mix(66, 54)})`;
       for (const [x1, y1, x2, y2] of INSIDE) c.fillRect(x1, y1, x2 - x1, y2 - y1);
       c.globalCompositeOperation = "lighter";
-      pools.forEach(([l, picture], i) => {
-        if (upstairs(l) !== high || (out && i !== 15)) return;
-        // Every lamp has its own small nervousness.
-        c.globalAlpha = (l.y > 1100 && !high ? 0.25 + 0.75 * late : 0.72 + 0.28 * late) * (0.985 + Math.sin(t * (2 + (i % 5)) + i) * 0.015);
-        c.drawImage(picture, l.x - l.r, l.y - l.r, l.r * 2, l.r * 2);
-      });
-      if (!out && !high) {
-        c.globalAlpha = 0.7 + Math.sin(t * 7) * 0.16 + Math.sin(t * 17) * 0.12;
-        c.drawImage(tv, TV.x - TV.r, TV.y - TV.r, TV.r * 2, TV.r * 2);
-      }
-      c.globalAlpha = 1;
+      if (!out && !high) glow(1092, 862, 210, "150,196,255", 0.26 + Math.sin(t * 7) * 0.07 + Math.sin(t * 17) * 0.05);
       // The evening sun, and later the moon, falls in through the west windows.
       for (const y of [505, 870]) glow(1000, y, 170, late < 0.5 ? "255,140,60" : "120,150,220", out ? 0.06 : 0.5 * Math.abs(1 - late * 1.5) + 0.06);
       const p = g.player;

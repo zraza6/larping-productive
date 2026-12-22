@@ -36,8 +36,11 @@ export default function HouseMap({ g, hero, touch, onClose }: { g: Game; hero: s
                       <span key={m.kind + m.name} title={m.name} className={`pin pin-${m.kind} ${m.done ? "is-done" : ""} ${m.missed ? "is-missed" : ""}`} style={at(m)}>
                         {m.kind === "you" ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={`/art/tom-${hero}.webp`} alt="You are here" />
-                        ) : m.kind === "goal" ? null : <Sprite name={m.icon} size={m.kind === "boss" ? 40 : 24} />}
+                          <img src={`/art/face-${hero}.webp`} alt="You are here" />
+                        ) : m.kind === "goal" ? null : m.kind === "boss" ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src="/art/him-smug.webp" alt="" />
+                        ) : <Sprite name={m.icon} size={24} />}
                         {m.kind === "you" && <b>You</b>}
                       </span>
                     ))}

@@ -19,13 +19,12 @@ void main() {
  * so every surface can turn towards it, shine, and have a dark side.
  */
 export const LIT = `
-uniform sampler2D uLight; uniform vec3 uFog; uniform vec3 uEye; uniform vec3 uAir;
-const vec2 ALL = vec2(2720.0, 2900.0);
+uniform sampler2D uLight; uniform sampler2D uLamps; uniform vec3 uFog; uniform vec3 uEye; uniform vec3 uAir;
 /** Four soft looks instead of one, so the steps of the little picture do not show. */
 vec3 raw(vec2 xy) {
-  vec2 size = ALL / 8.0, p = xy / 8.0 - 0.5, i = floor(p), f = p - i, w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0, w1 = 2.0 / 3.0 - 0.5 * f * f * (2.0 - f), w2 = 2.0 / 3.0 - 0.5 * (1.0 - f) * (1.0 - f) * (1.0 + f), w3 = f * f * f / 6.0;
+  vec2 size = vec2(340.0, 363.0), p = xy / 8.0 - 0.5, i = floor(p), f = p - i, w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0, w1 = 2.0 / 3.0 - 0.5 * f * f * (2.0 - f), w2 = 2.0 / 3.0 - 0.5 * (1.0 - f) * (1.0 - f) * (1.0 + f), w3 = f * f * f / 6.0;
   vec2 g0 = w0 + w1, g1 = w2 + w3, h0 = (i - 0.5 + w1 / g0) / size, h1 = (i + 1.5 + w3 / g1) / size;
-  return (texture(uLight, vec2(h0.x, h0.y)).rgb * g0.x + texture(uLight, vec2(h1.x, h0.y)).rgb * g1.x) * g0.y + (texture(uLight, vec2(h0.x, h1.y)).rgb * g0.x + texture(uLight, vec2(h1.x, h1.y)).rgb * g1.x) * g1.y;
+  return (texture(uLamps, vec2(h0.x, h0.y)).rgb * g0.x + texture(uLamps, vec2(h1.x, h0.y)).rgb * g1.x) * g0.y + (texture(uLamps, vec2(h0.x, h1.y)).rgb * g0.x + texture(uLamps, vec2(h1.x, h1.y)).rgb * g1.x) * g1.y + texture(uLight, xy / 8.0 / size).rgb;
 }
 float lum(vec2 xy) { return dot(raw(xy), vec3(0.36, 0.44, 0.2)); }
 vec3 shine(vec3 c, vec3 n, vec3 w, vec2 at, float gloss) {
@@ -159,9 +158,10 @@ void main() {
     float k = (float(i) + 0.5) / 14.0, a = turn + float(i) * 2.399;
     vec2 s = vUv + vec2(cos(a), sin(a)) * k * R / p.z * uLens * 0.5;
     vec3 q = at(s) - p; float d = length(q) + 0.01;
-    dark += max(dot(n, q) / d - 0.08, 0.0) * (1.0 - smoothstep(R * 0.7, R * 1.7, d));
+    // A flat wall seen from the side must not shade itself.
+    dark += max((dot(n, q) - 1.2 - p.z * 0.006) / d - 0.16, 0.0) * (1.0 - smoothstep(R * 0.7, R * 1.7, d));
   }
-  o = vec4(vec3(clamp(1.0 - dark / 14.0 * 2.5, 0.0, 1.0)), 1.0);
+  o = vec4(vec3(clamp(1.0 - dark / 14.0 * 3.1, 0.0, 1.0)), 1.0);
 }` };
 
 /** Keeps only what is bright, or smears it. */

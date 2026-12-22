@@ -9,10 +9,10 @@ import { bossPhase, lure, type Game } from "../engine";
 import { calm, once, type Art, type View } from "../render/art";
 import type { HeroId } from "../content";
 import { DESK, upstairs } from "../world";
-import { Batch, WHITE, camera, liveTexture, program, smooth, target, texture, type Camera, type Eye, type GL, type Target } from "./gl";
+import { Batch, WHITE, camera, fineTexture, liveTexture, program, smooth, target, texture, type Camera, type Eye, type GL, type Target } from "./gl";
 import { MIRROR, SWAPS, blocked, buildHouse } from "./house";
 import { materialSheet } from "./kit";
-import { lightMap } from "./light";
+import { lampMap, lightMap } from "./light";
 import { gather, makeCrowd, seesMirror, type Actor, type Looker, type Thing } from "./people";
 import { SKIN, loadModel, type Model } from "./model";
 import { body } from "./puff";
@@ -76,7 +76,7 @@ export function openHouse(canvas: HTMLCanvasElement, art: Art, deep: DeepArt, he
     map: smooth(gl, art.map), atlas: texture(gl, art.atlas), walk: texture(gl, art.hero), act: texture(gl, art.act), fx: smooth(gl, art.fx),
     sky: texture(gl, deep.sky, true), kit: smooth(gl, materialSheet()), white: texture(gl, white), tiles: tileTextures(gl, deep.tiles),
   };
-  const house = buildHouse(gl), loft = buildUpstairs(gl), crowd = makeCrowd(gl), light = lightMap(), lit = liveTexture(gl), empty = gl.createVertexArray();
+  const house = buildHouse(gl), loft = buildUpstairs(gl), crowd = makeCrowd(gl), light = lightMap(), lit = liveTexture(gl), lamps = lampMap(), lampTex = fineTexture(gl, lamps.w, lamps.h), empty = gl.createVertexArray();
   const pane = new Batch(gl, true);
   pane.quad([[MIRROR.x1, MIRROR.y, MIRROR.z2], [MIRROR.x2, MIRROR.y, MIRROR.z2], [MIRROR.x2, MIRROR.y, MIRROR.z1], [MIRROR.x1, MIRROR.y, MIRROR.z1]], [0, 0, 1, 0, 1, 1, 0, 1], WHITE, [1465, 380]);
   const coarse = matchMedia("(pointer: coarse)").matches, back = target(gl, true, true), mirror = target(gl, true, true), scene = target(gl, true, true, coarse ? 0 : 4), dark = target(gl, false), glowA = target(gl, false, true), glowB = target(gl, false, true), hazeA = target(gl, false, true), hazeB = target(gl, false, true);
@@ -229,6 +229,7 @@ export function openHouse(canvas: HTMLCanvasElement, art: Art, deep: DeepArt, he
     solid.f("uTime", g.elapsed);
     solid.f("uSize", sw, sh);
     solid.t("uLight", 1, lit.tex);
+    solid.t("uLamps", 4, lampTex.tex);
     solid.t("uBack", 3, flip === "none" ? back.tex : tex.white);
     solid.f("uCut", 0.1);
     const lay = (m: Mason, floors: boolean) => {
@@ -287,6 +288,7 @@ export function openHouse(canvas: HTMLCanvasElement, art: Art, deep: DeepArt, he
       skin.f("uAir", ...air);
       skin.f("uFog", fog[0], fog[1], fog[2]);
       skin.t("uLight", 1, lit.tex);
+      skin.t("uLamps", 4, lampTex.tex);
       for (const d of set.decor) if (Math.hypot(d.x - e.x, d.y - e.y) < 2400) drawActor({ ...STILL, ...d });
       for (const q of crowd.actors) if (!(you && q.mine)) drawActor(q);
     }
@@ -329,6 +331,7 @@ export function openHouse(canvas: HTMLCanvasElement, art: Art, deep: DeepArt, he
       const who: Looker = { right: cam.r0, x: eye.x, y: eye.y, yaw: eye.yaw, heading: eyes ? eye.yaw : look.heading };
       const near = !eyes && Math.hypot(eye.x - g.player.x, eye.y - g.player.y) < 62, you = gather(crowd, g, who, { w: art.hero.width, h: art.hero.height }, view.touch, eyes, (n) => models.has(n));
       light.paint(g, eye.yaw);
+      if (lamps.mix(g)) lampTex.send(lamps.all);
       lit.paint(light.canvas);
       const k = view.touch ? 0.4 : 0.75;
       gl.enable(gl.DEPTH_TEST);

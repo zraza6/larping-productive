@@ -199,7 +199,8 @@ function myHands(c: Ctx, art: Art, sheet: HTMLImageElement, g: Game, look: Look,
   const w = Math.min(vw * (vh > vw ? 0.98 : 0.5), vh * 0.84), h = (w * ch) / cw, step = p.walking ? 1 : 0.35;
   const x = vw / 2 + sway.x + Math.sin(sway.bob * 0.5) * 16 * step + (Math.random() - 0.5) * shake, y = vh + h * 0.4 - h * sway.raise + Math.abs(Math.cos(sway.bob * 0.5)) * 14 * step + (Math.random() - 0.5) * shake;
   c.save();
-  c.imageSmoothingEnabled = false;
+  c.imageSmoothingEnabled = true;
+  c.imageSmoothingQuality = "high";
   // Your hands are in the same dark as everything else.
   if (dim < 0.98) c.filter = `brightness(${dim.toFixed(2)})`;
   c.translate(x, y);

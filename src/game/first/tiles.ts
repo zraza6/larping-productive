@@ -5,7 +5,7 @@ import { Batch, tiled, type GL, type V3 } from "./gl";
 
 /** How many steps one picture covers, how polished it is, how much of the room it reflects, and how deep its joints look. */
 const TILES = {
-  oak: { scale: 190, gloss: 0.62, mirror: 0.85, bump: 5 }, plaster: { scale: 300, gloss: 0.12, mirror: 0, bump: 3 }, flower: { scale: 170, gloss: 0.1, mirror: 0, bump: 1 }, panel: { scale: 84, gloss: 0.42, mirror: 0, bump: 7 },
+  oak: { scale: 190, gloss: 0.62, mirror: 0.85, bump: 5 }, plaster: { scale: 300, gloss: 0.12, mirror: 0, bump: 0.02 }, flower: { scale: 170, gloss: 0.1, mirror: 0, bump: 1 }, panel: { scale: 84, gloss: 0.42, mirror: 0, bump: 7 },
   check: { scale: 240, gloss: 0.8, mirror: 0.8, bump: 4 }, bath: { scale: 130, gloss: 0.85, mirror: 0.7, bump: 6 }, concrete: { scale: 320, gloss: 0.4, mirror: 0.45, bump: 4 }, grass: { scale: 330, gloss: 0.04, mirror: 0, bump: 9 },
   asphalt: { scale: 260, gloss: 0.7, mirror: 0.8, bump: 5 }, paving: { scale: 210, gloss: 0.35, mirror: 0.3, bump: 7 }, siding: { scale: 150, gloss: 0.2, mirror: 0, bump: 6 }, shingle: { scale: 170, gloss: 0.3, mirror: 0, bump: 8 },
 } as const;
