@@ -290,7 +290,7 @@
   .send { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 14px; padding: 5vh 0 5vh; text-shadow: 0 5px 0 #2f2a24; }
   .send-btn { cursor: pointer; touch-action: none; transition: scale 0.1s; }
   .slam { animation: slam-small 0.14s ease-out; }
-  .vibes { font-size: 1.35rem; font-weight: 900; color: #e5503c; text-decoration: line-through; text-decoration-thickness: 3px; animation: burn 0.35s ease-in-out infinite alternate; }
+  .vibes { font-size: 1.15rem; font-weight: 800; color: #a5682a; text-decoration: line-through; text-decoration-thickness: 3px; animation: burn 0.35s ease-in-out 6 alternate; }
   .real-step { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; border-radius: 10px; border: 3px solid #3f6420; background: #dcebc2; padding: 10px 14px; }
   .boil { animation: jolt 0.3s linear infinite; }
 
