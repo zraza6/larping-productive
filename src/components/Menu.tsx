@@ -19,7 +19,7 @@ export default function Menu({ save, day, onStart, onTimer }: {
     <main className="menu relative min-h-dvh overflow-x-hidden text-cream">
       <div className="menu-art" aria-hidden />
       <div className="relative mx-auto flex min-h-dvh max-w-6xl flex-col justify-between gap-6 px-4 py-6 sm:px-8 sm:py-8">
-        <header>
+        <header className="max-sm:min-h-[44dvh]">
           <h1 className="title font-display text-[clamp(2.4rem,8.5vw,6rem)] leading-[0.95] font-black">LARPing<br />Productive</h1>
           <p className="mt-3 max-w-md text-base text-parchment sm:text-lg">
             One project. One night. A whole house full of things that feel like work.
@@ -41,7 +41,7 @@ export default function Menu({ save, day, onStart, onTimer }: {
               onChange={(e) => setTask(e.target.value)}
             />
             <div className="mt-2 flex flex-wrap gap-1.5">
-              {IDEAS.map((i) => <button key={i} type="button" className="chip" onClick={() => setTask(i)}>{i}</button>)}
+              {IDEAS.map((i, n) => <button key={i} type="button" className={`chip ${n > 2 ? "max-sm:hidden" : ""}`} onClick={() => setTask(i)}>{i}</button>)}
             </div>
             <fieldset className="mt-4">
               <legend className="text-sm font-semibold">Who is staying up tonight?</legend>

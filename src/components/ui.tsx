@@ -7,16 +7,17 @@ import type { Verdict } from "@/game/judge";
 
 const RECTS = atlas.rects as unknown as Record<string, [number, number, number, number]>;
 
+/** A picture from the atlas. Inside a mini-game it scales with the stage, everywhere else size is in pixels. */
 export function Sprite({ name, size, className = "" }: { name: string; size: number; className?: string }) {
   const [x, y, w, h] = RECTS[name] ?? RECTS.note;
-  const s = size / Math.max(w, h);
+  const s = size / Math.max(w, h), u = (n: number) => `calc(${(n * s).toFixed(2)} * var(--u, 1px))`;
   return (
     <span
       aria-hidden
       className={`inline-block shrink-0 ${className}`}
       style={{
-        width: w * s, height: h * s, backgroundImage: "url(/art/atlas.webp)",
-        backgroundSize: `${atlas.w * s}px ${atlas.h * s}px`, backgroundPosition: `${-x * s}px ${-y * s}px`,
+        width: u(w), height: u(h), backgroundImage: "url(/art/atlas.webp)",
+        backgroundSize: `${u(atlas.w)} ${u(atlas.h)}`, backgroundPosition: `${u(-x)} ${u(-y)}`,
       }}
     />
   );

@@ -2,11 +2,18 @@
   "name": "larping-productive",
   "version": "0.1.0",
   "private": true,
+  "description": "A pixel-art comedy about looking busy instead of doing the thing.",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "node --no-warnings --import ./tests/register.mjs --test tests/*.test.ts",
+    "simulate": "node --no-warnings --import ./tests/register.mjs tools/simulate.ts"
   },
   "dependencies": {
     "next": "16.5.3",
