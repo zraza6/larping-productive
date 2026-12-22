@@ -24,7 +24,7 @@ const MIRROR = {
 export default function Evening({ run, plan, art, save, onNext, onMenu, onTimer }: {
   run: Run; plan: Plan; art: Art; save: storage.Save; onNext: (run: Run) => void; onMenu: () => void; onTimer: (step: string) => void;
 }) {
-  const { canvas, game, hud, touch, paused, setPaused, change, pointer, hold, voice } = useEvening(run, plan, art);
+  const { canvas, deep, view, cycle, game, hud, touch, paused, setPaused, change, pointer, hold, voice } = useEvening(run, plan, art);
   const [facts, setFacts] = useState<Outcome["facts"] | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const phase = hud?.phase, grabbed = hud?.grabbed ?? 0;
@@ -44,13 +44,14 @@ export default function Evening({ run, plan, art, save, onNext, onMenu, onTimer 
   const portrait = `/art/${hud?.face ?? "tom"}-${run.hero}.webp`;
   return (
     <main className="fixed inset-0 overflow-hidden bg-night select-none">
+      <canvas ref={deep} aria-hidden className={`absolute inset-0 h-full w-full ${view === "top" ? "invisible" : ""}`} />
       <canvas ref={canvas} className="absolute inset-0 h-full w-full touch-none" aria-label="A house at night, a boss at your desk" onContextMenu={(e) => e.preventDefault()} {...pointer} />
-      {hud && phase !== "over" && phase !== "send" && <TopBar hud={hud} plan={plan} run={run} onPause={() => setPaused(true)} />}
+      {hud && phase !== "over" && phase !== "send" && <TopBar hud={hud} plan={plan} run={run} view={view} touch={touch} onView={() => cycle()} onPause={() => setPaused(true)} />}
       {hud?.room && phase === "play" && !hud.dueling && <p key={hud.room} className="room-name">{hud.room}</p>}
       {hud && phase === "play" && (
         <>
           {(hud.message || hud.task) && <p aria-live="polite" className="shout-line"><span>{hud.task ? hud.task : hud.message}</span></p>}
-          {hud.dueling ? <Pad onPress={(d) => change((g) => pressDuel(g, d))} onStop={() => change(stopDuel)} touch={touch} /> : (
+          {hud.dueling ? <Pad onPress={(d) => change((g) => pressDuel(g, d))} onStop={() => change(stopDuel)} onNotNow={() => change(notNow)} pulse={hud.pulse} touch={touch} /> : (
             <div className="actions">
               <button className="round-btn bg-cream text-ink" disabled={hud.pulse > 0} onClick={() => change(notNow)} style={{ "--p": `${(hud.pulse / PULSE_COOLDOWN) * 360}deg` } as React.CSSProperties}>
                 Not now{!touch && <kbd>Space</kbd>}
@@ -131,7 +132,10 @@ function queueFacts(set: (f: Outcome["facts"]) => void, game: GameRef) {
   });
 }
 
-function TopBar({ hud, plan, run, onPause }: { hud: Hud; plan: Plan; run: Run; onPause: () => void }) {
+const VIEWS = { top: "Above", behind: "Behind", front: "Front", eyes: "Eyes" };
+function TopBar({ hud, plan, run, view, touch, onView, onPause }: {
+  hud: Hud; plan: Plan; run: Run; view: keyof typeof VIEWS; touch: boolean; onView: () => void; onPause: () => void;
+}) {
   const max = Math.max(BOSS_HP, hud.hp);
   return (
     <div className="topbar">
@@ -154,6 +158,10 @@ function TopBar({ hud, plan, run, onPause }: { hud: Hud; plan: Plan; run: Run; o
             <li key={c.id} title={c.id} className={`legit-chip ${c.state}`}><Sprite name={c.icon} size={30} />{c.state && <Sprite name={c.state === "done" ? "fx-yes" : "fx-no"} size={22} className="chip-mark" />}</li>
           ))}
         </ul>
+        <button className="hud view-btn" onClick={onView} aria-label={`Change the view. Now: ${VIEWS[view]}`}>
+          <svg viewBox="0 0 24 16" width="24" height="16" aria-hidden><path d="M1 8C5 2 19 2 23 8 19 14 5 14 1 8Z" fill="none" stroke="currentColor" strokeWidth="2" /><circle cx="12" cy="8" r="3.4" fill="currentColor" /></svg>
+          <span>{VIEWS[view]}{!touch && " (V)"}</span>
+        </button>
         <button className="hud text-sm font-bold" onClick={onPause} aria-label="Pause">II</button>
       </div>
       <div className={`costume-meter ${hud.feels > 70 ? "is-hot" : ""}`} title="Costume">
@@ -167,13 +175,16 @@ function TopBar({ hud, plan, run, onPause }: { hud: Hud; plan: Plan; run: Run; o
 }
 
 const PAD: [Dir, string, string][] = [["up", "↑", "col-start-2"], ["left", "←", "col-start-1 row-start-2"], ["down", "↓", "col-start-2 row-start-2"], ["right", "→", "col-start-3 row-start-2"]];
-function Pad({ onPress, onStop, touch }: { onPress: (d: Dir) => void; onStop: () => void; touch: boolean }) {
+function Pad({ onPress, onStop, onNotNow, pulse, touch }: { onPress: (d: Dir) => void; onStop: () => void; onNotNow: () => void; pulse: number; touch: boolean }) {
   return (
     <div className="pad">
-      <div className={`grid grid-cols-3 gap-2 ${touch ? "is-touch" : ""}`}>
+      <div className={`pad-keys grid grid-cols-3 gap-2 ${touch ? "is-touch" : ""}`}>
         {PAD.map(([d, label, at]) => <button key={d} className={at} aria-label={d} onPointerDown={(e) => { e.preventDefault(); onPress(d); }}>{label}</button>)}
       </div>
-      <button className="hud mt-2 text-sm font-bold" onClick={onStop}>Stop{touch ? "" : " (Esc)"}</button>
+      <div className="mt-2 flex gap-2">
+        <button className="hud text-sm font-bold" disabled={pulse > 0} style={{ opacity: pulse > 0 ? 0.5 : 1 }} onClick={onNotNow}>Not now{touch ? "" : " (Space)"}</button>
+        <button className="hud text-sm font-bold" onClick={onStop}>Stop{touch ? "" : " (Esc)"}</button>
+      </div>
     </div>
   );
 }

@@ -3,7 +3,7 @@
 import atlas from "../atlas.json";
 import type { HeroId } from "../content";
 
-export type Art = { map: HTMLImageElement; atlas: HTMLImageElement; hero: HTMLImageElement; act: HTMLImageElement };
+export type Art = { map: HTMLImageElement; atlas: HTMLImageElement; hero: HTMLImageElement; act: HTMLImageElement; fx: HTMLImageElement };
 export type View = { width: number; height: number; dpr: number; touch: boolean };
 export type Ctx = CanvasRenderingContext2D;
 export type Cam = { x: number; y: number; w: number; h: number; zoom: number };
@@ -23,7 +23,7 @@ function image(src: string): Promise<HTMLImageElement> {
 }
 
 const cache = new Map<string, Promise<HTMLImageElement>>();
-const once = (src: string) => {
+export const once = (src: string) => {
   if (!cache.has(src)) cache.set(src, image(src));
   return cache.get(src)!;
 };
@@ -31,11 +31,15 @@ const once = (src: string) => {
 export async function loadArt(hero: HeroId): Promise<Art> {
   // Phones get the lighter map: same picture, a third of the memory.
   const small = matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 700;
-  const [map, sheet, walk, act] = await Promise.all([
-    once(small ? "/art/map-small.webp" : "/art/map.webp"), once("/art/atlas.webp"), once(`/art/hero-${hero}.webp`), once(`/art/act-${hero}.webp`),
+  const [map, sheet, walk, act, fx] = await Promise.all([
+    once(small ? "/art/map-small.webp" : "/art/map.webp"), once("/art/atlas.webp"), once(`/art/hero-${hero}.webp`), once(`/art/act-${hero}.webp`), once("/art/effects.webp"),
   ]);
-  return { map, atlas: sheet, hero: walk, act };
+  return { map, atlas: sheet, hero: walk, act, fx };
 }
+
+/** Some people get sick from shaking pictures and flashes. Their system says so. */
+let still: MediaQueryList | null = null;
+export const calm = () => (still ??= matchMedia("(prefers-reduced-motion: reduce)")).matches;
 
 /** Draws a sprite standing on (x, y). `size` is its longest side, or its height when `tall` is set. */
 export function sprite(

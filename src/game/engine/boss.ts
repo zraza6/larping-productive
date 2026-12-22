@@ -2,7 +2,7 @@
 
 import { direction, mapTo } from "../path";
 import { DESK } from "../world";
-import { bossPose, burst, confetti, float, pose, puff, say, sound } from "./effects";
+import { bossPose, burst, confetti, float, pose, puff, say, show, sound } from "./effects";
 import { RING, checkChallenges } from "./progress";
 import { ANGRY_HP, BOSS_HP, CHASE_HP, bossPhase, legitLeft, type Game } from "./state";
 
@@ -44,6 +44,8 @@ export function throwOut(g: Game) {
   b.goal = { ...DESK };
   bossPose(g, "jump", 0.9);
   puff(g, p.x, p.y - 30, 6);
+  show(g, "dust", DESK.x, DESK.y, 2, 520, 0.8, "#EAD9B8", true);
+  show(g, "blast", p.x, p.y, 60, 220, 0.5);
   g.shake = 0.6;
   sound(g, "hit");
   float(g, "OUT!", false, b.x, b.y - 210);
@@ -63,6 +65,7 @@ function land(g: Game, damage: number) {
     sound(g, "hit");
     burst(g, b.x, b.y - 90, 12, ["#FAF4E6", "#F2E6C9", "#E8C547"], 300);
     burst(g, b.x, b.y - 90, 1, ["#fff"], 0, "fx-star", 130);
+    show(g, "hit", b.x, b.y + 2, 100, 260, 0.5);
     float(g, `-${damage}`, true, b.x, b.y - 210);
   } else {
     b.hp = Math.min(BOSS_HP + 4, b.hp - damage);
@@ -112,6 +115,8 @@ function catchHim(g: Game) {
   sound(g, "hit");
   sound(g, "good");
   confetti(g, b.x, b.y - 50, 16);
+  show(g, "blast", b.x, b.y, 50, 240, 0.6);
+  show(g, "shock", b.x, b.y, 3, 420, 0.6, "#8FCB4F", true);
   if (b.hp > 0) {
     float(g, b.hp === 2 ? "Got him! Twice more!" : "Almost!", true, b.x, b.y - 120);
     puff(g, b.x, b.y - 40, 7);
@@ -145,6 +150,7 @@ export function runBoss(g: Game, dt: number) {
       g.shake = 0.7;
       sound(g, "hit");
       puff(g, b.x, b.y - 10, 9);
+      show(g, "dust", b.x, b.y, 2, 620, 0.95, "#EAD9B8", true);
       sound(g, "project");
     }
     return;
@@ -170,7 +176,7 @@ export function runBoss(g: Game, dt: number) {
     }
     const reach = Math.hypot(p.x - b.x, p.y - b.y);
     if (reach < 1050 && !g.trance && (b.throwIn -= dt) <= 0) {
-      b.throwIn = Math.max(1.7, 3.5 - g.night * 0.25) + Math.random();
+      b.throwIn = Math.max(2.2, 3.5 - g.night * 0.2) + Math.random();
       b.facing = Math.sign(p.x - b.x) || 1;
       bossPose(g, "aim", 0.45);
       const lead = p.walking ? 90 : 0;
@@ -205,6 +211,7 @@ export function runBoss(g: Game, dt: number) {
       g.stats.bonked++;
       if (g.mode !== "chill") g.time += 5;
       g.shake = 0.35;
+      show(g, "hit", p.x, p.y + 2, 95, 170, 0.4);
       sound(g, "hit");
       float(g, "BONK  -5 min", false);
     }

@@ -7,11 +7,14 @@ import type { Plan } from "@/game/content";
 import {
   EVENING_MINUTES, act, bossPhase, cameBack, createGame, hash, notNow, pressDuel, shake, stopDuel, update, type Dir, type Game, type Phase,
 } from "@/game/engine";
+import { loadDeepArt, newLook, openHouse, setView as turnTo, type Inside, type Look, type ViewKind } from "@/game/first";
+import { over, resetHands } from "@/game/first/overlay";
 import { render, resetCamera, type Art } from "@/game/render";
+import * as storage from "@/game/storage";
 import { factsOf, hudOf, type Hud } from "./hud";
 import { voiceOf, type Run } from "./types";
 
-type Stick = { x: number; y: number; dx: number; dy: number; mouse: boolean };
+type Stick = { id?: number; x: number; y: number; dx: number; dy: number; mouse: boolean };
 const ARROWS: Record<string, Dir> = {
   ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right",
 };
@@ -19,6 +22,12 @@ const ARROWS: Record<string, Dir> = {
 /** Runs one evening: input, rules, picture, sound. React only hears about it eleven times a second. */
 export function useEvening(run: Run, plan: Plan, art: Art) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  /** The house from inside is drawn on its own canvas, under the one with the signs. */
+  const deep = useRef<HTMLCanvasElement>(null);
+  const look = useRef<Look>(newLook(storage.load().view));
+  const swap = useRef<{ to: ViewKind; t: number } | null>(null);
+  const finger = useRef<{ id: number; x: number; y: number } | null>(null);
+  const [view, setView] = useState<ViewKind>(() => storage.load().view);
   const game = useRef<Game | null>(null);
   const keys = useRef(new Set<string>());
   const stick = useRef<Stick | null>(null);
@@ -42,13 +51,24 @@ export function useEvening(run: Run, plan: Plan, art: Art) {
   }, []);
 
   useEffect(() => {
-    const el = canvas.current, ctx = el?.getContext("2d", { alpha: false });
+    const el = canvas.current, ctx = el?.getContext("2d");
     if (!el || !ctx) return;
     const g = createGame({ mode: run.mode, night: run.night, left: run.left, seed: hash(`${run.seed}:${run.night}`), hero: run.hero, plan });
     game.current = g;
     // Handy while building: lets a test look at the evening from the console.
-    if (process.env.NODE_ENV === "development") (window as unknown as { __game?: Game }).__game = g;
+    if (process.env.NODE_ENV === "development") Object.assign(window, { __game: g, __look: look });
     resetCamera();
+    resetHands();
+    look.current = newLook(look.current.kind);
+    let inside: Inside | null = null, hands: HTMLImageElement | null = null, gone = false;
+    // The top view starts at once. The inside gets ready behind it.
+    const open = () => loadDeepArt(run.hero).then((d) => {
+      if (gone || !deep.current) return;
+      inside = houses.get(deep.current) ?? openHouse(deep.current, art, d, run.hero);
+      if (inside) houses.set(deep.current, inside);
+      hands = d.hands;
+    }).catch(() => undefined);
+    const later = setTimeout(open, look.current.kind === "top" ? 2500 : 0);
     let frame = 0, last = performance.now(), hudAt = 0, ringing = false, lastPhase: Phase = "play", pad = [false, false, false, false, false, false, false];
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
@@ -56,10 +76,18 @@ export function useEvening(run: Run, plan: Plan, art: Art) {
       const k = keys.current, on = (...codes: string[]) => codes.some((c) => k.has(c));
       let dx = Number(on("KeyD", "ArrowRight")) - Number(on("KeyA", "ArrowLeft")), dy = Number(on("KeyS", "ArrowDown")) - Number(on("KeyW", "ArrowUp"));
       if (stick.current) ({ dx, dy } = stick.current);
+      const l = look.current, walk = l.kind !== "top" && !!inside;
+      if (walk && !g.duel) {
+        // From inside, the arrow keys turn your head and A and D step sideways.
+        l.yaw += (Number(on("ArrowRight")) - Number(on("ArrowLeft"))) * dt * 2.7;
+        if (!stick.current) dx = Number(on("KeyD")) - Number(on("KeyA"));
+      }
       let hold = k.has("KeyE") || holding.current;
       const joy = navigator.getGamepads?.().find((p) => p?.connected);
       if (joy) {
         if (Math.hypot(joy.axes[0], joy.axes[1]) > 0.25) [dx, dy] = [joy.axes[0], joy.axes[1]];
+        if (walk && Math.abs(joy.axes[2] ?? 0) > 0.18) l.yaw += joy.axes[2] * dt * 3;
+        if (walk && Math.abs(joy.axes[3] ?? 0) > 0.18) l.pitch = Math.max(-0.6, Math.min(0.55, l.pitch - joy.axes[3] * dt * 1.8));
         const b = [0, 1, 2, 12, 13, 14, 15].map((i) => !!joy.buttons[i]?.pressed), hit = (i: number) => b[i] && !pad[i];
         if (hit(0)) act(g);
         if (hit(1)) notNow(g);
@@ -68,13 +96,35 @@ export function useEvening(run: Run, plan: Plan, art: Art) {
         hold ||= b[0];
         pad = b;
       }
+      if (walk) {
+        // Forward is where the character looks. From the front, that is towards you.
+        const f = l.kind === "front" ? dy : -dy, s = dx, cos = Math.cos(l.yaw), sin = Math.sin(l.yaw);
+        [dx, dy] = [cos * f - sin * s, sin * f + cos * s];
+        if (Math.hypot(dx, dy) > 0.2) {
+          const to = Math.atan2(dy, dx);
+          l.heading += Math.atan2(Math.sin(to - l.heading), Math.cos(to - l.heading)) * Math.min(1, dt * 12);
+        }
+      }
       if (!pausedRef.current) update(g, dt, { dx, dy, act: hold });
       const dpr = Math.min(2, window.devicePixelRatio || 1), w = el.clientWidth, h = el.clientHeight;
       if (el.width !== Math.round(w * dpr) || el.height !== Math.round(h * dpr)) {
         el.width = Math.round(w * dpr);
         el.height = Math.round(h * dpr);
       }
-      if (w && h) render(ctx, g, art, { width: w, height: h, dpr, touch: touchRef.current }, pausedRef.current ? 0 : dt);
+      const sight = { width: w, height: h, dpr, touch: touchRef.current }, moving = pausedRef.current ? 0 : dt, change = swap.current;
+      if (change) {
+        change.t += dt / 0.55;
+        if (change.t >= 0.5 && l.kind !== change.to && (change.to === "top" || inside)) turnTo(l, change.to);
+        // Still loading: keep the curtain closed.
+        if (change.t > 0.5 && l.kind !== change.to) change.t = 0.5;
+        if (change.t >= 1) swap.current = null;
+      }
+      if (w && h) {
+        if (l.kind !== "top" && inside && hands) over(ctx, art, hands, g, inside.draw(g, l, sight, moving), l, sight, moving);
+        else render(ctx, g, art, sight, moving);
+        if (change) curtain(ctx, sight, Math.abs(change.t * 2 - 1));
+      }
+      if (document.pointerLockElement && (g.phase !== "play" || pausedRef.current || l.kind === "top")) document.exitPointerLock();
       for (const s of g.sounds.splice(0)) void audio.play(s);
       if (g.ring > 0 && !ringing) prepareAnswers(factsOf(g));
       ringing = g.ring > 0;
@@ -100,10 +150,44 @@ export function useEvening(run: Run, plan: Plan, art: Art) {
     frame = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(frame);
+      clearTimeout(later);
+      gone = true;
       game.current = null;
       audio.silence();
     };
   }, [run, plan, art, voice]);
+
+  const cycle = useCallback((to?: ViewKind) => {
+    const order: ViewKind[] = ["top", "behind", "front", "eyes"], now = swap.current?.to ?? look.current.kind, next = to ?? order[(order.indexOf(now) + 1) % 4];
+    swap.current = { to: next, t: 0 };
+    setView(next);
+    storage.update({ view: next });
+    void audio.play("notnow");
+  }, []);
+
+  // With a captured mouse you look around, and a click is the action button.
+  useEffect(() => {
+    const move = (e: MouseEvent) => {
+      if (!document.pointerLockElement) return;
+      look.current.yaw += e.movementX * 0.0025;
+      look.current.pitch = Math.max(-0.6, Math.min(0.55, look.current.pitch - e.movementY * 0.0021));
+    };
+    const down = () => {
+      if (!document.pointerLockElement) return;
+      holding.current = true;
+      change(act);
+    };
+    const up = () => (holding.current = false);
+    document.addEventListener("mousemove", move);
+    document.addEventListener("mousedown", down);
+    document.addEventListener("mouseup", up);
+    return () => {
+      document.removeEventListener("mousemove", move);
+      document.removeEventListener("mousedown", down);
+      document.removeEventListener("mouseup", up);
+      if (document.pointerLockElement) document.exitPointerLock();
+    };
+  }, [change]);
 
   // Keyboard
   useEffect(() => {
@@ -123,6 +207,7 @@ export function useEvening(run: Run, plan: Plan, art: Art) {
       if (e.repeat) return;
       if (e.code === "KeyE" || e.code === "Enter") change(act);
       if (e.code === "KeyR") change(shake);
+      if (e.code === "KeyV") cycle();
       if (e.code === "Space") change(g.grab ? shake : notNow);
     };
     const up = (e: KeyboardEvent) => keys.current.delete(e.code);
@@ -139,7 +224,7 @@ export function useEvening(run: Run, plan: Plan, art: Art) {
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", clear);
     };
-  }, [change, setPaused]);
+  }, [change, cycle, setPaused]);
 
   // Leaving the tab is a real distraction, and this game takes those personally.
   useEffect(() => {
@@ -169,6 +254,10 @@ export function useEvening(run: Run, plan: Plan, art: Art) {
     };
   }, [change]);
 
+  const release = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (finger.current?.id === e.pointerId) finger.current = null;
+    else stick.current = null;
+  };
   /** Drag anywhere to walk. With a mouse, hold to walk towards the pointer. */
   const pointer = {
     onPointerDown: (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -177,21 +266,53 @@ export function useEvening(run: Run, plan: Plan, art: Art) {
         touchRef.current = true;
         setTouch(true);
       }
+      if (look.current.kind !== "top" && mouse) {
+        // The browser may say no. Then holding the button turns your head instead.
+        try {
+          void Promise.resolve(e.currentTarget.requestPointerLock()).catch(() => undefined);
+        } catch {}
+        finger.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        return;
+      }
       e.currentTarget.setPointerCapture(e.pointerId);
-      stick.current = { x: mouse ? innerWidth / 2 : e.clientX, y: mouse ? innerHeight / 2 : e.clientY, dx: 0, dy: 0, mouse };
+      if (look.current.kind !== "top" && e.clientX > innerWidth * 0.45) {
+        finger.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        return;
+      }
+      stick.current = { id: e.pointerId, x: mouse ? innerWidth / 2 : e.clientX, y: mouse ? innerHeight / 2 : e.clientY, dx: 0, dy: 0, mouse };
     },
     onPointerMove: (e: React.PointerEvent<HTMLCanvasElement>) => {
-      const s = stick.current;
-      if (!s) return;
+      const s = stick.current, f = finger.current;
+      if (f && f.id === e.pointerId && !document.pointerLockElement) {
+        look.current.yaw += (e.clientX - f.x) * 0.0062;
+        look.current.pitch = Math.max(-0.6, Math.min(0.55, look.current.pitch - (e.clientY - f.y) * 0.0045));
+        f.x = e.clientX;
+        f.y = e.clientY;
+        return;
+      }
+      if (!s || (s.id !== undefined && s.id !== e.pointerId)) return;
       const dx = e.clientX - s.x, dy = e.clientY - s.y, len = Math.hypot(dx, dy), dead = s.mouse ? 34 : 10;
       s.dx = len > dead ? dx / len : 0;
       s.dy = len > dead ? dy / len : 0;
     },
-    onPointerUp: () => (stick.current = null),
-    onPointerCancel: () => (stick.current = null),
+    onPointerUp: release,
+    onPointerCancel: release,
   };
   const hold = useCallback((v: boolean) => (holding.current = v), []);
-  return { canvas, game, hud, touch, paused, setPaused, change, pointer, hold, voice };
+  return { canvas, deep, view, cycle, game, hud, touch, paused, setPaused, change, pointer, hold, voice };
+}
+
+/** React runs effects twice while developing, and a canvas can only be opened once. */
+const houses = new WeakMap<HTMLCanvasElement, Inside>();
+
+/** An iris closes over one view and opens on the other. */
+function curtain(c: CanvasRenderingContext2D, v: { width: number; height: number; dpr: number }, open: number) {
+  c.setTransform(v.dpr, 0, 0, v.dpr, 0, 0);
+  c.fillStyle = "#1C1915";
+  c.beginPath();
+  c.rect(0, 0, v.width, v.height);
+  c.arc(v.width / 2, v.height / 2, Math.hypot(v.width, v.height) * 0.52 * open * open, 0, Math.PI * 2, true);
+  c.fill();
 }
 
 function mix(g: Game, paused: boolean) {

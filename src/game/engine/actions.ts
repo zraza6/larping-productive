@@ -3,7 +3,7 @@
 import { HELPERS, PINGS, chore, type ChoreId, type HelperId } from "../content";
 import { strike } from "./boss";
 import { startDuel } from "./duel";
-import { addFeels, bossPose, burst, float, pose, puff, say, sound, stamp } from "./effects";
+import { addFeels, bossPose, burst, float, pose, puff, say, show, sound, stamp } from "./effects";
 import { dazeLures } from "./lures";
 import { atBins, nearDesk, nearPet, nearest } from "./movement";
 import { checkChallenges, finishChore, settle } from "./progress";
@@ -25,6 +25,7 @@ export function shake(g: Game) {
   g.stats.bonus += bonus;
   addFeels(g, -10);
   float(g, "LARP RESET!", true);
+  show(g, "blast", g.player.x, g.player.y, 60, 200, 0.45);
   burst(g, g.player.x, g.player.y - 60, 16, ["#7C9A4E", "#FAF4E6"], 280);
   sound(g, "notnow");
   checkChallenges(g);
@@ -129,6 +130,7 @@ export function notNow(g: Game) {
   g.pulse = 0.45;
   g.pulseCooldown = PULSE_COOLDOWN;
   sound(g, "notnow");
+  show(g, "shock", g.player.x, g.player.y, 3, PULSE_RADIUS * 2.5, 0.55, "#FAF4E6", true);
   const before = g.pings.length, p = g.player;
   g.pings = g.pings.filter((q) => {
     const hit = q.warn <= 0 && Math.hypot(q.x - p.x, q.y - p.y + 50) < PULSE_RADIUS + PINGS[q.tier].size / 2;

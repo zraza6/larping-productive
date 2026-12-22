@@ -100,6 +100,11 @@
   .tile.is-on { border-color: #e5503c; background: #f6d860; }
   .tile.is-on .tile-art { animation: stomp 0.5s ease-in-out infinite alternate; }
   .hero-pick { border-radius: 12px; border: 4px solid transparent; background: rgb(250 244 230 / 0.16); padding: 4px 2px 0; cursor: pointer; }
+  .view-pick { display: flex; align-self: center; border-radius: 12px; border: 3px solid rgb(250 244 230 / 0.7); overflow: hidden; }
+  .view-pick button { min-height: 44px; padding: 6px 12px; font-weight: 800; font-size: 0.95rem; cursor: pointer; }
+  .view-pick button + button { border-left: 2px solid rgb(250 244 230 / 0.35); }
+  .view-pick button:hover { background: rgb(250 244 230 / 0.16); }
+  .view-pick button[aria-pressed="true"] { background: #8fcb4f; color: #1c1915; }
   .hero-pick.is-on { border-color: #8fcb4f; background: rgb(250 244 230 / 0.35); }
   .walker { background-size: 400% 300%; background-position: 0 var(--row); }
   .is-on > .walker { animation: walk 0.55s steps(1) infinite; }
@@ -166,6 +171,8 @@
   .costume-meter > div { flex: 1; height: 12px; border-radius: 99px; border: 2px solid #2f2a24; background: rgb(28 25 21 / 0.75); overflow: hidden; }
   .costume-meter > div span { display: block; height: 100%; background: repeating-linear-gradient(115deg, #e5503c 0 9px, #f6a24a 9px 18px); transition: width 0.25s; }
   .costume-meter.is-hot { animation: jolt 0.4s linear infinite; }
+  .view-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 9px; font-size: 0.72rem; font-weight: 800; line-height: 1.1; }
+  .view-btn:hover { background: #2f2a24; }
   .legit-chip { position: relative; display: grid; width: 42px; height: 42px; place-items: center; border-radius: 9px; border: 2px solid #8fcb4f; background: rgb(143 203 79 / 0.28); }
   .legit-chip.done { opacity: 0.6; }
   .legit-chip.missed { border-color: #e5503c; background: rgb(229 80 60 / 0.3); }
@@ -179,13 +186,16 @@
     .tile { padding: 4px 2px 3px; font-size: 0.8rem; }
     .tile .tile-size { --u: 0.5px; }
     .play-btn { padding: 10px 24px; }
+    .view-pick { display: none; }
+    .menu-row { gap: 8px !important; }
+    .menu-row .hero-pick { zoom: 0.8; }
     .short-hide { display: none; }
-    .pad > div.is-touch button { width: 66px; height: 66px; }
+    .pad > .pad-keys.is-touch button { width: 66px; height: 66px; }
   }
   .pad { position: absolute; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-end; }
-  .pad > div button { width: 62px; height: 62px; border-radius: 12px; border: 4px solid #2f2a24; background: #f6d860; font-size: 1.7rem; font-weight: 900; color: #2f2a24; cursor: pointer; touch-action: none; }
-  .pad > div.is-touch button { width: 78px; height: 78px; }
-  .pad > div button:active { background: #8fcb4f; translate: 0 3px; }
+  .pad > .pad-keys button { width: 62px; height: 62px; border-radius: 12px; border: 4px solid #2f2a24; background: #f6d860; font-size: 1.7rem; font-weight: 900; color: #2f2a24; cursor: pointer; touch-action: none; }
+  .pad > .pad-keys.is-touch button { width: 78px; height: 78px; }
+  .pad > .pad-keys button:active { background: #8fcb4f; translate: 0 3px; }
 
   .versus { position: fixed; inset: 0; overflow: hidden; background: linear-gradient(112deg, #3f6420 50%, #7a2a1c 50.2%); color: #faf4e6; cursor: pointer; }
   .vs-side { position: absolute; bottom: 0; text-align: center; }

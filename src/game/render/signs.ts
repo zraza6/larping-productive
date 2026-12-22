@@ -4,7 +4,7 @@ import { PINGS } from "../content";
 import { DOG_STOPS, PULL, actionLabel, bossPhase, lure, nearDesk, nearest, objective, stations, type Dir, type Game } from "../engine";
 import { mapTo, trail } from "../path";
 import { BINS } from "../world";
-import { CREAM, GREEN, INK, RED, shadow, shout, sprite, tag, type Art, type Cam, type Ctx, type View } from "./art";
+import { CREAM, GREEN, INK, RED, calm, shadow, shout, sprite, tag, type Art, type Cam, type Ctx, type View } from "./art";
 
 export function ring(c: Ctx, x: number, y: number, t: number, color: string, r = 44) {
   c.strokeStyle = color;
@@ -191,10 +191,10 @@ function bubble(c: Ctx, text: string, x: number, y: number, size: number) {
 const TURN: Record<Dir, number> = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 };
 
 /** The dance of arrows above your head. */
-function duel(c: Ctx, g: Game, px: number, view: View, cam: Cam) {
+export function duel(c: Ctx, g: Game, px: number, view: View, cam: Cam, place?: { x: number; y: number }) {
   const d = g.duel!, gap = 9 * px, size = Math.min(50, (view.width - 44) / d.keys.length - 9) * px, w = d.keys.length * (size + gap) - gap;
   // The whole line stays on the screen, even on a narrow phone.
-  const edge = w / 2 + 20 * px, p = { x: Math.max(cam.x + edge, Math.min(cam.x + cam.w - edge, g.player.x)), y: g.player.y }, y = p.y - 215 * Math.max(0.8, px * 0.9);
+  const edge = w / 2 + 20 * px, p = { x: Math.max(cam.x + edge, Math.min(cam.x + cam.w - edge, (place ?? g.player).x)), y: g.player.y }, y = place?.y ?? p.y - 215 * Math.max(0.8, px * 0.9);
   c.fillStyle = "rgba(28,25,21,.82)";
   c.beginPath();
   c.roundRect(p.x - w / 2 - 14 * px, y - 14 * px, w + 28 * px, size + 40 * px, 12 * px);
@@ -288,7 +288,7 @@ export function edges(c: Ctx, art: Art, g: Game, view: View, cam: Cam) {
 
 /** LEGIT! or LARP!, slammed across the screen. */
 export function stampOver(c: Ctx, g: Game, view: View) {
-  if (g.flash) {
+  if (g.flash && !calm()) {
     c.fillStyle = g.flash > 0 ? `rgba(143,203,79,${g.flash * 0.22})` : `rgba(229,80,60,${-g.flash * 0.28})`;
     c.fillRect(0, 0, view.width, view.height);
   }

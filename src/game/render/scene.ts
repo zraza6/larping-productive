@@ -4,8 +4,10 @@ import { NOTES, PINGS } from "../content";
 import { EVENING_MINUTES, PULSE_RADIUS, bossPhase, lure, type Game } from "../engine";
 import { CROWN, CROWN_BASE, H, LAWN, W } from "../world";
 import { bossHeight, drawBoss, drawHero, drawLure, petSprite } from "./actors";
-import { CREAM, INK, shadow, shout, sprite, tag, type Art, type Cam, type Ctx, type View } from "./art";
+import { CREAM, INK, calm, shadow, shout, sprite, tag, type Art, type Cam, type Ctx, type View } from "./art";
+import { fire, shows } from "./films";
 import { lawn } from "./lawn";
+import { shine } from "./shine";
 import { night } from "./night";
 import { airSigns, edges, floorSigns, stampOver } from "./signs";
 
@@ -16,7 +18,7 @@ export function resetCamera() {
 
 /** Follows the player, and leans in when it matters. */
 function look(g: Game, view: View, dt: number): Cam {
-  const p = g.player, b = g.boss, opening = g.elapsed < 2.4;
+  const p = g.player, b = g.boss, opening = g.elapsed < 1.9 && !g.duel;
   const want = opening ? 0.92 : g.duel ? 1.28 : g.trance ? 1.35 : g.phase === "send" ? 1.5 : g.grab ? 1.14 : bossPhase(g) === 3 ? 0.96 : 1;
   camera.focus += (want - camera.focus) * (1 - Math.exp(-dt * 4));
   const zoom = Math.max(0.58, Math.min(2.6, Math.sqrt((view.width * view.height) / 690000))) * camera.focus;
@@ -29,7 +31,7 @@ function look(g: Game, view: View, dt: number): Cam {
   camera.x += (tx - camera.x) * ease;
   camera.y += (ty - camera.y) * ease;
   const clamp = (v: number, size: number, max: number) => (size >= max ? (max - size) / 2 : Math.max(0, Math.min(max - size, v - size / 2)));
-  const shake = g.shake * 18;
+  const shake = calm() ? 0 : g.shake * 18;
   return { x: clamp(camera.x, w, W) + (Math.random() - 0.5) * shake, y: clamp(camera.y, h, H) + (Math.random() - 0.5) * shake, w, h, zoom };
 }
 
@@ -43,7 +45,9 @@ export function render(c: Ctx, g: Game, art: Art, view: View, dt: number) {
   c.imageSmoothingQuality = "medium";
   c.drawImage(art.map, 0, 0, W, H);
   c.drawImage(lawn(g), LAWN.x, LAWN.y);
+  shine(c, art, g);
   floorSigns(c, g);
+  shows(c, art, g, true);
   if (g.pulse > 0) pulse(c, g);
   actors(c, art, g);
 
@@ -58,9 +62,11 @@ export function render(c: Ctx, g: Game, art: Art, view: View, dt: number) {
     c.drawImage(art.map, 0, 0, W, H);
     c.restore();
   }
+  fire(c, art, g);
   night(c, g, cam);
   airSigns(c, art, g, view, px, cam);
   flying(c, art, g, px);
+  shows(c, art, g, false);
   for (const f of g.floaters) {
     c.globalAlpha = Math.min(1, (1.7 - f.age) * 2);
     const pop = f.age < 0.12 ? 1.5 - f.age * 4 : 1;
@@ -170,7 +176,7 @@ function flying(c: Ctx, art: Art, g: Game, px: number) {
 }
 
 /** Fake happiness, seen from the inside. */
-function trance(c: Ctx, g: Game, view: View) {
+export function trance(c: Ctx, g: Game, view: View) {
   const x = view.width / 2, y = view.height / 2, r = Math.hypot(x, y);
   c.save();
   c.translate(x, y);
@@ -196,7 +202,7 @@ function trance(c: Ctx, g: Game, view: View) {
 }
 
 /** Midnight creeps in from the sides. */
-function midnight(c: Ctx, g: Game, view: View) {
+export function midnight(c: Ctx, g: Game, view: View) {
   const danger = Math.max(0, (g.time - EVENING_MINUTES + 45) / 45);
   if (danger <= 0 || g.mode === "chill") return;
   const x = view.width / 2, y = view.height / 2, grad = c.createRadialGradient(x, y, Math.min(view.width, view.height) * 0.42, x, y, Math.max(view.width, view.height) * 0.62);

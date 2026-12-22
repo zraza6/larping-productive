@@ -25,6 +25,7 @@ function fade(g: Game, dt: number) {
     q.y += q.vy * dt;
     q.vy += q.gravity * dt;
   }
+  g.shows = g.shows.filter((s) => (s.age += dt) < s.life);
   g.floaters = g.floaters.filter((f) => (f.age += dt) < 1.7);
   if (g.stamp && (g.stamp.age += dt) > 1.35) g.stamp = null;
   g.messageFor = Math.max(0, g.messageFor - dt);
@@ -40,7 +41,7 @@ export function update(g: Game, dt: number, input: Input) {
   }
   fade(g, dt);
   // Every endless night feels a little shorter than the one before.
-  const clock = g.mode === "chill" ? 0 : dt * MINUTES_PER_SECOND * (1 + (g.night - 1) * 0.12);
+  const clock = g.mode === "chill" ? 0 : dt * MINUTES_PER_SECOND * (1 + Math.min(0.4, (g.night - 1) * 0.08));
   if (g.phase === "mini") {
     g.time += clock * 0.7;
     return settle(g);

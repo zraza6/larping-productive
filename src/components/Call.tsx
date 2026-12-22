@@ -30,8 +30,10 @@ export default function Call({ hero, facts, onDone }: { hero: HeroId; facts: Fac
     ear.current?.abort();
     setVerdict(v);
     void audio.play("stamp");
-    setTimeout(() => void audio.play(`${v.legit ? "legit" : "larp"}-${voice}`), 300);
-  }, [voice]);
+    // The second larp of an evening does not get applause any more.
+    const again = !v.legit && first.thrown + first.larps.length > 3;
+    setTimeout(() => void audio.play(`${v.legit ? "legit" : again ? "repeat" : "larp"}-${voice}`), 300);
+  }, [first, voice]);
 
   useEffect(() => {
     let live = true;

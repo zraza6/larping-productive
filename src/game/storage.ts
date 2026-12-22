@@ -7,6 +7,8 @@ export type Save = {
   hero: HeroId;
   task: TaskId;
   muted: boolean;
+  /** Where you watch from: above the house, behind your shoulder, from the front, or through your own eyes. */
+  view: "top" | "behind" | "front" | "eyes";
   plays: { day: string; count: number };
   /** The real next step you left with, so the game can ask about it. */
   promise: { task: TaskId; step: string; day: string; kept?: boolean } | null;
@@ -15,7 +17,7 @@ export type Save = {
 
 const KEY = "larping-productive-3";
 const EMPTY: Save = {
-  best: {}, badges: [], hero: "b", task: "project", muted: false, plays: { day: "", count: 0 }, promise: null, kept: 0,
+  best: {}, badges: [], hero: "b", task: "project", muted: false, view: "top", plays: { day: "", count: 0 }, promise: null, kept: 0,
 };
 let cache: Save | null = null;
 const listeners = new Set<() => void>();
@@ -33,6 +35,7 @@ export function load(): Save {
       if (!save.best || typeof save.best !== "object") save.best = {};
       if (!save.plays || typeof save.plays.count !== "number") save.plays = EMPTY.plays;
       if (!"abcd".includes(save.hero)) save.hero = "b";
+      if (!["top", "behind", "front", "eyes"].includes(save.view)) save.view = "top";
       if (!TASKS.some((t) => t.id === save.task)) save.task = "project";
       if (save.promise && !TASKS.some((t) => t.id === save.promise!.task)) save.promise = null;
     }

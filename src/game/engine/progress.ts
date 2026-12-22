@@ -2,7 +2,7 @@
 
 import { CHALLENGES, chore, type ChallengeId, type ChoreId } from "../content";
 import { strike } from "./boss";
-import { addFeels, burst, float, pose, say, sound, stamp } from "./effects";
+import { addFeels, burst, float, pose, say, show, sound, stamp } from "./effects";
 import { EVENING_MINUTES, beaten, bossPhase, type Game } from "./state";
 
 /** Long enough to see him sit down on the keyboard before the phone rings. */
@@ -70,6 +70,7 @@ export function finishChore(g: Game, id: ChoreId, quality: number) {
   burst(g, g.player.x, g.player.y - 60, 18, ["#7C9A4E", "#E8C547", "#FAF4E6"], 260);
   pose(g, "cheer", 0.9);
   g.blocked = 0;
+  show(g, "shock", g.player.x, g.player.y, 3, 460, 0.7, "#8FCB4F", true);
   strike(g, 2);
   g.player.pose = "cheer";
   g.player.poseFor = 1;

@@ -6,16 +6,16 @@ import { shadow, sprite, type Art, type Ctx } from "./art";
 const FOOT = 0.955;
 const TALL = 126;
 /** Poses on the action sheet: column and row. */
-const POSES: Record<string, [number, number]> = {
+export const POSES: Record<string, [number, number]> = {
   type0: [0, 0], type1: [1, 0], aim: [2, 0], throw: [3, 0], cheer0: [0, 1], cheer1: [1, 1], pull0: [2, 1], pull1: [3, 1], trance: [0, 2], sprint: [1, 2],
   sleep: [2, 2],
 };
 const NOTE_COLORS = ["#F2D24B", "#E88BB0", "#8FCB4F", "#F0924A", "#C9A6E4"];
 
-function heroPose(g: Game): string {
+export function heroPose(g: Game): string {
   const p = g.player, beat = Math.floor(g.elapsed * 7) % 2;
   if (g.phase === "send") return `cheer${beat}`;
-  if (g.trance) return "trance";
+  if (g.trance) return g.trance.id === "nap" ? "sleep" : "trance";
   if (g.grab || p.pose === "pull" && p.poseFor > 0 || g.lures.some((l) => l.pulling && !p.walking)) return `pull${beat}`;
   if (p.poseFor > 0 && p.pose === "throw") return p.poseFor > 0.36 ? "aim" : "throw";
   if (p.poseFor > 0 && p.pose === "cheer") return `cheer${beat}`;
@@ -46,6 +46,7 @@ export function drawHero(c: Ctx, art: Art, g: Game) {
   c.restore();
   if (g.task?.id === "trash") sprite(c, art, "trash", p.x + (p.dir === "side" ? -p.facing * 26 : 26), p.y + 2, 50, { sy: 1 + Math.sin(p.step * 2) * 0.05 });
   if (g.phase === "send") sprite(c, art, "boss-caught", p.x, p.y - 104 - hop, 66, { spin: Math.sin(g.elapsed * 9) * 0.12 });
+  if (g.trance) sprite(c, art, "fx-trophy", p.x, p.y - 128 - hop, 58, { spin: Math.sin(g.elapsed * 6) * 0.3 });
   costume(c, g);
 }
 

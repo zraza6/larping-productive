@@ -33,7 +33,7 @@ export function movePings(g: Game, dt: number) {
       continue;
     }
     const dx = p.x - q.x, dy = p.y - 50 - q.y, d = Math.hypot(dx, dy) || 1;
-    const speed = kind.speed * (1 + (g.night - 1) * 0.08), sway = Math.sin(q.age * 3 + q.tier) * (0.55 - q.tier * 0.13);
+    const speed = kind.speed * (1 + Math.min(0.4, (g.night - 1) * 0.06)), sway = Math.sin(q.age * 3 + q.tier) * (0.55 - q.tier * 0.13);
     const steer = Math.min(1, dt * (q.tier === 3 ? 1.7 : 2.6));
     q.vx += ((dx / d - (dy / d) * sway) * speed - q.vx) * steer;
     q.vy += ((dy / d + (dx / d) * sway) * speed - q.vy) * steer;

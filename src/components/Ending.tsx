@@ -55,7 +55,7 @@ export function Ending({ run, plan, outcome, touch, onNext, onMenu, onTimer }: {
   const [show, setShow] = useState(false);
   const [best, setBest] = useState(false);
   const [copied, setCopied] = useState(false);
-  const once = useRef(false), started = useRef({ facts, plan, run, stickers, total });
+  const once = useRef(false), started = useRef({ facts, plan, run, stickers, total, won, voice });
 
   useEffect(() => {
     if (once.current) return;
@@ -70,6 +70,7 @@ export function Ending({ run, plan, outcome, touch, onNext, onMenu, onTimer }: {
       setBest(record);
       setShow(true);
       void audio.play("stamp");
+      if (!s.won) setTimeout(() => void audio.play(`final-${s.voice}`), 900);
     }, 2600);
   }, []);
 

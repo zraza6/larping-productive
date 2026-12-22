@@ -1,6 +1,6 @@
 # Art and sound
 
-Everything was made for this game on the day of the hackathon. Nothing was taken from asset packs.
+The house, the characters, the boss, the films and the sounds were made for this game on the day of the hackathon. Only the sparks and smoke come from free packs, listed at the end.
 
 ## Pictures
 
@@ -19,6 +19,12 @@ The result is one atlas with 140 sprites, eight mini-game scenes, twelve portrai
 
 Three short films made with Higgsfield (Seedance 2.6) from the game's own pictures: the looping title, the morning after a win, and midnight.
 
+## The third dimension
+
+- **The house** is built by code: walls, ceilings, stairs, a second storey, roofs, and about forty pieces of furniture made of boxes, tubes and balls. Their wood, cloth and paint come from one small sheet that is also painted by code.
+- **The boss and the four characters** are sculptures. Higgsfield (Meshy) turned the drawn characters into 3D models. The characters came with a skeleton and a walk. `tools/pack-model.mjs` packs each one from three megabytes into about two hundred kilobytes.
+- **Everything else that lives** is a drawing blown up like a cushion, so it has a front, a back and sides.
+
 ## Light
 
 The house is painted in daylight. Dusk, lamps, television flicker, fireflies, the flashlight in a power cut and the red edges before midnight are all drawn live.
@@ -34,3 +40,11 @@ Voices, effects and music generated with ElevenLabs.
 - What the AI writes is not read aloud. It types itself with a small murmur, made from one oscillator.
 
 Sound files are loaded when they are first needed.
+
+## Free packs
+
+All three are public domain (CC0). They were cut, coloured and packed into one sheet, `public/art/effects.webp`.
+
+- [Particle Pack](https://kenney.nl/assets/particle-pack) by Kenney: soft light, rings and stars.
+- [Animated particle effects #1](https://opengameart.org/content/animated-particle-effects-1) by para: rings, fire, dust and blasts.
+- [Hit Animation, frame by frame](https://opengameart.org/content/hit-animation-frame-by-frame) by Sinestesia: the hit.

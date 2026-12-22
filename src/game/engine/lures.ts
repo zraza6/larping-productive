@@ -2,7 +2,7 @@
 
 import { LURES } from "../content";
 import { launch } from "./boss";
-import { addFeels, confetti, float, sound, stamp } from "./effects";
+import { addFeels, confetti, float, show, sound, stamp } from "./effects";
 import type { Game } from "./state";
 
 const WAKE = 230;
@@ -62,6 +62,7 @@ function fall(g: Game, id: (typeof LURES)[number]["id"]) {
   stamp(g, false, at.excuse);
   confetti(g, g.player.x, g.player.y - 100, 40);
   float(g, "+500 VIBES!!!", false);
+  show(g, "shock", g.player.x, g.player.y, 3, 480, 0.8, "#E5503C", true);
   sound(g, "fanfare");
   launch(g, at.x, at.y - 80, "fx-mask", -1, 0.7);
 }

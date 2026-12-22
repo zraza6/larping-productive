@@ -21,11 +21,14 @@ export type Mode = "daily" | "endless" | "chill";
 export type Phase = "play" | "mini" | "call" | "mirror" | "mom" | "send" | "over";
 export type Dir = "up" | "down" | "left" | "right";
 export type Ping = { x: number; y: number; vx: number; vy: number; tier: number; text: string; age: number; warn: number };
-export type Particle = { x: number; y: number; vx: number; vy: number; age: number; life: number; size: number; color: string; sprite?: string; gravity: number; spin: number };
+/** `y0` is where it was born, so the view from inside knows how high it flies. */
+export type Particle = { x: number; y: number; y0: number; vx: number; vy: number; age: number; life: number; size: number; color: string; sprite?: string; gravity: number; spin: number };
 export type Floater = { x: number; y: number; text: string; good: boolean; age: number };
 /** Something flying from A to the boss: paper when it is legit, a mask when it is larp. */
 export type Flyer = { x: number; y: number; age: number; time: number; sprite: string; damage: number };
 export type Ball = { x: number; y: number; tx: number; ty: number; age: number; time: number };
+/** A short film played once in the world: a shock wave, a cloud of dust, a hit. `z` is its height above the floor. */
+export type Show = { name: "ring" | "fire" | "dust" | "shock" | "blast" | "hit"; x: number; y: number; z: number; size: number; age: number; life: number; color: string; flat: boolean };
 export type LureState = { id: LureId; awake: number; asleep: number; pulling: boolean; spoke: boolean };
 export type Pet = { x: number; y: number; tx: number; ty: number; wait: number; facing: number; moving: boolean; happy: number };
 export type Input = { dx: number; dy: number; act: boolean };
@@ -66,7 +69,7 @@ export type Game = {
     hits: number; urgentHits: number; resets: number; sent: number; grass: number; perfect: number; mirror: number; combo: number; bonus: number;
     away: number; bonked: number; thrown: number;
   };
-  flyers: Flyer[]; balls: Ball[]; particles: Particle[]; floaters: Floater[]; shake: number; flash: number;
+  flyers: Flyer[]; balls: Ball[]; shows: Show[]; particles: Particle[]; floaters: Floater[]; shake: number; flash: number;
   stamp: { legit: boolean; text: string; age: number } | null;
   message: string; messageFor: number; room: string; roomFor: number; sounds: string[];
 };
@@ -91,7 +94,7 @@ export function createGame(o: { mode: Mode; night: number; left?: number; seed: 
     events: night.events, power: 0, wifi: 0, catOnDesk: false, van: null, truck: null, truckDone: false, cars: [], carIn: 3,
     notes: NOTES.map(() => false), petted: { dog: false, cat: false }, challenges: night.challenges, won: [], wonAt: -1,
     stats: { hits: 0, urgentHits: 0, resets: 0, sent: 0, grass: 0, perfect: 0, mirror: 0, combo: 0, bonus: 0, away: 0, bonked: 0, thrown: 0 },
-    flyers: [], balls: [], particles: [], floaters: [], shake: 0, flash: 0, stamp: null, message: "", messageFor: 0, room: "", roomFor: 0, sounds: [],
+    flyers: [], balls: [], shows: [], particles: [], floaters: [], shake: 0, flash: 0, stamp: null, message: "", messageFor: 0, room: "", roomFor: 0, sounds: [],
   };
 }
 
