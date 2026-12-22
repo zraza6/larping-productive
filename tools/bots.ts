@@ -1,97 +1,102 @@
 /** Robots that play whole evenings through the same rules as a person. */
-import { CHORES, chore, type ChoreId } from "../src/game/content";
+import { PINGS } from "../src/game/content";
 import {
-  DOG_STOPS, LAWN_COLS, act, answerAsk, answerMom, createGame, finishChore, finished, nearDesk, nearest, needsLeft, notNow, resolveCall, score,
-  shake, update, type Game, type Mode,
+  LAWN_COLS, act, answerMom, atBins, beaten, bossPhase, createGame, finishChore, lure, nearDesk, nearest, notNow, objective, pressDuel, resolveCall,
+  score, shake, update, type Game, type Mode,
 } from "../src/game/engine";
-import { planLocally } from "../src/game/plan";
-import { BINS, BREAKER, DESK, LAWN } from "../src/game/world";
-import { direction, distancesTo, steps } from "./walker";
+import { planLocally } from "../src/game/house-rules";
+import { direction, mapTo } from "../src/game/path";
+import { LAWN } from "../src/game/world";
 
-/** honest reads the note, guesser mixes chores at random with the project, larper does every chore first. */
-export type Style = "honest" | "guesser" | "larper";
-type Goal = { x: number; y: number; id: string };
+/**
+ * honest follows the green signs and pushes red things away.
+ * careless follows the green signs too, but gives in to a red one every now and then.
+ * larper only does what feels productive.
+ */
+export type Style = "honest" | "careless" | "larper";
+export type Result = ReturnType<typeof playEvening>;
 
-const maps = new Map<string, Int32Array>();
-/** Gets as close as the furniture allows. */
-function mapTo(x: number, y: number, reaches: number[]) {
-  const key = `${Math.round(x / 20)}:${Math.round(y / 20)}:${reaches[0]}`;
-  let m = maps.get(key);
-  for (const reach of m ? [] : reaches) {
-    m = distancesTo(x, y, reach);
-    if (steps(m, 1465, 890) >= 0) break;
-  }
-  maps.set(key, m!);
-  return m!;
-}
-
-function closest<T extends { x: number; y: number }>(list: T[], g: Game): T {
-  const d = (p: T) => Math.hypot(p.x - g.player.x, p.y - g.player.y);
-  return list.reduce((a, b) => (d(a) < d(b) ? a : b));
-}
-
-function goal(g: Game, style: Style, dice: () => number, queue: ChoreId[]): Goal {
-  if (g.task?.id === "trash") return { ...BINS, id: "bins" };
-  if (g.task?.id === "dog") return { ...DOG_STOPS[g.task.stop], id: "paw" };
-  if (g.task?.id === "vacuum") return { ...closest(g.task.bunnies, g), id: "bunny" };
+/** Where this robot wants to be right now. */
+function target(g: Game, style: Style, weak: boolean): { x: number; y: number } | null {
   if (g.task?.id === "mow") {
-    const tall = [...g.mowed.keys()].filter((k) => !g.mowed[k])
-      .map((k) => ({ x: LAWN.x + ((k % LAWN_COLS) + 0.5) * 23, y: LAWN.y + (Math.floor(k / LAWN_COLS) + 0.5) * 23, id: "grass" }))
-      .filter((p) => Math.hypot(p.x - g.player.x, p.y - g.player.y) > 40);
-    return closest(tall, g);
+    let best = null, near = Infinity;
+    for (const [k, cut] of g.mowed.entries()) {
+      if (cut) continue;
+      const x = LAWN.x + ((k % LAWN_COLS) + 0.5) * 23, y = LAWN.y + (Math.floor(k / LAWN_COLS) + 0.5) * 23, d = Math.hypot(x - g.player.x, y - g.player.y);
+      if (d > 40 && d < near) [best, near] = [{ x, y }, d];
+    }
+    return best;
   }
-  if (g.power > 0 && style === "honest" && !finished(g)) return { ...BREAKER, id: "breaker" };
-  const needed = needsLeft(g).sort((a, b) => Number(b === "trash") - Number(a === "trash"))[0];
-  const next = style === "honest" ? needed : queue.find((id) => !g.choresDone.includes(id));
-  const busy = style === "larper" || (style === "guesser" && dice() < 0.5) || (style === "honest" && (finished(g) || g.done >= 3 || next === "trash"));
-  const id = next && busy ? next : finished(g) ? needed : undefined;
-  return id ? { x: chore(id).x, y: chore(id).y, id } : { ...DESK, id: "desk" };
+  if (style === "larper" || weak) {
+    const awake = g.lures.filter((l) => l.asleep <= 0).map((l) => lure(l.id));
+    const d = (p: { x: number; y: number }) => Math.hypot(p.x - g.player.x, p.y - g.player.y);
+    if (awake.length) return awake.reduce((a, b) => (d(a) < d(b) ? a : b));
+  }
+  return objective(g);
 }
 
-export function playEvening(o: { style: Style; seed: number; night?: number; debt?: number; mode?: Mode; reflex?: number }) {
+export function playEvening(o: { style: Style; seed: number; night?: number; left?: number; mode?: Mode; skill?: number }) {
   let s = o.seed + 1;
   const dice = () => (s = (s * 48271) % 2147483647) / 2147483647;
-  const g = createGame({
-    mode: o.mode ?? "daily", night: o.night ?? 1, debt: o.debt ?? 0, seed: o.seed, hero: "a", plan: planLocally("my database project"),
-  });
-  const queue = CHORES.map((c) => ({ id: c.id, r: dice() })).sort((a, b) => a.r - b.r).map((c) => c.id);
-  const dt = 1 / 30, reflex = o.reflex ?? 0.75;
-  let target: Goal | null = null, rethink = 0, mini = 0, mash = 0, calls = 0, stuck = 0;
-  for (let t = 0; t < 900 && g.phase !== "over"; t += dt) {
+  const g = createGame({ mode: o.mode ?? "daily", night: o.night ?? 1, left: o.left ?? 0, seed: o.seed, hero: "a", plan: planLocally("project") });
+  const dt = 1 / 30, skill = o.skill ?? 0.93;
+  let mini = 0, mash = 0, key = 0, calls = 0, weak = 0, lost = 0, still = 0, worst = 0, where = "";
+  const deepest = { phase: 1 };
+  for (let t = 0; t < 1500 && g.phase !== "over" && g.phase !== "send"; t += dt) {
     g.sounds.length = 0;
-    if (g.phase === "ask") answerAsk(g, target?.id === g.ask!.id);
-    if (g.phase === "mini" && (mini += dt) > 13) {
+    if (g.phase === "mini" && (mini += dt) > 11) {
       mini = 0;
       finishChore(g, g.mini!, 0.8);
     }
     if (g.phase === "mom") answerMom(g, false);
     if (g.phase === "call") {
       calls++;
-      resolveCall(g, o.style !== "larper");
+      resolveCall(g, o.style === "honest" || (o.style === "careless" && dice() < 0.6));
     }
     if (g.grab && (mash += dt) > 0.24) {
       mash = 0;
-      if (dice() < reflex) shake(g);
+      if (dice() < 0.8) shake(g);
     }
-    if (g.pulseCooldown <= 0 && dice() < 0.12 && g.pings.some((p) => p.warn <= 0 && Math.hypot(p.x - g.player.x, p.y - g.player.y) < 150)) notNow(g);
-    if ((rethink -= dt) <= 0 || !target || (target.id === "desk" && finished(g))) {
-      target = goal(g, o.style, dice, queue);
-      rethink = g.task ? 0.3 : 2.5;
+    if (g.duel && !g.grab && (key += dt) > 0.3) {
+      key = 0;
+      const right = g.duel.keys[g.duel.at];
+      pressDuel(g, dice() < skill ? right : right === "up" ? "down" : "up");
     }
-    const atDesk = target.id === "desk" && nearDesk(g);
-    if (atDesk && g.catOnDesk) act(g);
-    if (!atDesk && g.phase === "play" && !g.grab && (target.id === "bins" || nearest(g)?.id === target.id)) {
-      act(g);
-      rethink = 0;
+    const p = g.player, close = (x: number, y: number, r: number) => Math.hypot(x - p.x, y - p.y) < r;
+    const danger = g.pings.some((q) => q.warn <= 0 && close(q.x, q.y + 50, 60 + PINGS[q.tier].size)) || (o.style !== "larper" && weak <= 0 && g.lures.some((l) => l.pulling));
+    if (danger && dice() < 0.15) notNow(g);
+    weak -= dt;
+    if (o.style === "careless" && weak <= -14 && dice() < dt / 9) weak = 6;
+
+    const to = target(g, o.style, weak > 0), here = p.x + p.y;
+    let way = { dx: 0, dy: 0 };
+    if (to && !g.duel) {
+      const chasing = bossPhase(g) === 3 && !g.task;
+      way = direction(mapTo(to.x, to.y), p.x, p.y);
+      if (!way.dx && !way.dy && (chasing || g.task)) {
+        const d = Math.hypot(to.x - p.x, to.y - p.y) || 1;
+        way = { dx: (to.x - p.x) / d, dy: (to.y - p.y) / d };
+      }
+      // Step aside when a shadow grows under your feet.
+      const ball = g.balls.find((b) => b.age > 0.2 && close(b.tx, b.ty, 58));
+      if (ball && o.style === "honest") way = { dx: -way.dy || 1, dy: way.dx };
+      if (atBins(g)) act(g);
+      else if (!g.task && o.style !== "larper" && weak <= 0) {
+        const s = nearest(g);
+        if (nearDesk(g) && !g.duel && to.x > 1700 && to.x < 1850 && to.y < 520) act(g);
+        else if (s && s.kind !== "mirror" && Math.hypot(s.x - to.x, s.y - to.y) < 5) act(g);
+        else if (s && (s.kind === "helper" || s.kind === "breaker") && !(nearDesk(g) && bossPhase(g) < 3)) act(g);
+      }
     }
-    const reach = target.id === "desk" ? [100] : [18, 30, 44, 58, 72];
-    const way = atDesk ? { dx: 0, dy: 0 } : direction(mapTo(target.x, target.y, reach), g.player.x, g.player.y);
-    const { x, y } = g.player;
-    update(g, dt, { ...way, act: atDesk });
-    if (!atDesk && g.phase === "play" && Math.hypot(g.player.x - x, g.player.y - y) < 0.01) stuck += dt;
+    update(g, dt, { ...way, act: false });
+    deepest.phase = Math.max(deepest.phase, bossPhase(g));
+    worst = Math.max(worst, g.boss.hp);
+    // Not moving, although it wants to: that would be a hole in the map.
+    if (g.phase === "play" && (way.dx || way.dy) && !g.trance && !g.grab && p.stun <= 0 && Math.abs(p.x + p.y - here) < 0.02) still += dt;
+    else still = 0;
+    if (still > lost) [lost, where] = [still, `${Math.round(p.x)},${Math.round(p.y)} to ${Math.round(to?.x ?? 0)},${Math.round(to?.y ?? 0)}`];
   }
   return {
-    game: g, calls, stuck, seconds: g.elapsed, win: finished(g) && needsLeft(g).length === 0 && g.missed.length === 0, done: g.done / g.steps,
-    chores: g.needs.filter((id) => g.choresDone.includes(id)).length, points: score(g, o.style !== "larper"),
+    game: g, win: beaten(g), calls, seconds: g.elapsed, lost, where, phase: deepest.phase, points: score(g), hp: g.boss.hp, larps: g.larps.length, damage: g.damage,
   };
 }

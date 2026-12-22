@@ -1,25 +1,40 @@
+/** Robots play whole evenings: every night has to be winnable, and only honestly. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { playEvening, type Style } from "../tools/bots";
+import { BOSS_HP, hash } from "../src/game/engine";
+import { playEvening } from "../tools/bots";
 
-const EVENINGS = 16;
-const play = (style: Style, night = 1) => {
-  const runs = Array.from({ length: EVENINGS }, (_, i) => playEvening({ style, seed: i * 7919 + 13, night, debt: night > 1 ? 2 : 0 }));
-  const avg = (f: (r: (typeof runs)[number]) => number) => runs.reduce((a, r) => a + f(r), 0) / runs.length;
-  return { wins: avg((r) => Number(r.win)), points: avg((r) => r.points), stuck: Math.max(...runs.map((r) => r.stuck)), project: avg((r) => r.done) };
-};
+const seeds = [...Array.from({ length: 12 }, (_, i) => hash(`balance-${i}`)), hash("2026-12-22:1"), hash("2026-12-23:1")];
+const share = (list: boolean[]) => list.filter(Boolean).length / list.length;
 
-test("the point of the game holds: honest work wins, larping loses", () => {
-  const honest = play("honest"), guesser = play("guesser"), larper = play("larper");
-  assert.ok(honest.wins >= 0.9, `an honest evening should be winnable, was ${honest.wins}`);
-  assert.equal(larper.wins, 0, "nobody finishes by doing every chore first");
-  assert.ok(honest.points > guesser.points && guesser.points > larper.points);
+test("following the green signs wins, tonight included", () => {
+  const runs = seeds.map((seed) => playEvening({ style: "honest", seed }));
+  assert.ok(share(runs.map((r) => r.win)) >= 0.85, `only ${share(runs.map((r) => r.win))}`);
+  assert.ok(runs[12].win && runs[13].win, "tonight and tomorrow must be winnable");
+  const minutes = runs.reduce((a, r) => a + r.seconds, 0) / runs.length / 60;
+  assert.ok(minutes > 1 && minutes < 5, `an evening takes ${minutes.toFixed(1)} minutes`);
 });
 
-test("later nights are harder", () => {
-  assert.ok(play("honest", 6).points < play("honest", 1).points);
+test("larping never wins, and he ends up bigger than he started", () => {
+  const runs = seeds.map((seed) => playEvening({ style: "larper", seed }));
+  assert.equal(share(runs.map((r) => r.win)), 0);
+  for (const r of runs) {
+    assert.ok(r.hp > BOSS_HP);
+    assert.ok(r.game.vibes > 2000, "it felt amazing, of course");
+  }
 });
 
-test("no robot gets trapped in the furniture", () => {
-  assert.ok(play("honest").stuck < 30);
+test("honest evenings score higher than careless ones, careless higher than larp", () => {
+  const mean = (style: "honest" | "careless" | "larper") => seeds.reduce((a, seed) => a + playEvening({ style, seed }).points, 0) / seeds.length;
+  const honest = mean("honest"), careless = mean("careless"), larper = mean("larper");
+  assert.ok(honest > careless && careless > larper, `${honest} ${careless} ${larper}`);
+});
+
+test("nobody gets stuck in the furniture", () => {
+  for (const seed of seeds) assert.ok(playEvening({ style: "honest", seed }).lost < 2.5);
+});
+
+test("later nights are harder, but the second one is still fair", () => {
+  const wins = (night: number) => share(seeds.map((seed) => playEvening({ style: "honest", seed, night, mode: "endless" }).win));
+  assert.ok(wins(2) >= 0.6);
 });

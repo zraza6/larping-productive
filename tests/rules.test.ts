@@ -1,163 +1,231 @@
+/** The rules of one evening, checked without a screen. */
 import assert from "node:assert/strict";
-import { beforeEach, test } from "node:test";
-import { CHORES, PINGS } from "@/game/content";
+import { test } from "node:test";
+import { CHORES, LURES, sameThing } from "../src/game/content";
 import {
-  EVENING_MINUTES, act, answerAsk, cameBack, createGame, finishChore, needsLeft, notNow, reflection, resolveCall, score, shake, tonight, update,
-  type Game,
-} from "@/game/engine";
-import { planLocally } from "@/game/plan";
-import { DESK } from "@/game/world";
+  ANGRY_HP, BOSS_HP, CHASE_HP, act, bossPhase, cameBack, createGame, finishChore, hash, leaveMirror, lure, notNow, pressDuel, reflection, resolveCall, score,
+  shake, strike, tonight, update, type Game,
+} from "../src/game/engine";
+import { planLocally } from "../src/game/house-rules";
+import { DESK } from "../src/game/world";
 
-const still = { dx: 0, dy: 0, act: false };
-let g: Game;
-const run = (seconds: number, input = still) => {
+const game = (seed = 7) => createGame({ mode: "daily", night: 1, seed, hero: "a", plan: planLocally("exam") });
+const run = (g: Game, seconds: number, input = { dx: 0, dy: 0, act: false }) => {
   for (let t = 0; t < seconds; t += 1 / 60) update(g, 1 / 60, input);
 };
-const evening = (seed = 5) => createGame({ mode: "daily", night: 1, debt: 0, seed, hero: "a", plan: planLocally("my database project") });
-
-beforeEach(() => {
-  g = evening();
+/** Quiet house: nothing flies, nothing pulls, no surprises. */
+function calm(seed = 7) {
+  const g = game(seed);
+  g.spawnIn = 9999;
+  g.lures = [];
   g.events = [];
-  g.spawnIn = 1e9;
+  g.boss.drop = 0;
+  return g;
+}
+function atDesk() {
+  const g = calm();
+  Object.assign(g.player, { x: DESK.x - 80, y: DESK.y + 20 });
+  act(g);
+  assert.ok(g.duel, "standing at the desk starts a duel");
+  return g;
+}
+const finishLine = (g: Game) => {
+  const n = g.duel!.keys.length;
+  for (let i = 0; i < n; i++) pressDuel(g, g.duel!.keys[g.duel!.at]);
+};
+
+test("tonight is the same for everyone, and different tomorrow", () => {
+  assert.deepEqual(tonight(hash("2026-12-22")), tonight(hash("2026-12-22")));
+  assert.notDeepEqual(tonight(hash("2026-12-22")), tonight(hash("2026-12-23")));
 });
 
-test("the same seed gives everyone the same evening", () => {
-  assert.deepEqual(tonight(20261222), tonight(20261222));
-  assert.notDeepEqual(tonight(1), tonight(2));
-  assert.equal(new Set(tonight(77).needs).size, 3);
-});
-
-test("holding the button at the desk finishes a real step", () => {
-  Object.assign(g.player, { x: DESK.x, y: DESK.y + 75 });
-  run(7, { ...still, act: true });
-  assert.ok(g.done >= 1);
-  assert.ok(g.feels < 10, "real work lowers the feeling of being productive");
-});
-
-test("the project grows when you avoid it", () => {
-  const before = g.steps;
-  run(55);
-  assert.equal(g.steps, before + 1);
-});
-
-test("chores on the note are legit, everything else is larp", () => {
-  const needed = g.needs[0], fake = CHORES.find((c) => !g.needs.includes(c.id))!.id;
-  finishChore(g, needed, 1);
-  assert.equal(g.larps.length, 0);
-  assert.ok(!needsLeft(g).includes(needed));
-  const feels = g.feels;
-  finishChore(g, fake, 1);
-  assert.equal(g.larps.length, 1);
-  assert.equal(g.feels, feels + 30);
-});
-
-test("a message that catches you can be shaken off without any larp", () => {
-  g.grab = { tier: 3, presses: 0, left: 2, text: "URGENT" };
-  const feels = g.feels;
-  for (let i = 0; i < PINGS[3].mash; i++) shake(g);
-  assert.equal(g.grab, null);
-  assert.equal(g.stats.resets, 1);
-  assert.ok(g.feels <= feels);
-});
-
-test("a message you do not shake off costs time and adds larp", () => {
-  g.grab = { tier: 2, presses: 0, left: 0.05, text: "flash sale" };
-  const { feels, time } = g;
-  run(0.2);
-  assert.equal(g.stats.hits, 1);
-  assert.equal(Math.round(g.feels - feels), PINGS[2].feels);
-  assert.ok(g.time - time >= PINGS[2].minutes);
-});
-
-test("the more serious a message pretends to be, the faster it flies", () => {
-  for (let i = 1; i < PINGS.length; i++) {
-    assert.ok(PINGS[i].speed > PINGS[i - 1].speed);
-    assert.ok(PINGS[i].feels > PINGS[i - 1].feels);
-    assert.ok(PINGS[i].mash > PINGS[i - 1].mash);
+test("a thousand evenings: three different legit chores, enough lures, never on top of each other", () => {
+  for (let i = 0; i < 1000; i++) {
+    const t = tonight(hash(`day-${i}`));
+    assert.equal(new Set(t.legit).size, 3);
+    assert.ok(new Set(t.lures).size === t.lures.length && t.lures.length >= 6);
+    for (const l of t.lures) for (const c of t.legit) assert.ok(!sameThing(l, c), `${l} is both red and green`);
+    assert.ok(t.legit.filter((id) => CHORES.find((c) => c.id === id)!.play === "world").length <= 1, "at most one long walk");
   }
 });
 
-test("'Not now' clears messages nearby and then needs to recharge", () => {
-  g.pings = [
-    { x: g.player.x + 80, y: g.player.y - 50, vx: 0, vy: 0, tier: 0, text: "near", age: 1, warn: 0 },
-    { x: g.player.x + 900, y: g.player.y, vx: 0, vy: 0, tier: 0, text: "far", age: 1, warn: 0 },
-  ];
-  notNow(g);
-  assert.deepEqual(g.pings.map((p) => p.text), ["far"]);
-  g.pings[0].x = g.player.x;
-  notNow(g);
-  assert.equal(g.pings.length, 1, "no second wave while recharging");
+test("a flawless line at the desk is a real hit", () => {
+  const g = atDesk();
+  finishLine(g);
+  run(g, 1.5);
+  assert.equal(g.boss.hp, BOSS_HP - 1);
+  assert.equal(g.steps, 1);
+  assert.equal(g.streak, 1);
 });
 
-test("touching grass resets the larp", () => {
-  Object.assign(g.player, { x: 700, y: 1250 });
-  g.feels = 80;
-  run(1.8, { ...still, act: true });
-  assert.equal(g.feels, 0);
-  assert.equal(g.stats.grass, 1);
+test("three flawless lines: the last one hits twice, then he throws you out until you do something legit", () => {
+  const g = atDesk();
+  finishLine(g);
+  finishLine(g);
+  finishLine(g);
+  assert.equal(g.duel, null);
+  run(g, 2);
+  assert.equal(g.boss.hp, BOSS_HP - 4);
+  assert.ok(g.blocked > 0 && Math.hypot(g.player.x - DESK.x, g.player.y - DESK.y) > 122, "out of the study");
+  finishChore(g, g.legit[0], 1);
+  assert.equal(g.blocked, 0);
 });
 
-test("Tomorrow You calls at 100%, and honesty buys time", () => {
+test("a wrong key costs the streak, not the evening", () => {
+  const g = atDesk();
+  finishLine(g);
+  const right = g.duel!.keys[0];
+  pressDuel(g, right === "up" ? "down" : "up");
+  assert.equal(g.streak, 0);
+  assert.ok(g.duel, "you can keep typing");
+});
+
+test("a real chore hits him twice and takes some costume off", () => {
+  const g = calm();
+  g.feels = 60;
+  finishChore(g, g.legit[0], 1);
+  run(g, 2);
+  assert.equal(g.boss.hp, BOSS_HP - 2);
+  assert.ok(g.feels < 60);
+});
+
+test("a red thing pulls you in, feeds him and costs time", () => {
+  const g = calm();
+  g.lures = [{ id: "tv", awake: 0, asleep: 0, pulling: false, spoke: false }];
+  const at = lure("tv"), before = g.time;
+  Object.assign(g.player, { x: at.x + 100, y: at.y + 20 });
+  run(g, 1.6);
+  assert.ok(g.trance || g.larps.length, "standing still next to it is enough");
+  run(g, 4);
+  assert.deepEqual(g.larps, [at.excuse]);
+  assert.equal(g.boss.hp, BOSS_HP + 1);
+  assert.ok(g.vibes >= 500 && g.feels > 20);
+  assert.ok(g.time > before + 12);
+});
+
+for (const l of LURES) {
+  test(`you can always walk away from: ${l.id}`, () => {
+    const g = calm();
+    g.lures = [{ id: l.id, awake: 1, asleep: 0, pulling: true, spoke: true }];
+    let escaped = false;
+    // From fifty steps away at least one direction has to lead out, against the pull.
+    for (let a = 0; a < 16 && !escaped; a++) {
+      const dir = { dx: Math.cos((a / 16) * 2 * Math.PI), dy: Math.sin((a / 16) * 2 * Math.PI), act: false };
+      Object.assign(g.player, { x: l.x + dir.dx * 60, y: l.y + dir.dy * 60, boost: 0 });
+      g.trance = null;
+      g.lures[0].asleep = 0;
+      run(g, 1.4, dir);
+      escaped = !g.trance && Math.hypot(g.player.x - l.x, g.player.y - l.y) > 185;
+    }
+    assert.ok(escaped);
+  });
+}
+
+test("NOT NOW puts red things to sleep and sends messages away", () => {
+  const g = calm();
+  g.lures = [{ id: "tv", awake: 1, asleep: 0, pulling: true, spoke: true }];
+  const at = lure("tv");
+  Object.assign(g.player, { x: at.x + 90, y: at.y });
+  g.pings = [{ x: g.player.x + 60, y: g.player.y, vx: 0, vy: 0, tier: 1, text: "hey", age: 0, warn: 0 }];
+  notNow(g);
+  assert.equal(g.pings.length, 0);
+  assert.ok(g.lures[0].asleep > 5);
+  assert.equal(g.stats.sent, 1);
+});
+
+test("shaking a message off in time means no larp at all", () => {
+  const g = calm();
+  g.grab = { tier: 1, presses: 0, left: 3, text: "u up?" };
+  g.feels = 30;
+  for (let i = 0; i < 20 && g.grab; i++) shake(g);
+  assert.equal(g.grab, null);
+  assert.ok(g.feels < 30);
+  assert.equal(g.stats.hits, 0);
+});
+
+test("he gets angry, then small, and the last hits have to be caught", () => {
+  const g = calm();
+  strike(g, BOSS_HP - ANGRY_HP);
+  run(g, 3);
+  assert.equal(bossPhase(g), 2);
+  strike(g, ANGRY_HP - CHASE_HP);
+  run(g, 4);
+  assert.equal(bossPhase(g), 3);
+  // Paper alone never finishes him.
+  g.player.x = 100;
+  g.player.y = 200;
+  strike(g, 9);
+  run(g, 0.4);
+  for (let t = 0; t < 3; t += 1 / 60) {
+    g.player.x = 100;
+    g.player.y = 200;
+    update(g, 1 / 60, { dx: 0, dy: 0, act: false });
+  }
+  assert.equal(g.boss.hp, 1);
+  assert.equal(g.phase, "play");
+  Object.assign(g.player, { x: g.boss.x, y: g.boss.y });
+  g.boss.caught = 0;
+  run(g, 0.2);
+  assert.equal(g.boss.hp, 0);
+  assert.equal(g.phase, "send");
+});
+
+test("feeding him in the end makes him grow back", () => {
+  const g = calm();
+  g.boss.hp = CHASE_HP;
+  g.flyers.push({ x: 0, y: 0, age: 0, time: 0.1, sprite: "fx-mask", damage: -1 });
+  run(g, 0.3);
+  assert.equal(bossPhase(g), 2);
+});
+
+test("a full costume makes Tomorrow You call, and honesty buys time back", () => {
+  const g = calm();
   g.time = 100;
   g.feels = 100;
-  run(0.05);
+  run(g, 0.1);
   assert.equal(g.phase, "call");
   resolveCall(g, true);
-  assert.equal(g.phase, "play");
-  assert.ok(g.time < 100);
-  g.feels = 100;
-  run(0.05);
-  const { steps } = g;
-  resolveCall(g, false);
-  assert.equal(g.steps, steps + 1, "a lie makes the project bigger");
+  assert.equal(g.feels, 0);
+  assert.ok(g.time < 85);
+  const h = calm();
+  h.feels = 100;
+  run(h, 0.1);
+  resolveCall(h, false);
+  assert.equal(h.boss.hp, BOSS_HP + 2);
 });
 
-test("really leaving the browser tab counts as a distraction", () => {
-  const { feels } = g;
-  cameBack(g, 1);
-  assert.equal(g.stats.away, 0, "a blink is forgiven");
+test("the mirror shows what happened, not what it felt like", () => {
+  const g = calm();
+  assert.equal(reflection(g), "tom");
+  g.damage = 6;
+  assert.equal(reflection(g), "proud");
+  g.feels = 80;
+  assert.equal(reflection(g), "guru");
+  g.phase = "mirror";
+  leaveMirror(g);
+  assert.ok(g.feels < 40);
+});
+
+test("vibes are worth exactly nothing", () => {
+  const g = calm();
+  const before = score(g);
+  g.vibes = 999_999;
+  assert.equal(score(g), before);
+});
+
+test("really leaving the browser tab counts as a larp", () => {
+  const g = calm();
   cameBack(g, 20);
   assert.equal(g.stats.away, 1);
-  assert.ok(g.feels > feels);
+  assert.ok(g.feels > 0);
 });
 
-test("the mirror shows the truth, not the feeling", () => {
-  assert.equal(reflection(g), "tom");
-  g.feels = 60;
-  assert.equal(reflection(g), "guru");
-  g.feels = 10;
-  g.done = g.steps;
-  assert.equal(reflection(g), "proud");
-});
-
-test("asking never spoils whether a chore matters", () => {
-  const c = CHORES.find((x) => x.play !== "world")!;
-  Object.assign(g.player, { x: c.x, y: c.y });
-  act(g);
-  assert.equal(g.phase, "ask");
-  answerAsk(g, true);
-  assert.equal(g.phase, "mini");
-  assert.equal(g.mini, c.id);
-});
-
-test("midnight ends the evening, even in the middle of a mini-game", () => {
-  g.phase = "mini";
-  g.mini = "dishes";
-  g.time = EVENING_MINUTES - 0.1;
-  run(1);
+test("midnight ends the evening, except without a clock", () => {
+  const g = calm();
+  g.time = 299.9;
+  run(g, 1);
   assert.equal(g.phase, "over");
-  assert.equal(g.mini, null);
-});
-
-test("no clock means no midnight", () => {
-  g = createGame({ mode: "chill", night: 1, debt: 0, seed: 5, hero: "a", plan: planLocally("") });
-  g.events = [];
-  g.spawnIn = 1e9;
-  run(30);
-  assert.equal(g.time, 0);
-});
-
-test("being honest is worth twenty percent", () => {
-  g.done = 5;
-  assert.equal(score(g, true), Math.round(score(g, false) * 1.2));
+  const chill = createGame({ mode: "chill", night: 1, seed: 3, hero: "b", plan: planLocally("job") });
+  run(chill, 5);
+  assert.equal(chill.time, 0);
 });
